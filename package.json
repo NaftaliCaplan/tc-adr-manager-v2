@@ -182,6 +182,7 @@
 		"pretest": "npm run compile-tests && npm run compile && npm run lint",
 		"lint": "eslint src --ext ts",
 		"test": "jest",
+		"test:local": "jest --testPathIgnorePatterns=dist --testPathPattern=local-corpus",
 		"antlr4ts": "antlr4ts src/plugins/parser/MADR.g4"
 	},
 	"devDependencies": {

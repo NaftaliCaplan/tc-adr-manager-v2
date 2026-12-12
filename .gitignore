@@ -15,3 +15,6 @@ Thumbs.db
 # ANTLR-generated tooling metadata (regenerable, not used at runtime)
 src/plugins/parser/*.interp
 src/plugins/parser/*.tokens
+
+# Private ADR corpus paths (see src/test/corpus/README.md)
+src/test/corpus/local-corpus.json
