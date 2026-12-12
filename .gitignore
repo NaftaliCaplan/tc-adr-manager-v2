@@ -18,3 +18,7 @@ src/plugins/parser/*.tokens
 
 # Private ADR corpus paths (see src/test/corpus/README.md)
 src/test/corpus/local-corpus.json
+
+# Smoke test build output and downloaded VS Code builds
+dist-smoke
+.vscode-test

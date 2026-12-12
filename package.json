@@ -182,6 +182,7 @@
 		"pretest": "npm run compile-tests && npm run compile && npm run lint",
 		"lint": "eslint src --ext ts",
 		"test": "jest",
+		"test:smoke": "tsc -p src/smoke && node dist-smoke/run.js",
 		"test:local": "jest --testPathIgnorePatterns=dist --testPathPattern=local-corpus",
 		"antlr4ts": "antlr4ts src/plugins/parser/MADR.g4"
 	},
@@ -201,7 +202,7 @@
 		"@types/vscode": "^1.67.0",
 		"@typescript-eslint/eslint-plugin": "^5.21.0",
 		"@typescript-eslint/parser": "^5.21.0",
-		"@vscode/test-electron": "^2.1.3",
+		"@vscode/test-electron": "^3.1.0",
 		"concurrently": "^7.2.1",
 		"eslint": "^8.14.0",
 		"generate-source-map": "^0.0.5",
@@ -236,5 +237,11 @@
 		"vue": "^3.2.37",
 		"vue-class-component": "^8.0.0-0",
 		"vue-draggable-next": "^2.1.1"
+	},
+	"__metadata": {
+		"id": "46e17e8c-f412-4953-8b38-2481869c82a8",
+		"publisherDisplayName": "Caterpillar Corp",
+		"publisherId": "d52e6d3a-901f-4d6a-bdb4-91eb2dfcae25",
+		"isPreReleaseVersion": false
 	}
 }

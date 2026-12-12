@@ -51,6 +51,17 @@ jobs:
       - name: Build extension + webview
         run: npm run package
 
+      # Launches VS Code 1.67.0 (oldest supported) and stable, opens every public ADR,
+      # and fails if any file on disk changed. Node 24 rows only: the test runs inside
+      # VS Code's own runtime, so repeating it per Node version adds nothing.
+      - name: Smoke test in VS Code (Linux, virtual display)
+        if: matrix.node == 24 && runner.os == 'Linux'
+        run: xvfb-run -a npm run test:smoke
+
+      - name: Smoke test in VS Code
+        if: matrix.node == 24 && runner.os != 'Linux'
+        run: npm run test:smoke
+
       - name: Package .vsix
         run: npx --yes @vscode/vsce@4.1.1 package --no-dependencies --out tc-adr-manager.vsix
 
