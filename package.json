@@ -205,6 +205,7 @@
 		"@vscode/test-electron": "^3.1.0",
 		"concurrently": "^7.2.1",
 		"eslint": "^8.14.0",
+		"fast-check": "^3.23.2",
 		"generate-source-map": "^0.0.5",
 		"glob": "^8.0.1",
 		"jest-environment-jsdom": "^28.1.2",
