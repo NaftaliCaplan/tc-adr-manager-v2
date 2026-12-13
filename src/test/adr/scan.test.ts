@@ -1,3 +1,6 @@
+/**
+ * @jest-environment node
+ */
 import * as path from "path";
 import fc from "fast-check";
 import { Block, Range, scan, ScannedDoc, Section } from "../../adr/scan";

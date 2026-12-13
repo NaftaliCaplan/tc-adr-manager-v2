@@ -237,7 +237,8 @@
 		"js-yaml": "^4.1.1",
 		"vue": "^3.2.37",
 		"vue-class-component": "^8.0.0-0",
-		"vue-draggable-next": "^2.1.1"
+		"vue-draggable-next": "^2.1.1",
+		"yaml": "^2.9.1"
 	},
 	"__metadata": {
 		"id": "46e17e8c-f412-4953-8b38-2481869c82a8",
