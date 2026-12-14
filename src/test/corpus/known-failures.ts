@@ -36,6 +36,11 @@ const KNOWN_FAILURES = new Map<string, Check[]>([
 	["patterns/madr2-metadata-bullets.md", ["accepted", ...NOOP_ALL]],
 	["patterns/nygard.md", [...NOOP_ALL]],
 	["patterns/yaml-styles.md", [...NOOP_ALL]],
+	// Written by v0.2.4 itself, so it re-creates them exactly, but only with LF line endings.
+	["extension/0001-use-postgres-for-notes.md", [...NOOP_EOL]],
+	["extension/0002-cache-search-results.md", [...NOOP_EOL]],
+	["extension/0003-sync-over-websockets.md", [...NOOP_EOL]],
+	["extension/0004-store-attachments-in-object-storage.md", [...NOOP_EOL]],
 ]);
 
 export function isKnownFailure(id: string, check: Check): boolean {

@@ -1,0 +1,2552 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`readAdr: corpus snapshot of what is read from every public ADR 1`] = `
+Object {
+  "IT/0000-use-markdown-any-decision-records.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "[MADR](https://adr.github.io/madr/)",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "[Michael Nygard's template](http://thinkrelevance.com/blog/2011/11/15/documenting-architecture-decisions) – The first incarnation of the term \\"ADR\\"",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "[Sustainable Architectural Decisions](https://www.infoq.com/articles/sustainable-architectural-design-decisions) – The Y-Statements",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Other templates listed at <https://github.com/joelparkerhenderson/architecture_decision_record>",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Formless – No conventions for file format and structure",
+        },
+      ],
+      "consulted": Array [],
+      "contextAndProblemStatement": "We want to record any decisions made in this functional business area independent whether decisions concern the architecture (\\"architectural decision record\\"), the code, or other fields.
+Which format and structure should these records follow?",
+      "date": "",
+      "decisionDrivers": Array [],
+      "decisionMakers": Array [],
+      "decisionOutcome": Object {
+        "chosenOption": "MADR",
+        "confirmation": "",
+        "consequences": Array [],
+        "explanation": "* Implicit assumptions should be made explicit.
+  Design documentation is important to enable people understanding the decisions later on.
+  See also [A rational design process: How and why to fake it](https://doi.org/10.1109/TSE.1986.6312940).
+* MADR allows for structured capturing of any decision.
+* The MADR format is lean and fits our development style.
+* The MADR structure is comprehensible and facilitates usage & maintenance.
+* The MADR project is vivid.",
+      },
+      "informed": Array [],
+      "knownTechDebt": Array [],
+      "links": Array [],
+      "moreInformation": "",
+      "status": "",
+      "tc": null,
+      "title": "Use Markdown Any Decision Records",
+    },
+    "format": "madr4",
+    "shapes": "explicit / list / standard",
+    "slots": Array [
+      "context 4:0-5:55",
+      "options [9,14) x5",
+      "outcome.chosen 17:16-17:20",
+      "outcome.explanation 17:30-25:28",
+      "title 0:2-0:35",
+    ],
+    "unrecognised": Array [],
+    "warnings": Array [],
+  },
+  "IT/0001-use-tiktok-api-to-assess-advertisement-performance.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Use TikTok API",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Hire external data scientists",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Don't assess effectiveness of advertisements",
+        },
+      ],
+      "consulted": Array [],
+      "contextAndProblemStatement": "In order to assess the effectiveness of our advertisements on TikTok, we need data to run our analyses. What should we use to fetch data from our advertisement campaigns?",
+      "date": "",
+      "decisionDrivers": Array [],
+      "decisionMakers": Array [],
+      "decisionOutcome": Object {
+        "chosenOption": "Use TikTok API",
+        "confirmation": "",
+        "consequences": Array [],
+        "explanation": "TikTok has a well-documented API designed for businesses.",
+      },
+      "informed": Array [],
+      "knownTechDebt": Array [],
+      "links": Array [],
+      "moreInformation": "",
+      "status": "",
+      "tc": null,
+      "title": "Use TikTok API to Assess Advertisement Performance",
+    },
+    "format": "madr4",
+    "shapes": "explicit / list / standard",
+    "slots": Array [
+      "context 4:0-4:170",
+      "options [8,11) x3",
+      "outcome.chosen 14:16-14:30",
+      "outcome.explanation 14:41-14:98",
+      "title 0:2-0:52",
+    ],
+    "unrecognised": Array [],
+    "warnings": Array [],
+  },
+  "Marketing/0000-use-markdown-any-decision-records.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "[MADR](https://adr.github.io/madr/)",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "[Michael Nygard's template](http://thinkrelevance.com/blog/2011/11/15/documenting-architecture-decisions) – The first incarnation of the term \\"ADR\\"",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "[Sustainable Architectural Decisions](https://www.infoq.com/articles/sustainable-architectural-design-decisions) – The Y-Statements",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Other templates listed at <https://github.com/joelparkerhenderson/architecture_decision_record>",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Formless – No conventions for file format and structure",
+        },
+      ],
+      "consulted": Array [],
+      "contextAndProblemStatement": "We want to record any decisions made in this functional business area independent whether decisions concern the architecture (\\"architectural decision record\\"), the code, or other fields.
+Which format and structure should these records follow?",
+      "date": "",
+      "decisionDrivers": Array [],
+      "decisionMakers": Array [],
+      "decisionOutcome": Object {
+        "chosenOption": "MADR",
+        "confirmation": "",
+        "consequences": Array [],
+        "explanation": "* Implicit assumptions should be made explicit.
+  Design documentation is important to enable people understanding the decisions later on.
+  See also [A rational design process: How and why to fake it](https://doi.org/10.1109/TSE.1986.6312940).
+* MADR allows for structured capturing of any decision.
+* The MADR format is lean and fits our development style.
+* The MADR structure is comprehensible and facilitates usage & maintenance.
+* The MADR project is vivid.",
+      },
+      "informed": Array [],
+      "knownTechDebt": Array [],
+      "links": Array [],
+      "moreInformation": "",
+      "status": "",
+      "tc": null,
+      "title": "Use Markdown Any Decision Records",
+    },
+    "format": "madr4",
+    "shapes": "explicit / list / standard",
+    "slots": Array [
+      "context 4:0-5:55",
+      "options [9,14) x5",
+      "outcome.chosen 17:16-17:20",
+      "outcome.explanation 17:30-25:28",
+      "title 0:2-0:35",
+    ],
+    "unrecognised": Array [],
+    "warnings": Array [],
+  },
+  "Marketing/0001-use-tiktok-for-advertisement.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "TikTok",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Instagram",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Facebook",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Snapchat",
+        },
+      ],
+      "consulted": Array [],
+      "contextAndProblemStatement": "We have determined that our presence on social media and the choice of our primary social media platform has a significant impact on our sales. Which social media platform should we focus on for advertisement?",
+      "date": "",
+      "decisionDrivers": Array [
+        "Popularity, especially among teenagers and young adults",
+        "Likeliness to 'go viral'",
+      ],
+      "decisionMakers": Array [],
+      "decisionOutcome": Object {
+        "chosenOption": "TikTok",
+        "confirmation": "",
+        "consequences": Array [],
+        "explanation": "TikTok is the fastest growing social media platform and TikTok is especially popular among younger audiences, which is the main audience for our products",
+      },
+      "informed": Array [],
+      "knownTechDebt": Array [],
+      "links": Array [],
+      "moreInformation": "",
+      "status": "",
+      "tc": null,
+      "title": "",
+    },
+    "format": "madr2",
+    "shapes": "explicit / list / standard",
+    "slots": Array [
+      "context 6:0-6:209",
+      "drivers [10,12) x2",
+      "options [15,19) x4",
+      "outcome.chosen 22:16-22:22",
+      "outcome.explanation 22:33-22:186",
+    ],
+    "unrecognised": Array [
+      "Positive Consequences",
+      "Negative Consequences",
+    ],
+    "warnings": Array [
+      Object {
+        "message": "The ADR has no title (a line starting with '# ')",
+      },
+    ],
+  },
+  "Procurement/0000-use-markdown-any-decision-records.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "[MADR](https://adr.github.io/madr/)",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "[Michael Nygard's template](http://thinkrelevance.com/blog/2011/11/15/documenting-architecture-decisions) – The first incarnation of the term \\"ADR\\"",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "[Sustainable Architectural Decisions](https://www.infoq.com/articles/sustainable-architectural-design-decisions) – The Y-Statements",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Other templates listed at <https://github.com/joelparkerhenderson/architecture_decision_record>",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Formless – No conventions for file format and structure",
+        },
+      ],
+      "consulted": Array [],
+      "contextAndProblemStatement": "We want to record any decisions made in this functional business area independent whether decisions concern the architecture (\\"architectural decision record\\"), the code, or other fields.
+Which format and structure should these records follow?",
+      "date": "",
+      "decisionDrivers": Array [],
+      "decisionMakers": Array [],
+      "decisionOutcome": Object {
+        "chosenOption": "MADR",
+        "confirmation": "",
+        "consequences": Array [],
+        "explanation": "* Implicit assumptions should be made explicit.
+  Design documentation is important to enable people understanding the decisions later on.
+  See also [A rational design process: How and why to fake it](https://doi.org/10.1109/TSE.1986.6312940).
+* MADR allows for structured capturing of any decision.
+* The MADR format is lean and fits our development style.
+* The MADR structure is comprehensible and facilitates usage & maintenance.
+* The MADR project is vivid.",
+      },
+      "informed": Array [],
+      "knownTechDebt": Array [],
+      "links": Array [],
+      "moreInformation": "",
+      "status": "",
+      "tc": null,
+      "title": "Use Markdown Any Decision Records",
+    },
+    "format": "madr4",
+    "shapes": "explicit / list / standard",
+    "slots": Array [
+      "context 4:0-5:55",
+      "options [9,14) x5",
+      "outcome.chosen 17:16-17:20",
+      "outcome.explanation 17:30-25:28",
+      "title 0:2-0:35",
+    ],
+    "unrecognised": Array [],
+    "warnings": Array [],
+  },
+  "Procurement/0001-only-work-with-suppliers-with-fair-trade-label.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "lower costs",
+            },
+            Object {
+              "kind": "bad",
+              "text": "high probability of employee exploitation",
+            },
+            Object {
+              "kind": "bad",
+              "text": "bad reputation for Snackato Inc. for sourcing products from exploiting suppliers",
+            },
+          ],
+          "description": "Do not assess the working conditions of the supplier's employees, focusing on the lowest possible cost for Snackato Inc.",
+          "title": "Suppliers with the lowest costs",
+        },
+      ],
+      "consulted": Array [],
+      "contextAndProblemStatement": "Snackato Inc. highly values the well-being of every employee/farmer etc. throughout the whole suppy chain. Which suppliers should we consider to work with?",
+      "date": "",
+      "decisionDrivers": Array [
+        "Employees must be paid adequately",
+        "Suppliers must be regulated/controlled by an independent third party",
+      ],
+      "decisionMakers": Array [],
+      "decisionOutcome": Object {
+        "chosenOption": "Suppliers with Fair Trade Label",
+        "confirmation": "",
+        "consequences": Array [],
+        "explanation": "employee's working conditions should be kept at a high standard throughout the whole supply chain.",
+      },
+      "informed": Array [],
+      "knownTechDebt": Array [],
+      "links": Array [],
+      "moreInformation": "",
+      "status": "",
+      "tc": null,
+      "title": "Only Work with Suppliers with Fair Trade Label",
+    },
+    "format": "madr2",
+    "shapes": "explicit / list / standard",
+    "slots": Array [
+      "context 8:0-8:155",
+      "drivers [12,14) x2",
+      "options [17,18) x1",
+      "options.0.args [46,49) x3",
+      "options.0.description 44:0-44:120",
+      "options.0.heading 42:4-42:35",
+      "outcome.chosen 21:16-21:47",
+      "outcome.explanation 21:58-21:156",
+      "title 0:2-0:48",
+    ],
+    "unrecognised": Array [
+      "Positive Consequences",
+      "Negative Consequences",
+      "Suppliers with Fair Trade Label",
+    ],
+    "warnings": Array [
+      Object {
+        "line": 21,
+        "message": "Chosen option \\"Suppliers with Fair Trade Label\\" is not one of the considered options",
+      },
+      Object {
+        "line": 34,
+        "message": "\\"Suppliers with Fair Trade Label\\" in Pros and Cons doesn't match any considered option",
+      },
+    ],
+  },
+  "R&D/0000-use-markdown-any-decision-records.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "[MADR](https://adr.github.io/madr/)",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "[Michael Nygard's template](http://thinkrelevance.com/blog/2011/11/15/documenting-architecture-decisions) – The first incarnation of the term \\"ADR\\"",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "[Sustainable Architectural Decisions](https://www.infoq.com/articles/sustainable-architectural-design-decisions) – The Y-Statements",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Other templates listed at <https://github.com/joelparkerhenderson/architecture_decision_record>",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Formless – No conventions for file format and structure",
+        },
+      ],
+      "consulted": Array [],
+      "contextAndProblemStatement": "We want to record any decisions made in this functional business area independent whether decisions concern the architecture (\\"architectural decision record\\"), the code, or other fields.
+Which format and structure should these records follow?",
+      "date": "",
+      "decisionDrivers": Array [],
+      "decisionMakers": Array [],
+      "decisionOutcome": Object {
+        "chosenOption": "MADR",
+        "confirmation": "",
+        "consequences": Array [],
+        "explanation": "* Implicit assumptions should be made explicit.
+  Design documentation is important to enable people understanding the decisions later on.
+  See also [A rational design process: How and why to fake it](https://doi.org/10.1109/TSE.1986.6312940).
+* MADR allows for structured capturing of any decision.
+* The MADR format is lean and fits our development style.
+* The MADR structure is comprehensible and facilitates usage & maintenance.
+* The MADR project is vivid.",
+      },
+      "informed": Array [],
+      "knownTechDebt": Array [],
+      "links": Array [],
+      "moreInformation": "",
+      "status": "",
+      "tc": null,
+      "title": "Use Markdown Any Decision Records",
+    },
+    "format": "madr4",
+    "shapes": "explicit / list / standard",
+    "slots": Array [
+      "context 4:0-5:55",
+      "options [9,14) x5",
+      "outcome.chosen 17:16-17:20",
+      "outcome.explanation 17:30-25:28",
+      "title 0:2-0:35",
+    ],
+    "unrecognised": Array [],
+    "warnings": Array [],
+  },
+  "R&D/0001-use-olive-oil-for-deep-frying-snackato-inc.-products.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Olive Oil",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Palm Oil",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Animal fat, e.g., tallow, lard, ghee",
+        },
+      ],
+      "consulted": Array [],
+      "contextAndProblemStatement": "The choice of deep frying oil is one of the most essential choices as it controls many variables like taste, crispiness and other relevant factors. What should we use to deep fry our products?",
+      "date": "",
+      "decisionDrivers": Array [],
+      "decisionMakers": Array [],
+      "decisionOutcome": Object {
+        "chosenOption": "Olive Oil",
+        "confirmation": "",
+        "consequences": Array [],
+        "explanation": "it is one of the healthiest fats, is resistant to heat and is vegan-friendly.",
+      },
+      "informed": Array [],
+      "knownTechDebt": Array [],
+      "links": Array [],
+      "moreInformation": "",
+      "status": "",
+      "tc": null,
+      "title": "Use Olive Oil for Deep Frying Snackato Inc. Products",
+    },
+    "format": "madr4",
+    "shapes": "explicit / list / standard",
+    "slots": Array [
+      "context 4:0-4:192",
+      "options [8,11) x3",
+      "outcome.chosen 14:16-14:25",
+      "outcome.explanation 14:36-14:113",
+      "title 0:2-0:54",
+    ],
+    "unrecognised": Array [],
+    "warnings": Array [],
+  },
+  "extension/0001-use-postgres-for-notes.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Postgres",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "SQLite",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Keep flat files",
+        },
+      ],
+      "consulted": Array [],
+      "contextAndProblemStatement": "Notes are stored in flat files and search is slow. Which database should store them?",
+      "date": "",
+      "decisionDrivers": Array [],
+      "decisionMakers": Array [],
+      "decisionOutcome": Object {
+        "chosenOption": "Postgres",
+        "confirmation": "",
+        "consequences": Array [],
+        "explanation": "it has full-text search built in and the team already runs it.",
+      },
+      "informed": Array [],
+      "knownTechDebt": Array [],
+      "links": Array [],
+      "moreInformation": "",
+      "status": "",
+      "tc": null,
+      "title": "Use Postgres for Notes",
+    },
+    "format": "madr4",
+    "shapes": "explicit / list / standard",
+    "slots": Array [
+      "context 4:0-4:84",
+      "options [8,11) x3",
+      "outcome.chosen 14:16-14:24",
+      "outcome.explanation 14:35-14:97",
+      "title 0:2-0:24",
+    ],
+    "unrecognised": Array [],
+    "warnings": Array [],
+  },
+  "extension/0002-cache-search-results.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "In-memory cache",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "No cache",
+        },
+      ],
+      "consulted": Array [],
+      "contextAndProblemStatement": "Repeated searches hit the database every time.",
+      "date": "",
+      "decisionDrivers": Array [],
+      "decisionMakers": Array [],
+      "decisionOutcome": Object {
+        "chosenOption": "In-memory cache",
+        "confirmation": "",
+        "consequences": Array [],
+        "explanation": "most searches repeat within a minute.",
+      },
+      "informed": Array [],
+      "knownTechDebt": Array [],
+      "links": Array [],
+      "moreInformation": "",
+      "status": "",
+      "tc": Object {
+        "benefit": "Search stays fast as notes grow, and the cache is one module that's easy to remove",
+        "category": "modularity",
+        "conditions": "Holds while searches repeat often and the cache doesn't hold stale notes",
+        "confidence": 3,
+        "related": Array [],
+        "signals": Array [
+          "reduced-change-scope",
+        ],
+        "signalsNote": "",
+        "status": "",
+      },
+      "title": "Cache Search Results",
+    },
+    "format": "madr4",
+    "shapes": "explicit / list / standard",
+    "slots": Array [
+      "context 13:0-13:46",
+      "options [17,19) x2",
+      "outcome.chosen 22:16-22:31",
+      "outcome.explanation 22:42-22:79",
+      "title 9:2-9:22",
+      "yaml.tc-benefit",
+      "yaml.tc-category",
+      "yaml.tc-conditions",
+      "yaml.tc-confidence",
+      "yaml.tc-schema-version",
+      "yaml.tc-signals",
+    ],
+    "unrecognised": Array [],
+    "warnings": Array [],
+  },
+  "extension/0003-sync-over-websockets.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Websockets",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Keep polling",
+        },
+      ],
+      "consulted": Array [],
+      "contextAndProblemStatement": "Devices poll the server for changes every 30 seconds.",
+      "date": "",
+      "decisionDrivers": Array [],
+      "decisionMakers": Array [],
+      "decisionOutcome": Object {
+        "chosenOption": "Websockets",
+        "confirmation": "",
+        "consequences": Array [],
+        "explanation": "changes arrive at once and the server does less work.",
+      },
+      "informed": Array [],
+      "knownTechDebt": Array [],
+      "links": Array [],
+      "moreInformation": "",
+      "status": "proposed",
+      "tc": null,
+      "title": "Sync Over Websockets",
+    },
+    "format": "madr4",
+    "shapes": "explicit / list / standard",
+    "slots": Array [
+      "context 8:0-8:53",
+      "options [12,14) x2",
+      "outcome.chosen 17:16-17:26",
+      "outcome.explanation 17:37-17:90",
+      "title 4:2-4:22",
+      "yaml.status",
+    ],
+    "unrecognised": Array [],
+    "warnings": Array [],
+  },
+  "extension/0004-store-attachments-in-object-storage.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "backups shrink to the metadata",
+            },
+            Object {
+              "kind": "good",
+              "text": "storage is cheap",
+            },
+            Object {
+              "kind": "neutral",
+              "text": "needs a second set of credentials",
+            },
+            Object {
+              "kind": "bad",
+              "text": "two systems must stay in step",
+            },
+          ],
+          "description": "Store files in an S3-compatible bucket and keep only keys in the database.",
+          "title": "Object storage",
+        },
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "one system",
+            },
+            Object {
+              "kind": "bad",
+              "text": "backups stay slow",
+            },
+          ],
+          "description": "",
+          "title": "Keep files in the database",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Local disk",
+        },
+      ],
+      "consulted": Array [
+        "Jordan Lee",
+      ],
+      "contextAndProblemStatement": "Attachments are stored in the database, which makes backups slow.
+
+The database is also the most expensive storage we pay for.",
+      "date": "2026-02-14",
+      "decisionDrivers": Array [
+        "Backups must finish in under an hour",
+        "Attachments must survive a database restore",
+      ],
+      "decisionMakers": Array [
+        "Sam Rivera",
+        "Alex Kim",
+      ],
+      "decisionOutcome": Object {
+        "chosenOption": "Object storage",
+        "confirmation": "A nightly job checks that every attachment key in the database exists in the bucket.",
+        "consequences": Array [
+          Object {
+            "kind": "good",
+            "text": "backups take minutes instead of hours",
+          },
+          Object {
+            "kind": "bad",
+            "text": "deleting a note must also delete its files",
+          },
+        ],
+        "explanation": "* backups get fast
+* storage costs drop",
+      },
+      "informed": Array [
+        "the mobile team",
+      ],
+      "knownTechDebt": Array [],
+      "links": Array [
+        "Refines [ADR-0001](0001-use-postgres-for-notes.md)",
+      ],
+      "moreInformation": "Revisit if we move away from S3-compatible storage. See ADR-0001.",
+      "status": "accepted",
+      "tc": Object {
+        "benefit": "Backups stay fast as attachments grow, and storage can't fill the database",
+        "category": "abstraction",
+        "conditions": "Holds while the bucket and the database are only linked by keys",
+        "confidence": 4,
+        "related": Array [
+          "ADR-0001",
+        ],
+        "signals": Array [
+          "reduced-change-scope",
+          "interface-stability",
+        ],
+        "signalsNote": "Watch backup duration monthly",
+        "status": "anticipated",
+      },
+      "title": "Store Attachments in Object Storage",
+    },
+    "format": "madr4",
+    "shapes": "explicit / list / standard",
+    "slots": Array [
+      "context 21:0-23:59",
+      "drivers [27,29) x2",
+      "links [72,73) x1",
+      "moreInformation 70:0-70:65",
+      "options [32,35) x3",
+      "options.0.args [58,62) x4",
+      "options.0.description 56:0-56:74",
+      "options.0.heading 54:4-54:18",
+      "options.1.args [65,67) x2",
+      "options.1.heading 63:4-63:30",
+      "outcome.chosen 38:16-38:30",
+      "outcome.confirmation 50:0-50:84",
+      "outcome.consequences [45,47) x2",
+      "outcome.explanation 38:40-41:20",
+      "title 17:2-17:37",
+      "yaml.consulted",
+      "yaml.date",
+      "yaml.decision-makers",
+      "yaml.informed",
+      "yaml.status",
+      "yaml.tc-benefit",
+      "yaml.tc-category",
+      "yaml.tc-conditions",
+      "yaml.tc-confidence",
+      "yaml.tc-related",
+      "yaml.tc-schema-version",
+      "yaml.tc-signals",
+      "yaml.tc-signals-note",
+      "yaml.tc-status",
+    ],
+    "unrecognised": Array [],
+    "warnings": Array [],
+  },
+  "patterns/bold-lead-in-outcome.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Storage: point the import at the deprecated legacy module (smallest diff) vs. migrate to the class-based file API used everywhere else",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Priority tags: strengthen the prompt wording only vs. add a dedicated \`priority\` field to the response schema and enforce one value in code",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Non-note photos: block save and force a retake vs. warn but allow saving",
+        },
+      ],
+      "consulted": Array [],
+      "contextAndProblemStatement": "The first full test on a real phone found three unrelated problems: attachments failed to save after the SDK upgrade, the AI tagger sometimes returned two contradictory priority tags, and photos of things that aren't notes were saved anyway. Each needed a decision about how deep the fix should go.",
+      "date": "2026-04-11",
+      "decisionDrivers": Array [
+        "Fix causes, not symptoms",
+        "Keep each fix small enough to review in one sitting",
+      ],
+      "decisionMakers": Array [
+        "Sam Rivera",
+      ],
+      "decisionOutcome": Object {
+        "chosenOption": "",
+        "confirmation": "",
+        "consequences": Array [
+          Object {
+            "kind": "good",
+            "text": "all three fixes remove a class of failure instead of one instance of it",
+          },
+          Object {
+            "kind": "bad",
+            "text": "the storage migration touched more lines than the legacy shortcut would have",
+          },
+          Object {
+            "kind": "neutral",
+            "text": "the stronger prompt wording slightly increases response length",
+          },
+        ],
+        "explanation": "**Storage** — migrated \`attachmentStorage.ts\` to the class-based file API, matching every other service in the codebase, instead of re-pointing the import at the legacy module. The legacy module is still deprecated, so the shortcut would only postpone the same failure to the next SDK upgrade; migrating cost the same effort. Confirmed fix: \`tsc --noEmit\` is now clean.
+
+**Priority tags** — added a dedicated \`\\"priority\\"\` field to the AI JSON response, and \`tagNote()\` now drops any priority words from the free-form tags and keeps only the resolved one. Contradictory results are now impossible in code; the stronger prompt wording (\\"pick exactly one\\") is a second line of defence, not the fix.
+
+**Non-note photos** — the user chose to block save and force a retake. \`tagNote()\` now returns \`isNote: boolean\`, and the add screen gained a blocking step whose only action is \\"Retake Photo\\".",
+      },
+      "informed": Array [],
+      "knownTechDebt": Array [],
+      "links": Array [],
+      "moreInformation": "Found during the 2026-04-10 on-device session. The tagger change is covered by
+\`tagNote.test.ts\`; the storage change by the existing attachment round-trip test.",
+      "status": "accepted",
+      "tc": Object {
+        "benefit": "Every failure found in the first on-device test round is fixed at its cause rather than patched at the screen that showed it, so the same class of failure can't come back after the next SDK upgrade.",
+        "category": "reliability",
+        "conditions": "Holds as long as new storage code uses the shared file helpers and new AI responses are validated against a schema in code, not just described in the prompt.",
+        "confidence": 4,
+        "related": Array [],
+        "signals": Array [
+          "regression-prevention",
+        ],
+        "signalsNote": "",
+        "status": "",
+      },
+      "title": "Fixes From the First On-Device Test Round",
+    },
+    "format": "madr4",
+    "shapes": "none / list / freeform",
+    "slots": Array [
+      "context 19:0-19:298",
+      "drivers [23,25) x2",
+      "moreInformation 48:0-49:81",
+      "options [28,31) x3",
+      "outcome.consequences [42,45) x3",
+      "outcome.explanation 34:0-38:192",
+      "title 15:2-15:43",
+      "yaml.consulted",
+      "yaml.date",
+      "yaml.decision-makers",
+      "yaml.informed",
+      "yaml.status",
+      "yaml.tc-benefit",
+      "yaml.tc-category",
+      "yaml.tc-conditions",
+      "yaml.tc-confidence",
+      "yaml.tc-schema-version",
+      "yaml.tc-signals",
+    ],
+    "unrecognised": Array [],
+    "warnings": Array [],
+  },
+  "patterns/code-fence-and-comments.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Generate it from commit messages",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Keep writing it by hand",
+        },
+      ],
+      "consulted": Array [],
+      "contextAndProblemStatement": "The changelog is written by hand and is often out of date. Commit messages already follow a fixed format:
+
+\`\`\`markdown
+## feat: add checklist notes
+
+## Consequences
+This heading is inside a code block and is not a section.
+\`\`\`",
+      "date": "2026-06-01",
+      "decisionDrivers": Array [],
+      "decisionMakers": Array [
+        "Sam Rivera",
+      ],
+      "decisionOutcome": Object {
+        "chosenOption": "Generate it from commit messages",
+        "confirmation": "",
+        "consequences": Array [],
+        "explanation": "the format already exists.",
+      },
+      "informed": Array [],
+      "knownTechDebt": Array [],
+      "links": Array [],
+      "moreInformation": "",
+      "status": "accepted",
+      "tc": null,
+      "title": "Generate the Changelog From Commit Messages",
+    },
+    "format": "madr4",
+    "shapes": "explicit / list / standard",
+    "slots": Array [
+      "context 12:0-19:3",
+      "options [23,25) x2",
+      "outcome.chosen 28:16-28:48",
+      "outcome.explanation 28:59-28:85",
+      "title 6:2-6:45",
+      "yaml.date",
+      "yaml.decision-makers",
+      "yaml.status",
+    ],
+    "unrecognised": Array [
+      "Rollout notes",
+      "Week 1",
+      "Week 2",
+    ],
+    "warnings": Array [],
+  },
+  "patterns/consequence-mix.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "the files are readable without the app",
+            },
+            Object {
+              "kind": "neutral",
+              "text": "the index needs a file watcher",
+            },
+            Object {
+              "kind": "bad",
+              "text": "the format can't store per-note app settings",
+            },
+          ],
+          "description": "",
+          "title": "Markdown files with a search index",
+        },
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "nothing changes for existing users",
+            },
+            Object {
+              "kind": "bad",
+              "text": "export is one-way",
+            },
+          ],
+          "description": "",
+          "title": "Keep the binary format, add an export",
+        },
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "queries are fast",
+            },
+            Object {
+              "kind": "bad",
+              "text": "users still don't own editable files",
+            },
+          ],
+          "description": "",
+          "title": "SQLite database with a Markdown export",
+        },
+      ],
+      "consulted": Array [
+        "Jordan Lee",
+      ],
+      "contextAndProblemStatement": "Notes are stored in a binary format that no other tool can read. Users have asked to edit notes in their
+own editor and to keep notes in their own sync folder.",
+      "date": "2026-02-14",
+      "decisionDrivers": Array [
+        "Users can read and edit notes without the app",
+        "Search must stay fast with 10,000 notes",
+      ],
+      "decisionMakers": Array [
+        "Sam Rivera, Alex Kim",
+      ],
+      "decisionOutcome": Object {
+        "chosenOption": "Markdown files with a search index",
+        "confirmation": "A test opens 10,000 Markdown notes and checks that search answers in under 100 ms.",
+        "consequences": Array [
+          Object {
+            "kind": "good",
+            "text": "notes open in any text editor",
+          },
+          Object {
+            "kind": "neutral",
+            "text": "the search index must be rebuilt after notes change outside the app",
+          },
+          Object {
+            "kind": "bad",
+            "text": "two devices editing the same file through a sync folder can conflict",
+          },
+          Object {
+            "kind": "plain",
+            "text": "The index is stored in the app's cache folder, not next to the notes",
+          },
+        ],
+        "explanation": "it is the only option where users own readable files.",
+      },
+      "informed": Array [
+        "the mobile team",
+      ],
+      "knownTechDebt": Array [],
+      "links": Array [],
+      "moreInformation": "This decision should be revisited if users report sync-folder conflicts. See also
+[CommonMark](https://commonmark.org/).",
+      "status": "proposed",
+      "tc": null,
+      "title": "Store Notes as Markdown Files",
+    },
+    "format": "madr4",
+    "shapes": "explicit / list / standard",
+    "slots": Array [
+      "context 12:0-13:54",
+      "drivers [17,19) x2",
+      "moreInformation 43:0-44:38",
+      "options [22,25) x3",
+      "options.0.args [50,53) x3",
+      "options.0.heading 48:4-48:38",
+      "options.1.args [56,58) x2",
+      "options.1.heading 54:4-54:41",
+      "options.2.args [61,63) x2",
+      "options.2.heading 59:4-59:42",
+      "outcome.chosen 28:16-28:50",
+      "outcome.confirmation 39:0-39:82",
+      "outcome.consequences [32,36) x4",
+      "outcome.explanation 28:61-28:114",
+      "title 8:2-8:31",
+      "yaml.consulted",
+      "yaml.date",
+      "yaml.decision-makers",
+      "yaml.informed",
+      "yaml.status",
+    ],
+    "unrecognised": Array [],
+    "warnings": Array [],
+  },
+  "patterns/grouped-options.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "On the device before upload",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "On the server after upload",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Retry the whole upload with backoff",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Resumable chunked upload",
+        },
+      ],
+      "consulted": Array [],
+      "contextAndProblemStatement": "Photo uploads are slow and sometimes fail on mobile data. The fix needs choices about where to resize and how to retry.",
+      "date": "2026-07-08",
+      "decisionDrivers": Array [],
+      "decisionMakers": Array [
+        "Sam Rivera",
+      ],
+      "decisionOutcome": Object {
+        "chosenOption": "",
+        "confirmation": "",
+        "consequences": Array [
+          Object {
+            "kind": "good",
+            "text": "uploads are about ten times smaller",
+          },
+          Object {
+            "kind": "bad",
+            "text": "a slow phone spends noticeable time resizing large photos",
+          },
+        ],
+        "explanation": "Resize on the device and retry the whole upload with backoff. Device resizing cuts upload size by about
+90%, so whole-file retries are cheap enough that resumable uploads aren't worth their complexity yet.",
+      },
+      "informed": Array [],
+      "knownTechDebt": Array [],
+      "links": Array [],
+      "moreInformation": "",
+      "status": "accepted",
+      "tc": null,
+      "title": "Image Upload Pipeline",
+    },
+    "format": "madr4",
+    "shapes": "none / freeform / freeform",
+    "slots": Array [
+      "context 10:0-10:119",
+      "options 14:0-22:26",
+      "outcome.consequences [31,33) x2",
+      "outcome.explanation 26:0-27:101",
+      "title 6:2-6:23",
+      "yaml.date",
+      "yaml.decision-makers",
+      "yaml.status",
+    ],
+    "unrecognised": Array [],
+    "warnings": Array [],
+  },
+  "patterns/hard-wrapped-bullets.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "One Merge Module Behind a Plain Function",
+        },
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "there's no extra abstraction",
+            },
+            Object {
+              "kind": "bad",
+              "text": "the sync loop would import every note type, breaking the layer rules and making each new type touch the sync code",
+            },
+          ],
+          "description": "",
+          "title": "Per-Type Merge Inside the Sync Loop",
+        },
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "it needs no base version and no merge code at all",
+            },
+            Object {
+              "kind": "bad",
+              "text": "offline edits on the losing device are silently dropped",
+            },
+          ],
+          "description": "",
+          "title": "Last Writer Wins",
+        },
+      ],
+      "consulted": Array [
+        "SQLite WAL documentation",
+      ],
+      "contextAndProblemStatement": "Two devices can edit the same note while offline. When they reconnect, the sync loop receives both
+versions and must produce one. The sync loop must also stay ignorant of what a note contains. Where should
+the merge logic live, and what shape should it have?",
+      "date": "2026-03-02",
+      "decisionDrivers": Array [
+        "Must merge text, checklist and tag edits without losing either side's changes when they touch different parts of the note",
+        "The sync loop must not depend on note types (layer rules)",
+        "Merging must be deterministic, so two devices that merge the same pair reach the same result",
+      ],
+      "decisionMakers": Array [
+        "Sam Rivera (accepted after the sync-engine walkthrough, 2026-03-02)",
+      ],
+      "decisionOutcome": Object {
+        "chosenOption": "One Merge Module Behind a Plain Function",
+        "confirmation": "The merge module has no imports from \`src/sync\`, which the layer-rule lint checks on every build. Property
+tests merge random edit pairs on two simulated devices and assert both reach the same note.",
+        "consequences": Array [
+          Object {
+            "kind": "good",
+            "text": "\`merge(base, ours, theirs)\` is a pure function, so it is tested with plain fixtures and never needs a network or a database",
+          },
+          Object {
+            "kind": "good",
+            "text": "the sync loop takes any \`Mergeable\` value and never imports a note type",
+          },
+          Object {
+            "kind": "bad",
+            "text": "three-way merge needs the common base version, so every device now keeps one extra copy of each note it has edited since the last sync",
+          },
+          Object {
+            "kind": "bad",
+            "text": "there's no conflict UI yet: when both sides change the same line, the newer edit wins and the older one is only kept in the history",
+          },
+        ],
+        "explanation": "it keeps the sync loop independent of
+note types, makes merging deterministic, and gives each new note type exactly one place to change.",
+      },
+      "informed": Array [
+        "future contributors",
+      ],
+      "knownTechDebt": Array [],
+      "links": Array [],
+      "moreInformation": "",
+      "status": "accepted",
+      "tc": Object {
+        "benefit": "Sync conflicts are resolved in one module behind a plain merge function, so adding a new note type changes one file and never the sync loop",
+        "category": "abstraction",
+        "conditions": "Holds while every note type implements the merge trait and the sync loop never inspects note contents",
+        "confidence": 3,
+        "related": Array [
+          "ADR-0001",
+          "ADR-0004",
+        ],
+        "signals": Array [
+          "reduced-change-scope",
+          "interface-stability",
+        ],
+        "signalsNote": "When checklists ship, count how many files outside src/sync changed",
+        "status": "anticipated",
+      },
+      "title": "Merge Concurrent Note Edits in One Module Behind a Plain Function",
+    },
+    "format": "madr4",
+    "shapes": "explicit / list / standard",
+    "slots": Array [
+      "context 24:0-26:52",
+      "drivers [30,35) x3",
+      "options [38,41) x3",
+      "options.1.args [66,69) x2",
+      "options.1.heading 64:4-64:39",
+      "options.2.args [72,74) x2",
+      "options.2.heading 70:4-70:20",
+      "outcome.chosen 44:16-44:56",
+      "outcome.confirmation 59:0-60:91",
+      "outcome.consequences [49,56) x4",
+      "outcome.explanation 44:67-45:98",
+      "title 20:2-20:67",
+      "yaml.consulted",
+      "yaml.date",
+      "yaml.decision-makers",
+      "yaml.informed",
+      "yaml.status",
+      "yaml.tc-benefit",
+      "yaml.tc-category",
+      "yaml.tc-conditions",
+      "yaml.tc-confidence",
+      "yaml.tc-related",
+      "yaml.tc-signals",
+      "yaml.tc-signals-note",
+      "yaml.tc-status",
+    ],
+    "unrecognised": Array [],
+    "warnings": Array [],
+  },
+  "patterns/known-tech-debt.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "it is the smallest change",
+            },
+            Object {
+              "kind": "bad",
+              "text": "it did not change how the app felt",
+            },
+          ],
+          "description": "",
+          "title": "Font only",
+        },
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "the whole app reads as one design",
+            },
+            Object {
+              "kind": "bad",
+              "text": "it touches every screen",
+            },
+          ],
+          "description": "",
+          "title": "Full single-accent redesign",
+        },
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "it keeps the existing brand colours",
+            },
+            Object {
+              "kind": "bad",
+              "text": "two accents still split the app into two looks",
+            },
+          ],
+          "description": "",
+          "title": "Keep two accents, sharpen corners",
+        },
+      ],
+      "consulted": Array [],
+      "contextAndProblemStatement": "The app had two accent colours, rounded chips and native toggles from an earlier design. A first pass that only changed the font did not change how the app felt. How far does the redesign need to go?",
+      "date": "2026-05-20",
+      "decisionDrivers": Array [
+        "The app must look consistent on every screen",
+        "State must never be shown by colour alone",
+      ],
+      "decisionMakers": Array [
+        "Sam Rivera",
+      ],
+      "decisionOutcome": Object {
+        "chosenOption": "Full single-accent redesign",
+        "confirmation": "Checked on a phone and in the browser: every screen uses the shared tokens.",
+        "consequences": Array [
+          Object {
+            "kind": "good",
+            "text": "new screens have one set of tokens to reuse",
+          },
+          Object {
+            "kind": "bad",
+            "text": "native controls that can't be restyled stand out",
+          },
+        ],
+        "explanation": "only removing the second accent and the rounded chrome changed how the app felt.",
+      },
+      "informed": Array [],
+      "knownTechDebt": Array [
+        "\`attachmentStorage.ts\` fails \`tsc --noEmit\` after the SDK upgrade. Pre-existing, unrelated to this redesign, still unresolved — resolved in ADR-0012",
+        "The camera capture does not appear to work in the browser build. Suspected to be a web-only limitation; unconfirmed on a phone.",
+        "The share flow has never been checked end-to-end on a real device, only by unit tests.",
+      ],
+      "links": Array [],
+      "moreInformation": "",
+      "status": "accepted",
+      "tc": Object {
+        "benefit": "One accent colour and one corner radius give every future screen a single visual vocabulary to extend, while every coloured signal still has a text label so nothing depends on colour alone.",
+        "category": "ux",
+        "conditions": "Holds as long as new screens use the shared colour tokens and text component. A native control that can't be restyled must be listed as a deliberate exception.",
+        "confidence": 3,
+        "related": Array [],
+        "signals": Array [
+          "interface-stability",
+          "reduced-change-scope",
+        ],
+        "signalsNote": "",
+        "status": "",
+      },
+      "title": "Single-Accent Visual Redesign",
+    },
+    "format": "madr4",
+    "shapes": "explicit / list / standard",
+    "slots": Array [
+      "context 20:0-20:199",
+      "drivers [24,26) x2",
+      "knownTechDebt [75,78) x3",
+      "options [29,32) x3",
+      "options.0.args [50,52) x2",
+      "options.0.heading 48:4-48:13",
+      "options.1.args [55,57) x2",
+      "options.1.heading 53:4-53:31",
+      "options.2.args [60,62) x2",
+      "options.2.heading 58:4-58:37",
+      "outcome.chosen 35:16-35:43",
+      "outcome.confirmation 44:0-44:75",
+      "outcome.consequences [39,41) x2",
+      "outcome.explanation 35:54-35:134",
+      "title 16:2-16:31",
+      "yaml.consulted",
+      "yaml.date",
+      "yaml.decision-makers",
+      "yaml.informed",
+      "yaml.status",
+      "yaml.tc-benefit",
+      "yaml.tc-category",
+      "yaml.tc-conditions",
+      "yaml.tc-confidence",
+      "yaml.tc-schema-version",
+      "yaml.tc-signals",
+    ],
+    "unrecognised": Array [
+      "Follow-up: spacing consistency pass (2026-05-21)",
+      "Follow-up: on-device feedback (2026-05-22)",
+    ],
+    "warnings": Array [],
+  },
+  "patterns/madr2-metadata-bullets.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "every editor understands it",
+            },
+            Object {
+              "kind": "bad",
+              "text": "it has no comments",
+            },
+          ],
+          "description": "",
+          "title": "Plain JSON",
+        },
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "it allows comments",
+            },
+            Object {
+              "kind": "bad",
+              "text": "it needs a parser dependency",
+            },
+          ],
+          "description": "",
+          "title": "YAML",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Keep the custom format",
+        },
+      ],
+      "consulted": Array [],
+      "contextAndProblemStatement": "Settings are stored in a custom format that breaks when users edit it by hand.",
+      "date": "",
+      "decisionDrivers": Array [
+        "Users can edit settings safely",
+        "No extra dependency",
+      ],
+      "decisionMakers": Array [],
+      "decisionOutcome": Object {
+        "chosenOption": "Plain JSON",
+        "confirmation": "",
+        "consequences": Array [],
+        "explanation": "the runtime already parses it and editors validate it.",
+      },
+      "informed": Array [],
+      "knownTechDebt": Array [],
+      "links": Array [
+        "Refined by [ADR-0005](0005-settings-schema.md)",
+      ],
+      "moreInformation": "",
+      "status": "",
+      "tc": null,
+      "title": "Use Plain JSON for the Settings File",
+    },
+    "format": "madr2",
+    "shapes": "explicit / list / standard",
+    "slots": Array [
+      "context 10:0-10:78",
+      "drivers [14,16) x2",
+      "links [50,51) x1",
+      "options [19,22) x3",
+      "options.0.args [40,42) x2",
+      "options.0.heading 38:4-38:14",
+      "options.1.args [45,47) x2",
+      "options.1.heading 43:4-43:8",
+      "outcome.chosen 25:16-25:26",
+      "outcome.explanation 25:37-25:91",
+      "title 0:2-0:38",
+    ],
+    "unrecognised": Array [
+      "Positive Consequences",
+      "Negative Consequences",
+    ],
+    "warnings": Array [],
+  },
+  "patterns/nygard.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [],
+      "consulted": Array [],
+      "contextAndProblemStatement": "The app and the server change together in most pull requests, but they live in two repositories, so
+every feature needs two coordinated pull requests.",
+      "date": "",
+      "decisionDrivers": Array [],
+      "decisionMakers": Array [],
+      "decisionOutcome": Object {
+        "chosenOption": "",
+        "confirmation": "",
+        "consequences": Array [],
+        "explanation": "",
+      },
+      "informed": Array [],
+      "knownTechDebt": Array [],
+      "links": Array [],
+      "moreInformation": "",
+      "status": "",
+      "tc": null,
+      "title": "3. Use a Single Repository for App and Server",
+    },
+    "format": "nygard",
+    "shapes": "none / list / standard",
+    "slots": Array [
+      "context 12:0-13:50",
+      "title 0:2-0:47",
+    ],
+    "unrecognised": Array [
+      "Status",
+      "Decision",
+      "Consequences",
+    ],
+    "warnings": Array [],
+  },
+  "patterns/yaml-styles.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Validate against a schema and fall back to no tags",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Retry until the response parses",
+        },
+      ],
+      "consulted": Array [],
+      "contextAndProblemStatement": "The AI tagger sometimes returns JSON with extra fields or a missing \`tags\` array, and the app crashes when it reads it.",
+      "date": "2026-01-30",
+      "decisionDrivers": Array [],
+      "decisionMakers": Array [
+        "Sam Rivera",
+        "Alex Kim",
+      ],
+      "decisionOutcome": Object {
+        "chosenOption": "Validate against a schema and fall back to no tags",
+        "confirmation": "",
+        "consequences": Array [],
+        "explanation": "retries cost time and still fail sometimes.",
+      },
+      "informed": Array [
+        "the support team",
+      ],
+      "knownTechDebt": Array [],
+      "links": Array [],
+      "moreInformation": "",
+      "status": "accepted",
+      "tc": Object {
+        "benefit": "The tagger's output is checked against a schema, so a model that's \\"creative\\" with the format can't break the app",
+        "category": "accuracy",
+        "conditions": "Holds while every AI response goes through the schema check and nobody adds a field that's parsed by hand",
+        "confidence": 2,
+        "related": Array [
+          "ADR-0003",
+        ],
+        "signals": Array [
+          "user-research-integration",
+        ],
+        "signalsNote": "",
+        "status": "partial",
+      },
+      "title": "Validate AI Tagger Output Against a Schema",
+    },
+    "format": "madr4",
+    "shapes": "explicit / list / standard",
+    "slots": Array [
+      "context 21:0-21:119",
+      "options [25,27) x2",
+      "outcome.chosen 30:16-30:66",
+      "outcome.explanation 30:77-30:120",
+      "title 17:2-17:44",
+      "yaml.consulted",
+      "yaml.date",
+      "yaml.decision-makers",
+      "yaml.informed",
+      "yaml.nav_order",
+      "yaml.parent",
+      "yaml.status",
+      "yaml.tc-benefit",
+      "yaml.tc-category",
+      "yaml.tc-conditions",
+      "yaml.tc-confidence",
+      "yaml.tc-related",
+      "yaml.tc-signals",
+      "yaml.tc-status",
+    ],
+    "unrecognised": Array [],
+    "warnings": Array [],
+  },
+  "repo/0001-tc-annotations-stored-in-yaml-frontmatter.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "co-located with the decision — no file management overhead",
+            },
+            Object {
+              "kind": "good",
+              "text": "MADR 4.0 already uses YAML frontmatter for \`status\`, \`date\`, \`decision-makers\`",
+            },
+            Object {
+              "kind": "good",
+              "text": "\`tc-*\` key prefix namespaces TC fields away from standard MADR keys",
+            },
+            Object {
+              "kind": "neutral",
+              "text": "requires \`js-yaml\` as a runtime dependency (already added)",
+            },
+            Object {
+              "kind": "bad",
+              "text": "frontmatter length grows with TC field count",
+            },
+          ],
+          "description": "",
+          "title": "YAML frontmatter (\`tc-*\` keys alongside existing \`status\`, \`date\`, etc.)",
+        },
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "keeps the MADR file itself clean and standard-compliant",
+            },
+            Object {
+              "kind": "bad",
+              "text": "two files must be kept in sync — renaming or deleting the MADR leaves an orphaned sidecar",
+            },
+            Object {
+              "kind": "bad",
+              "text": "the extension must manage a parallel file tree",
+            },
+            Object {
+              "kind": "bad",
+              "text": "git diffs for a single decision change span two files",
+            },
+          ],
+          "description": "",
+          "title": "Sidecar file (e.g. \`0001-use-rest.tc.yaml\` next to the MADR file)",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Inline HTML comments in the markdown body",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "A separate TC registry file per workspace",
+        },
+      ],
+      "consulted": Array [],
+      "contextAndProblemStatement": "The Track B extension adds Technical Credit (TC) annotations to MADR files — structured metadata that captures the long-term strategic value of an architectural decision. TC annotations need a storage location inside each MADR file so they are version-controlled alongside the decision they describe and remain accessible to both the extension and human readers.
+
+Where should TC annotation fields be stored within a MADR file?",
+      "date": "2026-06-04",
+      "decisionDrivers": Array [
+        "TC fields must survive a parse → edit → save round-trip without data loss",
+        "TC fields must be readable by humans without tooling",
+        "TC fields must be ignorable by tools that do not understand TC (e.g. standard MADR renderers)",
+        "The storage format must support structured types: strings, enumerations, ordered lists, integers",
+        "The solution must not require changes to the MADR markdown body grammar",
+      ],
+      "decisionMakers": Array [
+        "Naftali Caplan",
+      ],
+      "decisionOutcome": Object {
+        "chosenOption": "YAML frontmatter",
+        "confirmation": "The \`parseTcFromYaml\` and \`serializeTcToYaml\` functions in \`src/plugins/parser.js\` implement the read/write contract. The \`tc-schema-version\` key is written alongside TC fields to enable future migrations. The \`validateTcAnnotation\` function in \`src/plugins/tc-validator.ts\` enforces the schema at the application layer. Round-trip correctness is verified by \`src/test/parser.test.ts\` and \`src/test/real-repo.test.ts\`.",
+        "consequences": Array [
+          Object {
+            "kind": "good",
+            "text": "TC fields are version-controlled in the same commit as the decision text",
+          },
+          Object {
+            "kind": "good",
+            "text": "YAML is human-readable and editable without the extension",
+          },
+          Object {
+            "kind": "good",
+            "text": "tools that do not understand \`tc-*\` keys skip them without error",
+          },
+          Object {
+            "kind": "good",
+            "text": "\`js-yaml\` can parse and round-trip the frontmatter block without modifying the markdown body grammar",
+          },
+          Object {
+            "kind": "bad",
+            "text": "YAML frontmatter grows larger as more TC fields are added, which may reduce readability for files with many fields",
+          },
+          Object {
+            "kind": "bad",
+            "text": "TC fields are not validated by the MADR grammar itself — a separate validator (\`tc-validator.ts\`) is required",
+          },
+        ],
+        "explanation": "it keeps TC data co-located with the decision, requires no additional file management, and is already supported by the MADR 4.0 schema as an extension point for custom keys.",
+      },
+      "informed": Array [],
+      "knownTechDebt": Array [],
+      "links": Array [],
+      "moreInformation": "The \`tc-schema-version: 1\` key written to the frontmatter allows future versions of the extension to detect and migrate older TC schemas without breaking existing files. See the TC Annotations section of \`README.md\` for the full field reference.",
+      "status": "accepted",
+      "tc": null,
+      "title": "Store Technical Credit Annotations in YAML Frontmatter",
+    },
+    "format": "madr4",
+    "shapes": "explicit / list / standard",
+    "slots": Array [
+      "context 11:0-13:63",
+      "drivers [17,22) x5",
+      "moreInformation 79:0-79:245",
+      "options [25,29) x4",
+      "options.0.args [51,56) x5",
+      "options.0.heading 49:4-49:20",
+      "options.1.args [59,63) x4",
+      "options.1.heading 57:4-57:16",
+      "outcome.chosen 32:16-32:32",
+      "outcome.confirmation 45:0-45:418",
+      "outcome.consequences [36,42) x6",
+      "outcome.explanation 32:43-32:216",
+      "title 7:2-7:56",
+      "yaml.date",
+      "yaml.decision-makers",
+      "yaml.status",
+    ],
+    "unrecognised": Array [
+      "Inline HTML comments",
+      "Separate TC registry file per workspace",
+    ],
+    "warnings": Array [
+      Object {
+        "line": 64,
+        "message": "\\"Inline HTML comments\\" in Pros and Cons doesn't match any considered option",
+      },
+      Object {
+        "line": 71,
+        "message": "\\"Separate TC registry file per workspace\\" in Pros and Cons doesn't match any considered option",
+      },
+    ],
+  },
+  "repo/0001-use-repository-pattern.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Repository pattern with per-aggregate interfaces",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Active Record (status quo)",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Raw query builder shared across services",
+        },
+      ],
+      "consulted": Array [],
+      "contextAndProblemStatement": "Service-layer code currently issues SQL queries directly through the ORM, coupling business logic to PostgreSQL specifics. How should we structure data access so that we can change databases or query strategies without rewriting the service layer?",
+      "date": "2025-06-12",
+      "decisionDrivers": Array [],
+      "decisionMakers": Array [
+        "alice",
+        "bob",
+      ],
+      "decisionOutcome": Object {
+        "chosenOption": "Repository pattern with per-aggregate interfaces",
+        "confirmation": "",
+        "consequences": Array [
+          Object {
+            "kind": "good",
+            "text": "services become testable without a real database.",
+          },
+          Object {
+            "kind": "good",
+            "text": "swapping the underlying store becomes a localised change.",
+          },
+          Object {
+            "kind": "bad",
+            "text": "there is an upfront cost to refactor existing call sites.",
+          },
+        ],
+        "explanation": "it isolates persistence concerns behind narrow interfaces and is well understood by the team.",
+      },
+      "informed": Array [],
+      "knownTechDebt": Array [],
+      "links": Array [],
+      "moreInformation": "",
+      "status": "accepted",
+      "tc": Object {
+        "benefit": "Decouples business logic from the database engine, enabling future migration without changes to service layer code.",
+        "category": "abstraction",
+        "conditions": "The system outlives the current DB engine, or query performance requirements force a migration.",
+        "confidence": 4,
+        "related": Array [
+          "ADR-0003",
+        ],
+        "signals": Array [
+          "interface-stability",
+          "reduced-change-scope",
+          "no-structural-refactor",
+        ],
+        "signalsNote": "Check at next major DB version upgrade",
+        "status": "anticipated",
+      },
+      "title": "Use repository pattern to abstract database access",
+    },
+    "format": "madr4",
+    "shapes": "explicit / list / standard",
+    "slots": Array [
+      "context 22:0-22:247",
+      "options [26,29) x3",
+      "outcome.chosen 32:16-32:64",
+      "outcome.consequences [36,39) x3",
+      "outcome.explanation 32:75-32:168",
+      "title 18:2-18:52",
+      "yaml.date",
+      "yaml.decision-makers",
+      "yaml.status",
+      "yaml.tc-benefit",
+      "yaml.tc-category",
+      "yaml.tc-conditions",
+      "yaml.tc-confidence",
+      "yaml.tc-related",
+      "yaml.tc-signals",
+      "yaml.tc-signals-note",
+      "yaml.tc-status",
+      "yaml.title",
+    ],
+    "unrecognised": Array [],
+    "warnings": Array [],
+  },
+  "repo/0002-event-bus-architecture.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "In-process event bus with typed channels",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Direct service-to-service calls (status quo)",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "External message broker (Kafka / RabbitMQ)",
+        },
+      ],
+      "consulted": Array [],
+      "contextAndProblemStatement": "The number of bounded contexts is growing and direct service-to-service calls are creating a dense dependency graph. Should we introduce an event bus so modules can publish facts and react to others without tight coupling?",
+      "date": "2025-08-04",
+      "decisionDrivers": Array [],
+      "decisionMakers": Array [
+        "carol",
+      ],
+      "decisionOutcome": Object {
+        "chosenOption": "In-process event bus with typed channels",
+        "confirmation": "",
+        "consequences": Array [
+          Object {
+            "kind": "good",
+            "text": "modules can be developed and tested in isolation.",
+          },
+          Object {
+            "kind": "bad",
+            "text": "debugging async flows requires better tracing.",
+          },
+        ],
+        "explanation": "it removes synchronous coupling without operational overhead of running a broker.",
+      },
+      "informed": Array [],
+      "knownTechDebt": Array [],
+      "links": Array [],
+      "moreInformation": "",
+      "status": "accepted",
+      "tc": Object {
+        "benefit": "Modules communicate through events rather than direct calls, so new modules can subscribe without modifying existing ones.",
+        "category": "modularity",
+        "conditions": "New modules continue to be added at the current pace and use cases remain asynchronous-tolerant.",
+        "confidence": 3,
+        "related": Array [],
+        "signals": Array [
+          "reduced-change-scope",
+          "no-structural-refactor",
+        ],
+        "signalsNote": "",
+        "status": "",
+      },
+      "title": "Adopt internal event bus for cross-module communication",
+    },
+    "format": "madr4",
+    "shapes": "explicit / list / standard",
+    "slots": Array [
+      "context 18:0-18:222",
+      "options [22,25) x3",
+      "outcome.chosen 28:16-28:56",
+      "outcome.consequences [32,34) x2",
+      "outcome.explanation 28:67-28:148",
+      "title 14:2-14:57",
+      "yaml.date",
+      "yaml.decision-makers",
+      "yaml.status",
+      "yaml.tc-benefit",
+      "yaml.tc-category",
+      "yaml.tc-conditions",
+      "yaml.tc-confidence",
+      "yaml.tc-signals",
+      "yaml.title",
+    ],
+    "unrecognised": Array [],
+    "warnings": Array [],
+  },
+  "repo/0003-feature-flag-system.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "In-house feature flag service backed by Redis",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Third-party SaaS (LaunchDarkly)",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Per-service config files (status quo)",
+        },
+      ],
+      "consulted": Array [],
+      "contextAndProblemStatement": "Production incidents from risky deploys are increasing. We need a way to ship code dark, target specific cohorts, and roll back instantly without a redeploy.",
+      "date": "2025-09-20",
+      "decisionDrivers": Array [],
+      "decisionMakers": Array [
+        "dave",
+        "eve",
+      ],
+      "decisionOutcome": Object {
+        "chosenOption": "In-house feature flag service backed by Redis",
+        "confirmation": "",
+        "consequences": Array [
+          Object {
+            "kind": "good",
+            "text": "rollout decisions move from release to runtime.",
+          },
+          Object {
+            "kind": "good",
+            "text": "the flag SDK is reusable across services.",
+          },
+          Object {
+            "kind": "bad",
+            "text": "the platform team owns another component.",
+          },
+        ],
+        "explanation": "we have the platform team to maintain it and the cost of a SaaS at our scale exceeds engineering effort.",
+      },
+      "informed": Array [],
+      "knownTechDebt": Array [],
+      "links": Array [],
+      "moreInformation": "",
+      "status": "accepted",
+      "tc": Object {
+        "benefit": "Enables progressive rollout, A/B testing, and quick rollback of risky changes without redeploying.",
+        "category": "configurability",
+        "conditions": "Flags are short-lived and pruned regularly; flag evaluation latency stays under 10ms.",
+        "confidence": 5,
+        "related": Array [
+          "ADR-0001",
+          "ADR-0002",
+        ],
+        "signals": Array [
+          "faster-feature-delivery",
+          "defect-reduction",
+          "reuse-observed",
+        ],
+        "signalsNote": "Three teams already use the flag SDK in production.",
+        "status": "realised",
+      },
+      "title": "Introduce feature flag system for safe rollouts",
+    },
+    "format": "madr4",
+    "shapes": "explicit / list / standard",
+    "slots": Array [
+      "context 22:0-22:157",
+      "options [26,29) x3",
+      "outcome.chosen 32:16-32:61",
+      "outcome.consequences [36,39) x3",
+      "outcome.explanation 32:72-32:176",
+      "title 18:2-18:49",
+      "yaml.date",
+      "yaml.decision-makers",
+      "yaml.status",
+      "yaml.tc-benefit",
+      "yaml.tc-category",
+      "yaml.tc-conditions",
+      "yaml.tc-confidence",
+      "yaml.tc-related",
+      "yaml.tc-signals",
+      "yaml.tc-signals-note",
+      "yaml.tc-status",
+      "yaml.title",
+    ],
+    "unrecognised": Array [],
+    "warnings": Array [],
+  },
+  "repo/0004-postgres-as-primary-store.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "PostgreSQL",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "MySQL",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "SQLite",
+        },
+      ],
+      "consulted": Array [],
+      "contextAndProblemStatement": "We need a primary relational data store for the new platform. Which engine should we standardise on?",
+      "date": "2024-11-02",
+      "decisionDrivers": Array [],
+      "decisionMakers": Array [
+        "alice",
+      ],
+      "decisionOutcome": Object {
+        "chosenOption": "PostgreSQL",
+        "confirmation": "",
+        "consequences": Array [
+          Object {
+            "kind": "good",
+            "text": "the team has prior production experience with it.",
+          },
+          Object {
+            "kind": "bad",
+            "text": "some niche extensions require careful version pinning.",
+          },
+        ],
+        "explanation": "it has the strongest combination of features (JSONB, window functions, row-level security) and operational maturity for our workload.",
+      },
+      "informed": Array [],
+      "knownTechDebt": Array [],
+      "links": Array [],
+      "moreInformation": "",
+      "status": "accepted",
+      "tc": null,
+      "title": "Use PostgreSQL as the primary data store",
+    },
+    "format": "madr4",
+    "shapes": "explicit / list / standard",
+    "slots": Array [
+      "context 11:0-11:100",
+      "options [15,18) x3",
+      "outcome.chosen 21:16-21:26",
+      "outcome.consequences [25,27) x2",
+      "outcome.explanation 21:37-21:170",
+      "title 7:2-7:42",
+      "yaml.date",
+      "yaml.decision-makers",
+      "yaml.status",
+      "yaml.title",
+    ],
+    "unrecognised": Array [],
+    "warnings": Array [],
+  },
+  "repo/0005-demo.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "demo",
+        },
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "people",
+            },
+            Object {
+              "kind": "neutral",
+              "text": "stop",
+            },
+            Object {
+              "kind": "bad",
+              "text": "fuc",
+            },
+          ],
+          "description": "hell no",
+          "title": "demo2",
+        },
+      ],
+      "consulted": Array [
+        "23",
+      ],
+      "contextAndProblemStatement": "demo",
+      "date": "2026-06-08",
+      "decisionDrivers": Array [
+        "bruh",
+      ],
+      "decisionMakers": Array [
+        "abcd",
+      ],
+      "decisionOutcome": Object {
+        "chosenOption": "demo2",
+        "confirmation": "23",
+        "consequences": Array [
+          Object {
+            "kind": "good",
+            "text": "23",
+          },
+          Object {
+            "kind": "good",
+            "text": "23",
+          },
+          Object {
+            "kind": "bad",
+            "text": "23",
+          },
+          Object {
+            "kind": "bad",
+            "text": "23",
+          },
+        ],
+        "explanation": "jkjk",
+      },
+      "informed": Array [
+        "23",
+      ],
+      "knownTechDebt": Array [],
+      "links": Array [],
+      "moreInformation": "ad
+
+* 23",
+      "status": "Proposed",
+      "tc": Object {
+        "benefit": "as",
+        "category": "automation",
+        "conditions": "as",
+        "confidence": 4,
+        "related": Array [
+          "23",
+        ],
+        "signals": Array [
+          "compliance-absorbed",
+        ],
+        "signalsNote": "",
+        "status": "anticipated",
+      },
+      "title": "Demo",
+    },
+    "format": "madr4",
+    "shapes": "explicit / list / standard",
+    "slots": Array [
+      "context 20:0-20:4",
+      "drivers [24,25) x1",
+      "moreInformation 58:0-60:4",
+      "options [28,30) x2",
+      "options.1.args [52,55) x3",
+      "options.1.description 50:0-50:7",
+      "options.1.heading 48:4-48:9",
+      "outcome.chosen 33:16-33:21",
+      "outcome.confirmation 44:0-44:2",
+      "outcome.consequences [37,41) x4",
+      "outcome.explanation 33:32-33:36",
+      "title 16:2-16:6",
+      "yaml.consulted",
+      "yaml.date",
+      "yaml.decision-makers",
+      "yaml.informed",
+      "yaml.status",
+      "yaml.tc-benefit",
+      "yaml.tc-category",
+      "yaml.tc-conditions",
+      "yaml.tc-confidence",
+      "yaml.tc-related",
+      "yaml.tc-schema-version",
+      "yaml.tc-signals",
+      "yaml.tc-status",
+    ],
+    "unrecognised": Array [],
+    "warnings": Array [],
+  },
+  "repo/0006-use-vue3-for-webview-ui.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "two-way binding with \`v-model\` handles all form inputs including nested objects",
+            },
+            Object {
+              "kind": "good",
+              "text": "rollup tree-shakes the Vue runtime to a small bundle (~50 KB gzipped)",
+            },
+            Object {
+              "kind": "neutral",
+              "text": "the Options API requires mixins for shared state rather than composables, which is less idiomatic in Vue 3 but familiar to the existing codebase",
+            },
+          ],
+          "description": "",
+          "title": "Vue 3 with the Options API and rollup bundler",
+        },
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "large ecosystem and strong TypeScript support",
+            },
+            Object {
+              "kind": "bad",
+              "text": "webpack bundle size is larger and configuration is more complex for multi-page webviews",
+            },
+            Object {
+              "kind": "bad",
+              "text": "React's unidirectional data flow requires more boilerplate for deeply nested form state",
+            },
+          ],
+          "description": "",
+          "title": "React with webpack",
+        },
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "zero framework overhead",
+            },
+            Object {
+              "kind": "bad",
+              "text": "manual DOM updates for 20+ reactive form fields would be error-prone and hard to maintain",
+            },
+          ],
+          "description": "",
+          "title": "Vanilla JavaScript with manual DOM manipulation",
+        },
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "compiles to minimal vanilla JS with no runtime",
+            },
+            Object {
+              "kind": "bad",
+              "text": "smaller ecosystem and less rollup plugin support at time of decision",
+            },
+          ],
+          "description": "",
+          "title": "Svelte",
+        },
+      ],
+      "consulted": Array [
+        "Steven Chen",
+      ],
+      "contextAndProblemStatement": "The extension uses VS Code's webview API to render interactive forms for creating and editing MADR 4.0 ADRs. The webview is a sandboxed HTML page that communicates with the extension host via message passing. We need a UI framework that can manage complex form state (options, pros/cons, TC annotation fields) without introducing excessive boilerplate.",
+      "date": "2026-05-28",
+      "decisionDrivers": Array [
+        "Form state must stay in sync with the MADR data model across basic and professional editor modes",
+        "Component reuse across Add/View/Edit webviews reduces duplication",
+        "Framework must bundle cleanly with rollup for the packaged \`.vsix\`",
+        "Minimal runtime footprint — the webview loads inside VS Code",
+      ],
+      "decisionMakers": Array [
+        "Owen Sweetman",
+        "Naftali Caplan",
+      ],
+      "decisionOutcome": Object {
+        "chosenOption": "Vue 3 with the Options API and rollup bundler",
+        "confirmation": "The rollup config at \`rollup.config.js\` targets Vue 3 and produces separate bundles per webview page (\`add-basic\`, \`add-professional\`, \`view-basic\`, \`view-professional\`). All form components in \`web/components/\` use the Options API with \`adr-data.ts\` and \`save-adr.ts\` mixins for shared state.",
+        "consequences": Array [
+          Object {
+            "kind": "good",
+            "text": "reactive \`v-model\` bindings eliminate manual DOM synchronisation for all form fields.",
+          },
+          Object {
+            "kind": "good",
+            "text": "single-file components (\`.vue\`) co-locate template, logic, and scoped styles, making each form section self-contained.",
+          },
+          Object {
+            "kind": "bad",
+            "text": "Vue's production build applies scoped CSS attribute hashing, which can cause subtle differences between dev and release behaviour for third-party library interactions (e.g. drag handles).",
+          },
+        ],
+        "explanation": "it offers reactive two-way data binding, a clean component model, and straightforward rollup integration without the overhead of a full application framework.",
+      },
+      "informed": Array [
+        "Cesca",
+        "Maddy",
+        "Sukira",
+      ],
+      "knownTechDebt": Array [],
+      "links": Array [],
+      "moreInformation": "Vue 3 migration guide: https://v3-migration.vuejs.org/
+Related: see \`web/mixins/adr-data.ts\` and \`web/mixins/save-adr.ts\` for the shared mixin approach.",
+      "status": "accepted",
+      "tc": Object {
+        "benefit": "Vue 3's reactive data model keeps form state in sync with the ADR data model without manual DOM manipulation, reducing the maintenance cost of the webview layer as the MADR schema evolves.",
+        "category": "modularity",
+        "conditions": "The webview continues to use a component-based architecture and the team does not migrate to a different framework.",
+        "confidence": 4,
+        "related": Array [],
+        "signals": Array [
+          "reduced-change-scope",
+          "interface-stability",
+        ],
+        "signalsNote": "",
+        "status": "",
+      },
+      "title": "Use Vue 3 for Webview UI Components",
+    },
+    "format": "madr4",
+    "shapes": "explicit / list / standard",
+    "slots": Array [
+      "context 20:0-20:352",
+      "drivers [24,28) x4",
+      "moreInformation 76:0-77:97",
+      "options [31,35) x4",
+      "options.0.args [54,57) x3",
+      "options.0.heading 52:4-52:49",
+      "options.1.args [60,63) x3",
+      "options.1.heading 58:4-58:22",
+      "options.2.args [66,68) x2",
+      "options.2.heading 64:4-64:51",
+      "options.3.args [71,73) x2",
+      "options.3.heading 69:4-69:10",
+      "outcome.chosen 38:16-38:61",
+      "outcome.confirmation 48:0-48:293",
+      "outcome.consequences [42,45) x3",
+      "outcome.explanation 38:72-38:230",
+      "title 16:2-16:37",
+      "yaml.consulted",
+      "yaml.date",
+      "yaml.decision-makers",
+      "yaml.informed",
+      "yaml.status",
+      "yaml.tc-benefit",
+      "yaml.tc-category",
+      "yaml.tc-conditions",
+      "yaml.tc-confidence",
+      "yaml.tc-schema-version",
+      "yaml.tc-signals",
+    ],
+    "unrecognised": Array [],
+    "warnings": Array [],
+  },
+  "repo/0007-use-regex-post-processing-to-extract-consequences,-confirmation,-and-more-information.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Modify \`MADR.g4\` to add the literal tokens to the \`any\` production and regenerate the parser",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Strip the three sections from the markdown before passing to ANTLR, then re-extract via regex on the original",
+        },
+        Object {
+          "args": Array [],
+          "description": "",
+          "title": "Implement workarounds inside \`enterConsequences\` / \`enterConfirmation\` using \`ctx.getText()\` on the raw token stream",
+        },
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "it is the architecturally correct fix",
+            },
+            Object {
+              "kind": "bad",
+              "text": "it requires the ANTLR toolchain (Java 8+) and regenerates three large \`.js\` files",
+            },
+            Object {
+              "kind": "bad",
+              "text": "regeneration may introduce regressions in other grammar rules",
+            },
+          ],
+          "description": "",
+          "title": "Modify MADR.g4 and regenerate",
+        },
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "no generated files are modified",
+            },
+            Object {
+              "kind": "good",
+              "text": "regex patterns for H2/H3 sections are straightforward and well-understood",
+            },
+            Object {
+              "kind": "neutral",
+              "text": "two parse passes run on the same markdown (ANTLR on stripped version, regex on original)",
+            },
+          ],
+          "description": "",
+          "title": "Strip sections before ANTLR, re-extract via regex",
+        },
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "no preprocessing step is needed",
+            },
+            Object {
+              "kind": "bad",
+              "text": "\`ctx.getText()\` only returns tokens ANTLR actually consumed — bullet content that was not added to the parse tree is silently missing (confirmed by debugging)",
+            },
+          ],
+          "description": "",
+          "title": "ctx.getText() workaround in enterConsequences",
+        },
+      ],
+      "consulted": Array [
+        "Owen Sweetman",
+      ],
+      "contextAndProblemStatement": "The ANTLR grammar for MADR 4.0 defines \`consequences: list\` and \`confirmation: multilineText\`. The ANTLR lexer tokenises \`Good, because \`, \`Neutral, because \`, and \`Bad, because \` as implicit literal tokens for the \`argumentList\` rule. When these strings appear inside \`### Consequences\`, \`### Confirmation\`, or \`## More Information\` sections, the \`multilineText\` rule cannot consume them — they are not part of the \`any\` production — causing parse failures that mark valid MADR 4.0 files as non-conforming.
+
+Additionally, ANTLR's adaptive prediction for \`textLine?\` inside \`list\` does not reliably produce text-line children in the \`consequences\` context, meaning bullet content is silently dropped by the walker.
+
+How should we extract the content of these three sections reliably?",
+      "date": "2026-06-09",
+      "decisionDrivers": Array [
+        "MADR 4.0 files with \`Good, because\` bullets in Consequences must parse as conforming",
+        "Free-form text in Confirmation or More Information that contains those strings must not cause parse failures",
+        "The generated ANTLR parser (\`MADRParser.js\`) must not be hand-edited — it is regenerable",
+        "The fix must not break existing parser round-trip tests",
+      ],
+      "decisionMakers": Array [
+        "Naftali Caplan",
+      ],
+      "decisionOutcome": Object {
+        "chosenOption": "ctx.getText() workaround in enterConsequences",
+        "confirmation": "\`parseConsequencesFromMd\`, \`parseConfirmationFromMd\`, and \`parseMoreInformationFromMd\` in \`src/plugins/parser.js\` implement the extraction. The \`md2adr\` function stores \`originalMd\` before preprocessing and passes it to all three post-walk extractors. The 82-test suite, including \`src/test/parser.test.ts\` TC annotation tests and \`src/test/real-repo.test.ts\` JabRef compatibility tests, confirms correctness.",
+        "consequences": Array [
+          Object {
+            "kind": "good",
+            "text": "ANTLR never sees the problematic tokens, so the parse always succeeds for well-formed MADR 4.0 files.",
+          },
+          Object {
+            "kind": "good",
+            "text": "regex extraction on \`originalMd\` is simple, tested, and independent of ANTLR adaptive prediction caching.",
+          },
+          Object {
+            "kind": "bad",
+            "text": "the preprocessing step means ANTLR's parse tree does not contain Consequences, Confirmation, or More Information content — any future grammar rules that depend on those sections would need the same treatment.",
+          },
+        ],
+        "explanation": "it is the only approach that does not require editing generated files or re-running the ANTLR toolchain, and produces correct results for all tested inputs.",
+      },
+      "informed": Array [
+        "Ian Gortan",
+      ],
+      "knownTechDebt": Array [],
+      "links": Array [],
+      "moreInformation": "See \`src/plugins/parser.js\` functions \`parseConsequencesFromMd\`, \`parseConfirmationFromMd\`, \`parseMoreInformationFromMd\`.
+Related: \`0001-tc-annotations-stored-in-yaml-frontmatter.md\`",
+      "status": "Accepted",
+      "tc": Object {
+        "benefit": "Decouples section extraction from ANTLR's adaptive prediction behaviour, making the parser robust to edge cases that would otherwise produce non-conforming parse results for valid MADR 4.0 files.",
+        "category": "api-stability",
+        "conditions": "MADR 4.0 sections (Consequences, Confirmation, More Information) continue to follow a predictable heading + body structure.",
+        "confidence": 5,
+        "related": Array [],
+        "signals": Array [
+          "defect-reduction",
+          "reduced-change-scope",
+        ],
+        "signalsNote": "",
+        "status": "realised",
+      },
+      "title": "Use Regex Post-Processing to Extract Consequences, Confirmation, and More Information",
+    },
+    "format": "madr4",
+    "shapes": "explicit / list / standard",
+    "slots": Array [
+      "context 19:0-23:67",
+      "drivers [27,31) x4",
+      "moreInformation 76:0-77:60",
+      "options [34,40) x6",
+      "options.3.args [59,62) x3",
+      "options.3.heading 57:4-57:33",
+      "options.4.args [65,68) x3",
+      "options.4.heading 63:4-63:53",
+      "options.5.args [71,73) x2",
+      "options.5.heading 69:4-69:49",
+      "outcome.chosen 43:16-43:61",
+      "outcome.confirmation 53:0-53:409",
+      "outcome.consequences [47,50) x3",
+      "outcome.explanation 43:72-43:228",
+      "title 15:2-15:87",
+      "yaml.consulted",
+      "yaml.date",
+      "yaml.decision-makers",
+      "yaml.informed",
+      "yaml.status",
+      "yaml.tc-benefit",
+      "yaml.tc-category",
+      "yaml.tc-conditions",
+      "yaml.tc-confidence",
+      "yaml.tc-schema-version",
+      "yaml.tc-signals",
+      "yaml.tc-status",
+    ],
+    "unrecognised": Array [],
+    "warnings": Array [],
+  },
+}
+`;

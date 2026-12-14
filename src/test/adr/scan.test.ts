@@ -103,6 +103,7 @@ describe("scan: corpus partition", () => {
 		...loadDir(path.join(ROOT, "docs", "decisions"), "repo"),
 		...["IT", "Marketing", "Procurement", "R&D"].flatMap((d) => loadDir(path.join(STUDY, d, "docs", "decisions"), d)),
 		...loadDir(path.join(__dirname, "..", "fixtures", "patterns"), "patterns"),
+		...loadDir(path.join(__dirname, "..", "fixtures", "extension-generated"), "extension"),
 	];
 	for (const file of files) {
 		test.each(VARIANTS)(`${file.id} (%s)`, (v) => {

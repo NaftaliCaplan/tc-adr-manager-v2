@@ -29,6 +29,7 @@ function corpusSources(): { from: string; name: string }[] {
 			mdIn(path.join(study, dept, "docs", "decisions"), `study-${dept.replace("&", "and")}-`)
 		),
 		...mdIn(path.join(ROOT, "src", "test", "fixtures", "patterns")),
+		...mdIn(path.join(ROOT, "src", "test", "fixtures", "extension-generated"), "extension-"),
 	];
 }
 

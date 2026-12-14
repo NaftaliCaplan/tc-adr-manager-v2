@@ -16,6 +16,7 @@ const files = [
 		loadDir(path.join(STUDY, dept, "docs", "decisions"), `study-${dept}`)
 	),
 	...loadDir(path.join(__dirname, "..", "fixtures", "patterns"), "patterns"),
+	...loadDir(path.join(__dirname, "..", "fixtures", "extension-generated"), "extension"),
 ];
 
 test("public corpus is not empty", () => {
