@@ -16,6 +16,7 @@ export interface BodyFields {
 	contextAndProblemStatement: string;
 	decisionDrivers: string[];
 	consideredOptions: OptionFields[];
+	consideredOptionsText: string;
 	decisionOutcome: { chosenOption: string; explanation: string; consequences: Arg[]; confirmation: string };
 	moreInformation: string;
 	knownTechDebt: string[];
@@ -37,7 +38,8 @@ type ListBlock = Extract<Block, { kind: "list" }>;
 const isContent = (b: Block) => b.kind !== "blank" && b.kind !== "comment";
 const isList = (b: Block): b is ListBlock => b.kind === "list";
 const CHOSEN_LINE = /^ {0,3}chosen option[ \t]*:[ \t]*/i;
-const QUOTES: [string, string][] = [
+/** Quote pairs around a chosen option's name, in the order they are tried. */
+export const QUOTES: [string, string][] = [
 	['"', '"'],
 	["“", "”"],
 	["'", "'"],
@@ -55,6 +57,7 @@ export function readMadr4Body(doc: ScannedDoc): BodyResult {
 		contextAndProblemStatement: "",
 		decisionDrivers: [],
 		consideredOptions: [],
+		consideredOptionsText: "",
 		decisionOutcome: { chosenOption: "", explanation: "", consequences: [], confirmation: "" },
 		moreInformation: "",
 		knownTechDebt: [],
@@ -195,7 +198,9 @@ export function readMadr4Body(doc: ScannedDoc): BodyResult {
 					slots.options = listSlot(lists[0]);
 				} else if (content.length > 0) {
 					optionsShape = "freeform";
-					slots.options = prose(section.blocks)!.slot;
+					const p = prose(section.blocks)!;
+					slots.options = p.slot;
+					fields.consideredOptionsText = p.text;
 				}
 				fields.consideredOptions = lists.flatMap((l) =>
 					l.items.map((i) => ({ title: itemText(i.text), description: "", args: [] as Arg[] }))
@@ -257,6 +262,7 @@ export function readMadr4Body(doc: ScannedDoc): BodyResult {
 			const last = content[content.length - 1];
 			const explanationEnd = last.end - 1 > line ? lineEnd(last.end - 1) : lineEnd(line);
 			slots["outcome.chosen"] = { kind: "span", start: pos(line, nameStart), end: pos(line, nameEnd) };
+			slots["outcome.separator"] = { kind: "span", start: pos(line, after), end: explanationStart };
 			slots["outcome.explanation"] = { kind: "span", start: explanationStart, end: explanationEnd };
 			fields.decisionOutcome.chosenOption = text.slice(nameStart, nameEnd);
 			fields.decisionOutcome.explanation = textOf(explanationStart, explanationEnd).trim();

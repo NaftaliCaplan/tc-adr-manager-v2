@@ -288,7 +288,10 @@ export function frontmatterEdits(doc: ScannedDoc, fm: Frontmatter, changes: Fron
 		const owned = new Set(fm.entries.flatMap((e) => lineSpan(e.keyLine, e.lastLine + 1)));
 		const onlyKeys = lineSpan(content.start, content.end).every((l) => owned.has(l) || /^\s*$/.test(doc.lines[l].text));
 		if (onlyKeys) {
-			return [replace(pos(doc.frontmatter!.start), pos(doc.frontmatter!.end), "")];
+			// The blank line that separated the block from the title goes with it.
+			const { start, end } = doc.frontmatter!;
+			const blankAfter = end < doc.lines.length && /^\s*$/.test(doc.lines[end].text);
+			return [replace(pos(start), pos(blankAfter ? end + 1 : end), "")];
 		}
 	}
 
@@ -331,7 +334,9 @@ export function frontmatterEdits(doc: ScannedDoc, fm: Frontmatter, changes: Fron
 		}
 		groups.forEach((texts, line) => {
 			const body = texts.join("");
-			edits.push(insert(pos(line), fm.present ? body : `---\n${body}---\n`));
+			// A new block is separated from the title by a blank line, as in the MADR template.
+			const gap = doc.lines.length > 0 && !/^\s*$/.test(doc.lines[0].text) ? "\n" : "";
+			edits.push(insert(pos(line), fm.present ? body : `---\n${body}---\n${gap}`));
 		});
 	}
 	return edits;

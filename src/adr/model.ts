@@ -46,6 +46,8 @@ export interface AdrFields {
 	contextAndProblemStatement: string;
 	decisionDrivers: string[];
 	consideredOptions: OptionFields[];
+	/** Text of a free-form Considered Options section (grouped options, prose); "" when it is a plain list. */
+	consideredOptionsText: string;
 	decisionOutcome: {
 		chosenOption: string;
 		explanation: string;
@@ -70,7 +72,8 @@ export type Slot =
 	| { kind: "yaml"; key: string };
 
 /**
- * Slot names: `title`, `context`, `drivers`, `options`, `outcome.chosen`, `outcome.explanation`,
+ * Slot names: `title`, `context`, `drivers`, `options`, `outcome.chosen`, `outcome.separator` (closing quote
+ * and `, because` between the name and the explanation), `outcome.explanation`,
  * `outcome.consequences`, `outcome.confirmation`, `options.<i>.heading`, `options.<i>.description`,
  * `options.<i>.args`, `moreInformation`, `knownTechDebt`, `links`, `yaml.<key>`.
  */

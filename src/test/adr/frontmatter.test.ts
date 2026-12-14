@@ -145,15 +145,16 @@ describe("frontmatterEdits: removing and adding keys", () => {
 		);
 	});
 
-	test("frontmatter is created when missing, after any BOM", () => {
+	test("frontmatter is created when missing, after any BOM, with a blank line before the title", () => {
 		expect(edit("\uFEFF# Title\n", { status: "proposed", "tc-signals": ["a"] })).toBe(
-			"\uFEFF---\nstatus: proposed\ntc-signals:\n  - a\n---\n# Title\n"
+			"\uFEFF---\nstatus: proposed\ntc-signals:\n  - a\n---\n\n# Title\n"
 		);
+		expect(edit("\n# Title\n", { status: "proposed" })).toBe("---\nstatus: proposed\n---\n\n# Title\n");
 	});
 
 	test("frontmatter is removed when its last key goes, unless it holds a comment", () => {
 		expect(edit(fm("tc-benefit: b", "tc-confidence: 3"), { "tc-benefit": null, "tc-confidence": null })).toBe(
-			"\n# Title\n"
+			"# Title\n"
 		);
 		expect(edit(fm("# keep me", "tc-benefit: b"), { "tc-benefit": null })).toBe(fm("# keep me"));
 	});

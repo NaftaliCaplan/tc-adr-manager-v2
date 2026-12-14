@@ -78,6 +78,7 @@ keeps them exactly as written and never edits them.
 - `<option name>` must be the option's name exactly as it appears in Considered Options
   (the part before ` — `).
 - `" — reason"` and `". Reason"` after the quote also work, and the line may wrap.
+- If the name itself contains `"`, quote it with `“…”` instead.
 - A decision made of several sub-decisions may instead use `**Part** — what was decided`
   paragraphs with no `Chosen option:` line. The extension then edits the outcome as text.
 
@@ -118,3 +119,13 @@ don't appear in the editor.
 - Long bullets and paragraphs may be hard-wrapped. Indent a bullet's continuation lines by
   2 spaces.
 - `##` lines inside code blocks or `<!-- comments -->` are fine; they aren't treated as headings.
+
+## What the extension changes when it saves
+
+- Only the fields you changed. Everything else keeps its exact text, wrapping and order.
+- Renaming an option also renames its `###` heading and the `Chosen option:` line.
+  Removing an option removes its `###` section too.
+- A field you empty is removed with its heading, unless the section holds other text.
+- A missing section is added in the order listed above.
+- If the file changed since the editor opened it, the extension skips any field you both changed
+  and reports it, instead of overwriting.

@@ -1,0 +1,75 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`createAdr writes MADR 4.0 that reads back as the same fields 1`] = `
+"---
+status: accepted
+date: 2026-12-13
+decision-makers:
+  - Sam
+informed:
+  - Team
+tc-schema-version: 1
+tc-benefit: Fewer storage engines
+tc-category: modularity
+tc-conditions: Team keeps Postgres skills
+tc-signals:
+  - reduced-change-scope
+tc-confidence: 3
+tc-status: anticipated
+---
+
+# Use Postgres for notes
+
+## Context and Problem Statement
+
+Notes need durable storage.
+
+## Decision Drivers
+
+* durability
+* cost
+
+## Considered Options
+
+* Postgres
+* SQLite
+* Files
+
+## Decision Outcome
+
+Chosen option: \\"Postgres\\", because it is mature and we run it already
+
+### Consequences
+
+* Good, because one database
+* Neutral, because backups needed
+
+### Confirmation
+
+Reviewed in the design meeting.
+
+## Pros and Cons of the Options
+
+### Postgres
+
+* Good, because mature
+
+### SQLite
+
+Embedded.
+
+* Bad, because single writer
+
+## More Information
+
+See the runbook.
+
+## Known Tech Debt
+
+* No migration tooling yet
+
+## Links
+
+* [Postgres](https://www.postgresql.org)
+"
+`;
