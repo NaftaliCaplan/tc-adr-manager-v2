@@ -1,12 +1,14 @@
 import * as vscode from "vscode";
 
-import { md2adr } from "./plugins/parser";
+import type { AdrFields } from "./adr/model";
+import { readAdr } from "./adr/read";
 import { getAllMDs } from "./extension-functions";
-import { ArchitecturalDecisionRecord } from "./plugins/classes";
-import { TcCategory, TcConfidence } from "./plugins/tc-types";
+import { TcConfidence } from "./plugins/tc-types";
 
 type AdrEntry = {
-	adr: ArchitecturalDecisionRecord;
+	adr: AdrFields;
+	/** False when the frontmatter has YAML problems, so its keys can't be edited. */
+	frontmatterEditable: boolean;
 	fullPath: string;
 	fileName: string;
 };
@@ -15,7 +17,7 @@ type TreeNode = CategoryNode | AdrNode | DetailNode;
 
 class CategoryNode extends vscode.TreeItem {
 	readonly kind = "category" as const;
-	constructor(public readonly category: TcCategory | "unannotated" | "uncategorized", public readonly adrs: AdrEntry[]) {
+	constructor(public readonly category: string, public readonly adrs: AdrEntry[]) {
 		const label =
 			category === "unannotated" ? "Unannotated" :
 			category === "uncategorized" ? "Uncategorized (has TC fields)" :
@@ -35,10 +37,10 @@ class AdrNode extends vscode.TreeItem {
 	constructor(public readonly entry: AdrEntry) {
 		const tc = entry.adr.tc;
 		super(entry.adr.title || entry.fileName, vscode.TreeItemCollapsibleState.Collapsed);
-		const conformWarning = entry.adr.conforming ? "" : "  ⚠ MADR parse issues";
-		this.description = (tc ? confidenceLabel(tc.confidence) : "no TC annotation") + conformWarning;
+		const yamlWarning = entry.frontmatterEditable ? "" : "  ⚠ frontmatter has YAML errors";
+		this.description = (tc ? confidenceLabel(tc.confidence) : "no TC annotation") + yamlWarning;
 		this.tooltip = tc?.benefit ?? "";
-		this.iconPath = entry.adr.conforming ? confidenceIcon(tc?.confidence) : new vscode.ThemeIcon("warning");
+		this.iconPath = entry.frontmatterEditable ? confidenceIcon(tc?.confidence) : new vscode.ThemeIcon("warning");
 		this.contextValue = "tcAdr";
 		this.resourceUri = vscode.Uri.file(entry.fullPath);
 		this.command = {
@@ -62,17 +64,20 @@ class DetailNode extends vscode.TreeItem {
 
 const CONFIDENCE_NAMES = ["", "speculative", "low", "moderate", "high", "evidenced"];
 
-function confidenceLabel(c: TcConfidence | undefined): string {
-	if (!c) {
+/** Confidence as written: 1–5 are the scale; anything else is shown as is (TC lint flags it). */
+const onScale = (c: number | null | undefined): c is TcConfidence => Number.isInteger(c) && c! >= 1 && c! <= 5;
+
+function confidenceLabel(c: number | null | undefined): string {
+	if (c === null || c === undefined) {
 		return "";
 	}
-	return `${"●".repeat(c)}${"○".repeat(5 - c)}  ${CONFIDENCE_NAMES[c]}`;
+	return onScale(c) ? `${"●".repeat(c)}${"○".repeat(5 - c)}  ${CONFIDENCE_NAMES[c]}` : `${c} (not on the 1–5 scale)`;
 }
 
 const CONFIDENCE_COLORS: string[] = ["", "charts.red", "charts.orange", "charts.yellow", "charts.green", "terminal.ansiGreen"];
 
-function confidenceIcon(c: TcConfidence | undefined): vscode.ThemeIcon {
-	if (!c) {
+function confidenceIcon(c: number | null | undefined): vscode.ThemeIcon {
+	if (!onScale(c)) {
 		return new vscode.ThemeIcon("circle-outline");
 	}
 	return new vscode.ThemeIcon("circle-filled", new vscode.ThemeColor(CONFIDENCE_COLORS[c]));
@@ -127,15 +132,14 @@ export class TcDashboardProvider implements vscode.TreeDataProvider<TreeNode> {
 			return [placeholder];
 		}
 
-		const entries: AdrEntry[] = mds.map((m) => ({
-			adr: md2adr(m.adr),
-			fullPath: m.fullPath,
-			fileName: m.fileName,
-		}));
+		const entries: AdrEntry[] = mds.map((m) => {
+			const parsed = readAdr(m.adr);
+			return { adr: parsed.fields, frontmatterEditable: parsed.frontmatter.editable, fullPath: m.fullPath, fileName: m.fileName };
+		});
 
-		const buckets = new Map<TcCategory | "unannotated" | "uncategorized", AdrEntry[]>();
+		const buckets = new Map<string, AdrEntry[]>();
 		for (const e of entries) {
-			let key: TcCategory | "unannotated" | "uncategorized";
+			let key: string;
 			if (!e.adr.tc) {
 				key = "unannotated";
 			} else if (!e.adr.tc.category) {
@@ -157,7 +161,7 @@ export class TcDashboardProvider implements vscode.TreeDataProvider<TreeNode> {
 				if (b === "uncategorized") {return -1;}
 				return a.localeCompare(b);
 			})
-			.map(([category, adrs]) => new CategoryNode(category as TcCategory | "unannotated", adrs));
+			.map(([category, adrs]) => new CategoryNode(category, adrs));
 	}
 
 	private getDetailNodes(entry: AdrEntry): DetailNode[] {
@@ -172,12 +176,12 @@ export class TcDashboardProvider implements vscode.TreeDataProvider<TreeNode> {
 			new DetailNode("Confidence", confidenceLabel(tc.confidence), "shield"),
 			new DetailNode(
 				"Signals",
-				tc.signals.tags.length ? tc.signals.tags.join(", ") : "—",
+				tc.signals.length ? tc.signals.join(", ") : "—",
 				"pulse"
 			),
 		];
-		if (tc.signals.note) {
-			nodes.push(new DetailNode("Signal note", tc.signals.note, "comment"));
+		if (tc.signalsNote) {
+			nodes.push(new DetailNode("Signal note", tc.signalsNote, "comment"));
 		}
 		if (tc.status) {
 			nodes.push(new DetailNode("Status", tc.status, "milestone"));

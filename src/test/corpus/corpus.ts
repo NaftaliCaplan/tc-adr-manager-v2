@@ -3,24 +3,51 @@
  *
  * The corpus checks describe the target behaviour from the rework plan: every ADR opens,
  * and opening + saving it without changes leaves every byte as it was, for LF, CRLF and
- * BOM variants alike. `adapter` is the only place that touches the parser, so Phase 2
- * swaps in `src/adr/` there and every suite follows.
+ * BOM variants alike, both directly and through the webview editor's field mapping.
  */
 import * as fs from "fs";
 import * as path from "path";
-import { md2adr, adr2md } from "../../plugins/parser.js";
+import { readAdr } from "../../adr/read";
+import { fromWebview, toWebview } from "../../adr/webview";
+import { writeAdr } from "../../adr/write";
+import { webviewSave } from "../webview-save";
 
 export const adapter = {
-	/** Parses an ADR the way the extension does when it opens one. */
+	/** Reads an ADR the way the extension does when it opens one. */
 	read(text: string) {
-		const adr = md2adr(text);
-		return { title: String(adr.title ?? "").trim(), accepted: adr.conforming !== false };
+		return { title: readAdr(text).fields.title.trim() };
 	},
 	/** Opens and saves an ADR without changing anything. */
 	noopSave(text: string): string {
-		return adr2md(md2adr(text));
+		const fields = readAdr(text).fields;
+		return writeAdr(text, fields, fields).text;
+	},
+	/** Opens an ADR in the webview editor and saves it without changing anything. */
+	noopWebviewSave(text: string): string {
+		const fields = readAdr(text).fields;
+		return writeAdr(text, fields, fromWebview(webviewSave(toWebview(fields, "/adr.md")), fields)).text;
 	},
 };
+
+const ROOT = path.join(__dirname, "..", "..", "..");
+const FIXTURES = path.join(__dirname, "..", "fixtures");
+const STUDY = path.join(ROOT, "docs", "evaluation", "material-during-study", "tasks", "Snackato Inc");
+
+/**
+ * Every public ADR the suites run on: this repo's own ADRs, the user-study ADRs, and the
+ * fixtures (made-up patterns from private ADRs, files the old extension wrote, sample ADRs,
+ * and the old parser tests' inputs). Private ADRs are only tested locally (see README.md).
+ */
+export function publicCorpus(): CorpusFile[] {
+	return [
+		...loadDir(path.join(ROOT, "docs", "decisions"), "repo"),
+		...["IT", "Marketing", "Procurement", "R&D"].flatMap((dept) => loadDir(path.join(STUDY, dept, "docs", "decisions"), dept)),
+		...loadDir(path.join(FIXTURES, "patterns"), "patterns"),
+		...loadDir(path.join(FIXTURES, "extension-generated"), "extension"),
+		...loadDir(path.join(FIXTURES, "samples"), "samples"),
+		...loadDir(path.join(FIXTURES, "legacy-tests"), "legacy"),
+	];
+}
 
 export interface CorpusFile {
 	/** Stable id used in test names and the known-failures list, e.g. `repo/0005-demo.md`. */
@@ -71,7 +98,7 @@ export function firstDifference(expected: string, actual: string): string {
 	return "no line differs (difference is in line endings or BOM)";
 }
 
-export type Check = "opens" | "has-title" | "accepted" | `noop-save-${Variant}`;
+export type Check = "opens" | "has-title" | `noop-save-${Variant}` | "noop-webview-save";
 
 /**
  * Registers the corpus checks for one file.
@@ -90,9 +117,6 @@ export function registerChecks(file: CorpusFile, isKnownFailure: (id: string, ch
 		testFor("has-title")("has-title", () => {
 			expect(adapter.read(file.lf).title).not.toBe("");
 		});
-		testFor("accepted")("accepted", () => {
-			expect(adapter.read(file.lf).accepted).toBe(true);
-		});
 		for (const v of VARIANTS) {
 			testFor(`noop-save-${v}`)(`noop-save-${v}`, () => {
 				const input = variant(file, v);
@@ -102,5 +126,11 @@ export function registerChecks(file: CorpusFile, isKnownFailure: (id: string, ch
 				}
 			});
 		}
+		testFor("noop-webview-save")("noop-webview-save", () => {
+			const output = adapter.noopWebviewSave(file.lf);
+			if (output !== file.lf) {
+				throw new Error(`webview save without edits changed the file, first difference at ${firstDifference(file.lf, output)}`);
+			}
+		});
 	});
 }

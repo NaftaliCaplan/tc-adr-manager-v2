@@ -19,7 +19,6 @@ import {
 	isDiagnosticsEnabled,
 } from "./extension-functions";
 import { WebPanel } from "./WebPanel";
-import { md2adr } from "./plugins/parser";
 import { getDiagnostics } from "./diagnostics/diagnostics";
 import { AdrManagerCodeActionProvider } from "./AdrManagerCodeActionProvider";
 
@@ -161,24 +160,7 @@ export function activate(context: vscode.ExtensionContext) {
 		vscode.commands.registerCommand("vscode-adr-manager.viewInAdrManager", async () => {
 			if (vscode.window.activeTextEditor) {
 				const file = vscode.window.activeTextEditor.document;
-				const adr = md2adr(file.getText());
-				if (!adr.conforming) {
-					vscode.window.showErrorMessage(
-						"The requested Markdown file does not conform to MADR, please edit the file such that it conforms to MADR."
-					);
-				} else {
-					if (!WebPanel.currentPanel) {
-						WebPanel.createOrShow(context.extensionUri, "main");
-					}
-					WebPanel.currentPanel!.viewAdr(file.uri);
-					if (
-						!(await getAllMDs()).some((md) => {
-							return md.adr === file.getText();
-						})
-					) {
-						vscode.window.showWarningMessage("This ADR is not inside of the ADR Directory.");
-					}
-				}
+				await viewAdrInPanel(context, file.uri, file.getText());
 			}
 		})
 	);
@@ -186,25 +168,8 @@ export function activate(context: vscode.ExtensionContext) {
 	// Open ADR Manager on Markdown file from context menu
 	context.subscriptions.push(
 		vscode.commands.registerCommand("vscode-adr-manager.viewAdrFromContextMenu", async (uri: vscode.Uri) => {
-			const mdString = new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
-			const adr = md2adr(mdString);
-			if (!adr.conforming) {
-				vscode.window.showErrorMessage(
-					"The requested Markdown file does not conform to MADR, please edit the file such that it conforms to MADR."
-				);
-			} else {
-				if (!WebPanel.currentPanel) {
-					WebPanel.createOrShow(context.extensionUri, "main");
-				}
-				WebPanel.currentPanel!.viewAdr(uri);
-				if (
-					!(await getAllMDs()).some((md) => {
-						return md.adr === mdString;
-					})
-				) {
-					vscode.window.showWarningMessage("This ADR is not inside of the ADR Directory.");
-				}
-			}
+			const mdString = (await vscode.workspace.openTextDocument(uri)).getText();
+			await viewAdrInPanel(context, uri, mdString);
 		})
 	);
 
@@ -278,12 +243,23 @@ export function updateWhenClauseContexts() {
 }
 
 /**
- * Frees up resources upon deactivating the extension.
- * @param context The context of the extension (automatically provided by the extension)
+ * Frees up resources upon deactivating the extension. VS Code calls this without arguments and
+ * disposes `context.subscriptions` itself.
  */
-export function deactivate(context: vscode.ExtensionContext) {
+export function deactivate() {
 	WebPanel.currentPanel?.dispose();
-	context.subscriptions.forEach((disposable) => {
-		disposable.dispose();
-	});
+}
+
+/**
+ * Opens an ADR in the ADR Manager panel. Any Markdown file can be opened; a file outside the
+ * ADR directory gets a warning, since the list and dashboard won't show it.
+ */
+async function viewAdrInPanel(context: vscode.ExtensionContext, uri: vscode.Uri, mdString: string) {
+	if (!WebPanel.currentPanel) {
+		WebPanel.createOrShow(context.extensionUri, "main");
+	}
+	await WebPanel.currentPanel!.viewAdr(uri);
+	if (!(await getAllMDs()).some((md) => md.adr === mdString)) {
+		vscode.window.showWarningMessage("This ADR is not inside of the ADR Directory.");
+	}
 }

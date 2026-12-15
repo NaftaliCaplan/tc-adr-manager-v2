@@ -27,7 +27,7 @@
 	import { defineComponent } from "vue";
 	import ADRContainer from "../components/ADRContainer.vue";
 	import vscode from "../mixins/vscode-api-mixin";
-	import { ArchitecturalDecisionRecord } from "../../src/plugins/classes";
+	import type { AdrSummary } from "../../src/adr/webview";
 	import { cleanPathString } from "../../src/plugins/utils";
 
 	export default defineComponent({
@@ -38,7 +38,7 @@
 		data() {
 			return {
 				allAdrs: [] as {
-					adr: ArchitecturalDecisionRecord;
+					adr: AdrSummary;
 					fullPath: string;
 					relativePath: string;
 					fileName: string;
@@ -94,7 +94,7 @@
 			 * @param adr The ADR for which a text editor will be opened
 			 */
 			requestEdit(adr: {
-				adr: ArchitecturalDecisionRecord;
+				adr: AdrSummary;
 				fullPath: string;
 				relativePath: string;
 				fileName: string;
@@ -107,7 +107,7 @@
 			 * @param adr The ADR to be deleted
 			 */
 			requestDelete(adr: {
-				adr: ArchitecturalDecisionRecord;
+				adr: AdrSummary;
 				fullPath: string;
 				relativePath: string;
 				fileName: string;
@@ -119,7 +119,7 @@
 			 * @param adr The ADR to be openend in the ADR Manager webview
 			 */
 			requestView(adr: {
-				adr: ArchitecturalDecisionRecord;
+				adr: AdrSummary;
 				fullPath: string;
 				relativePath: string;
 				fileName: string;

@@ -1,5 +1,5 @@
 import { cleanPathString, createShortTitle } from "../plugins/utils";
-import { naturalCase2snakeCase, snakeCase2naturalCase } from "../plugins/utils";
+import { slugifyTitle, snakeCase2naturalCase } from "../plugins/utils";
 import { matchesMadrTitleFormat } from "../plugins/utils";
 
 describe("Creating Short Title Function Test", () => {
@@ -28,16 +28,31 @@ describe("Creating Short Title Function Test", () => {
 
 describe("Change Casings Tests", () => {
 	/**
-	 * Tests of the utility functions snakeCase2naturalCase and naturalCase2snakeCase
+	 * Tests of the utility functions snakeCase2naturalCase and slugifyTitle
 	 */
 	test("Test snakeCase2naturalCase", () => {
 		let result = snakeCase2naturalCase("0005-use-dashes-in-file-names.md");
 		expect(result).toBe("0005 Use Dashes In File Names.md");
 	});
 
-	test("Test naturalCase2snakeCase", () => {
-		let result = naturalCase2snakeCase("0005 Use dashes in File names.md");
-		expect(result).toBe("0005-use-dashes-in-file-names.md");
+});
+
+describe("slugifyTitle", () => {
+	test("lowercase words joined by single dashes", () => {
+		expect(slugifyTitle("Use dashes in  File names")).toBe("use-dashes-in-file-names");
+		expect(slugifyTitle("  snake_case and - dashes ")).toBe("snake-case-and-dashes");
+	});
+
+	test("characters file systems or the ADR name pattern reject are dropped", () => {
+		expect(slugifyTitle('Use "Postgres" / SQLite? <maybe> #2: a|b*c\\d')).toBe("use-postgres-sqlite-maybe-2-a-b-c-d");
+		expect(slugifyTitle("?!")).toBe("!");
+		expect(slugifyTitle("???")).toBe("untitled");
+	});
+
+	test("every result makes a valid ADR file name", () => {
+		for (const title of ["Use Vue.js", "Regex: consequences, confirmation, and more", "-leading and trailing-", "日本語 タイトル"]) {
+			expect(matchesMadrTitleFormat(`0001-${slugifyTitle(title)}.md`)).toBeTruthy();
+		}
 	});
 });
 

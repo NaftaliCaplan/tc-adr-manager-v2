@@ -1,0 +1,177 @@
+/**
+ * @jest-environment node
+ */
+import { differingFields } from "../../adr/compare";
+import { Arg } from "../../adr/model";
+import { readAdr } from "../../adr/read";
+import { fromWebview, isDetailed, mergeArgs, toWebview, WebviewAdr } from "../../adr/webview";
+import { writeAdr } from "../../adr/write";
+import { publicCorpus, variant, VARIANTS } from "../corpus/corpus";
+import { webviewSave } from "../webview-save";
+
+const CORPUS = publicCorpus();
+const lines = (...l: string[]) => l.join("\n") + "\n";
+const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
+
+/** Opens `text` in the webview, lets `change` edit the webview's values, and saves. */
+function saveThroughWebview(text: string, change: (w: WebviewAdr) => void = () => undefined) {
+	const baseline = readAdr(text).fields;
+	const shown = toWebview(baseline, "/x.md");
+	change(shown);
+	return writeAdr(text, baseline, fromWebview(webviewSave(shown), baseline));
+}
+
+describe("opening and saving in the webview without edits", () => {
+	test.each(CORPUS.flatMap((f) => VARIANTS.map((v) => [f.id, v, variant(f, v)] as const)))("%s (%s) changes nothing", (_, __, text) => {
+		const baseline = readAdr(text).fields;
+		expect(differingFields(baseline, fromWebview(webviewSave(toWebview(baseline, "/x.md")), baseline))).toEqual([]);
+		expect(saveThroughWebview(text).edits).toEqual([]);
+	});
+});
+
+describe("mergeArgs", () => {
+	const good = (text: string): Arg => ({ kind: "good", text });
+	const bad = (text: string, qualifier?: string): Arg => (qualifier ? { kind: "bad", qualifier, text } : { kind: "bad", text });
+	const neutral = (text: string): Arg => ({ kind: "neutral", text });
+	const plain = (text: string): Arg => ({ kind: "plain", text });
+	const base = [good("g1"), neutral("n"), bad("b1", "deferred"), good("g2"), plain("p")];
+
+	test("unchanged lists give back the baseline exactly", () => {
+		expect(mergeArgs(base, { good: ["g1", "g2"], neutral: ["n"], bad: ["b1"] })).toEqual(base);
+	});
+
+	test("removing a bullet removes only it", () => {
+		expect(mergeArgs(base, { good: ["g2"], bad: ["b1"] })).toEqual([neutral("n"), bad("b1", "deferred"), good("g2"), plain("p")]);
+	});
+
+	test("an edited bullet keeps its place and qualifier", () => {
+		expect(mergeArgs(base, { good: ["g1", "g2"], bad: ["b1 edited"] })).toEqual([
+			good("g1"),
+			neutral("n"),
+			bad("b1 edited", "deferred"),
+			good("g2"),
+			plain("p"),
+		]);
+	});
+
+	test("a new bullet goes after the last of its kind", () => {
+		expect(mergeArgs(base, { good: ["g1", "g2", "g3"], bad: ["b1", "b2"] })).toEqual([
+			good("g1"),
+			neutral("n"),
+			bad("b1", "deferred"),
+			bad("b2"),
+			good("g2"),
+			good("g3"),
+			plain("p"),
+		]);
+	});
+
+	test("the first bullet of a kind goes before later kinds", () => {
+		expect(mergeArgs([bad("b"), plain("p")], { good: ["g"], bad: ["b"] })).toEqual([good("g"), bad("b"), plain("p")]);
+		expect(mergeArgs([good("g")], { good: ["g"], bad: ["b"] })).toEqual([good("g"), bad("b")]);
+		expect(mergeArgs([], { good: ["g"], neutral: [], bad: ["b", ""] })).toEqual([good("g"), bad("b")]);
+	});
+
+	test("a dragged order is kept within the kind; qualifiers travel with their bullet", () => {
+		expect(mergeArgs(base, { good: ["g2", "g1"], bad: ["b1"] })).toEqual([
+			good("g2"),
+			neutral("n"),
+			bad("b1", "deferred"),
+			good("g1"),
+			plain("p"),
+		]);
+		expect(mergeArgs([bad("x", "q"), bad("y")], { bad: ["y", "x"] })).toEqual([bad("y"), bad("x", "q")]);
+	});
+
+	test("a bullet inserted in the middle keeps the sent order", () => {
+		expect(mergeArgs(base, { good: ["g1", "g3", "g2"] })).toEqual([
+			good("g1"),
+			neutral("n"),
+			bad("b1", "deferred"),
+			good("g3"),
+			good("g2"),
+			plain("p"),
+		]);
+	});
+
+	test("kinds the editor doesn't send are kept", () => {
+		expect(mergeArgs(base, { good: [] })).toEqual([neutral("n"), bad("b1", "deferred"), plain("p")]);
+	});
+});
+
+describe("mapping details", () => {
+	const text = lines(
+		"---",
+		"decision-makers: Sam (lead, backend)",
+		"informed: [Ops, QA]",
+		"tc-benefit: b",
+		"tc-category: accuracy",
+		"tc-conditions: c",
+		"---",
+		"",
+		"# T",
+		"",
+		"## Considered Options",
+		"",
+		"* A",
+		"* B",
+		"",
+		"## Decision Outcome",
+		'Chosen option: "A", because ok.',
+		"",
+		"### Consequences",
+		"",
+		"* Good, because g",
+		"* Neutral, because n",
+		"* Bad/deferred, because b",
+		"",
+		"## Pros and Cons of the Options",
+		"",
+		"### A",
+		"",
+		"* Good, because a1",
+		"* The cache is shared",
+		"* Bad, because a2"
+	);
+
+	test("a name containing a comma survives when untouched; an edited field is split on commas", () => {
+		expect(saveThroughWebview(text, (w) => (w.status = "accepted")).text).toContain("decision-makers: Sam (lead, backend)\n");
+		const r = saveThroughWebview(text, (w) => (w.deciders = "Sam, Alex"));
+		expect(r.text).toContain("decision-makers: [Sam, Alex]\n"); // flow style, like the file's other list
+	});
+
+	test("a missing confidence stays missing, a custom category is kept", () => {
+		const r = saveThroughWebview(text, (w) => (w.tc!.benefit = "better"));
+		expect(r.text).toContain("tc-benefit: better\ntc-category: accuracy\ntc-conditions: c\n---");
+	});
+
+	test("emptying every TC field removes the TC keys", () => {
+		const r = saveThroughWebview(text, (w) => (w.tc = { benefit: "", category: "", conditions: "", signals: { tags: [] }, confidence: 3 }));
+		expect(r.text).not.toContain("tc-");
+	});
+
+	test("a new pro goes after the existing pros; plain and neutral bullets stay", () => {
+		const r = saveThroughWebview(text, (w) => w.consideredOptions[0].pros.push("a3"));
+		expect(r.text).toContain("* Good, because a1\n* Good, because a3\n* The cache is shared\n* Bad, because a2");
+		const c = saveThroughWebview(text, (w) => w.decisionOutcome.negativeConsequences.push("b2"));
+		expect(c.text).toContain("* Neutral, because n\n* Bad/deferred, because b\n* Bad, because b2\n");
+	});
+
+	test("renaming an option in the webview carries its hidden bullets", () => {
+		const r = saveThroughWebview(text, (w) => (w.consideredOptions[0].title = "A2"));
+		expect(r.text).toContain("### A2\n\n* Good, because a1\n* The cache is shared\n");
+		expect(r.text).toContain('Chosen option: "A2", because ok.');
+	});
+
+	test("isDetailed: anything beyond the basic form opens the professional editor", () => {
+		expect(isDetailed(readAdr(lines("# T", "", "## Context and Problem Statement", "", "x")).fields)).toBe(false);
+		expect(isDetailed(readAdr(text).fields)).toBe(true);
+		expect(isDetailed(readAdr(lines("# T", "", "## Known Tech Debt", "", "* x")).fields)).toBe(true);
+	});
+
+	test("the result is a plain, writable field set", () => {
+		const baseline = readAdr(text).fields;
+		const incoming = fromWebview(webviewSave(toWebview(baseline, "/x.md")), baseline);
+		expect(clone(incoming)).toEqual(incoming);
+	});
+});

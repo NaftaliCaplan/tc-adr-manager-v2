@@ -62,7 +62,11 @@ export function applyEdits(source: string, edits: TextEdit[]): string {
 		return lineStarts[p.line] + p.character;
 	};
 
-	const sorted = [...edits].sort((a, b) => compare(a.range.start, b.range.start));
+	// At the same position, an insertion goes before a replacement that starts there.
+	const isInsert = (e: TextEdit) => compare(e.range.start, e.range.end) === 0;
+	const sorted = [...edits].sort(
+		(a, b) => compare(a.range.start, b.range.start) || Number(isInsert(b)) - Number(isInsert(a))
+	);
 	for (let i = 1; i < sorted.length; i++) {
 		if (compare(sorted[i - 1].range.end, sorted[i].range.start) > 0) {
 			throw new RangeError("edits overlap");

@@ -1,5 +1,5 @@
 ---
-status: Accepted
+status: superseded by ADR-0008
 date: 2026-06-09
 decision-makers: [Naftali Caplan]
 consulted: [Owen Sweetman]

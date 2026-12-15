@@ -1,6 +1,5 @@
 //@ts-nocheck
 // Vue mixin which holds all the data used by the webview to save a new/edited ADR
-import { naturalCase2titleCase } from "../../src/plugins/utils";
 import { TcAnnotation } from "../../src/plugins/tc-types";
 
 export default {
@@ -303,7 +302,7 @@ export default {
 						title: this.title,
 						oldTitle: this.oldTitle,
 						date: this.date,
-						status: naturalCase2titleCase(this.status),
+						status: this.status,
 						// Map webview legacy fields back to MADR 4.0 data model
 						decisionMakers: this.deciders ? this.deciders.split(",").map((s: string) => s.trim()).filter(Boolean) : [],
 						consulted: this.consulted ? this.consulted.split(",").map((s: string) => s.trim()).filter(Boolean) : [],

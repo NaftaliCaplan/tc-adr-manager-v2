@@ -31,7 +31,8 @@ const extensionConfig = {
 		rules: [
 			{
 				test: /\.ts$/,
-				exclude: [/node_modules/, /web/],
+				// The webview (top-level web/) is built by rollup; only that folder is excluded, not every path containing "web".
+				exclude: [/node_modules/, path.resolve(__dirname, "web")],
 				use: [
 					{
 						loader: "ts-loader",

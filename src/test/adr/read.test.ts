@@ -9,7 +9,7 @@ import { ParsedAdr, Slot } from "../../adr/model";
 import { comparable, itemText, matchOption, parseArg, samePeople } from "../../adr/normalise";
 import { readAdr } from "../../adr/read";
 import { scan } from "../../adr/scan";
-import { loadDir, variant, VARIANTS } from "../corpus/corpus";
+import { publicCorpus, variant, VARIANTS } from "../corpus/corpus";
 
 const ROOT = path.join(__dirname, "..", "..", "..");
 const FIXTURES = path.join(__dirname, "..", "fixtures");
@@ -301,13 +301,7 @@ function slotProblems(r: ParsedAdr): string[] {
 	return problems;
 }
 
-const STUDY = path.join(ROOT, "docs", "evaluation", "material-during-study", "tasks", "Snackato Inc");
-const CORPUS = [
-	...loadDir(path.join(ROOT, "docs", "decisions"), "repo"),
-	...["IT", "Marketing", "Procurement", "R&D"].flatMap((d) => loadDir(path.join(STUDY, d, "docs", "decisions"), d)),
-	...loadDir(path.join(FIXTURES, "patterns"), "patterns"),
-	...loadDir(path.join(FIXTURES, "extension-generated"), "extension"),
-];
+const CORPUS = publicCorpus();
 
 describe("readAdr: corpus", () => {
 	for (const file of CORPUS) {

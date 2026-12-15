@@ -30,6 +30,8 @@ function corpusSources(): { from: string; name: string }[] {
 		),
 		...mdIn(path.join(ROOT, "src", "test", "fixtures", "patterns")),
 		...mdIn(path.join(ROOT, "src", "test", "fixtures", "extension-generated"), "extension-"),
+		...mdIn(path.join(ROOT, "src", "test", "fixtures", "samples")),
+		...mdIn(path.join(ROOT, "src", "test", "fixtures", "legacy-tests")),
 	];
 }
 

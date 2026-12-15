@@ -5,7 +5,7 @@ import * as path from "path";
 import fc from "fast-check";
 import { Block, Range, scan, ScannedDoc, Section } from "../../adr/scan";
 import { dominantEol, joinLines, splitLines } from "../../adr/text";
-import { loadDir, variant, VARIANTS } from "../corpus/corpus";
+import { publicCorpus, variant, VARIANTS } from "../corpus/corpus";
 
 /**
  * Checks the scanner's core invariant: frontmatter, blocks and headings cover every line
@@ -97,14 +97,7 @@ describe("splitLines", () => {
 });
 
 describe("scan: corpus partition", () => {
-	const ROOT = path.join(__dirname, "..", "..", "..");
-	const STUDY = path.join(ROOT, "docs", "evaluation", "material-during-study", "tasks", "Snackato Inc");
-	const files = [
-		...loadDir(path.join(ROOT, "docs", "decisions"), "repo"),
-		...["IT", "Marketing", "Procurement", "R&D"].flatMap((d) => loadDir(path.join(STUDY, d, "docs", "decisions"), d)),
-		...loadDir(path.join(__dirname, "..", "fixtures", "patterns"), "patterns"),
-		...loadDir(path.join(__dirname, "..", "fixtures", "extension-generated"), "extension"),
-	];
+	const files = publicCorpus();
 	for (const file of files) {
 		test.each(VARIANTS)(`${file.id} (%s)`, (v) => {
 			const source = variant(file, v);

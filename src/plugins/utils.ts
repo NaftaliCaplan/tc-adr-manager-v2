@@ -132,16 +132,21 @@ export function snakeCase2naturalCase(snake: string): string {
 }
 
 /**
- * Converts an string in natural case into a snake case string.
+ * The file-name part for an ADR title: lowercase words joined by single dashes, without the
+ * characters that file systems or the ADR name pattern (`matchesMadrTitleFormat`) reject.
  *
- * Can be used to generate a file name from the title of an ADR.
+ * Example: 'Use "Postgres" / SQLite?' becomes 'use-postgres-sqlite'
  *
- * Example: 'Add status Field' is converted to 'add-status-field'
- *
- * @param {string} natural - a string in natural case
+ * @param title - the ADR's title
  */
-export function naturalCase2snakeCase(natural: string): string {
-	return natural.trim().toLowerCase().replace(/  +/g, " ").split(" ").join("-");
+export function slugifyTitle(title: string): string {
+	const slug = title
+		.toLowerCase()
+		.replace(/[?*:"<>|/\\#]/g, " ")
+		.trim()
+		.replace(/[\s_-]+/g, "-")
+		.replace(/^-|-$/g, "");
+	return slug || "untitled";
 }
 
 /**

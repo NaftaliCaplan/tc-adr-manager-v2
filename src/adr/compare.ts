@@ -57,7 +57,43 @@ export const FIELD_CHECKS: [string, (a: AdrFields, b: AdrFields) => boolean][] =
 	["tc", (a, b) => sameTc(a.tc, b.tc)],
 ];
 
+/** How each field is named to the user (the section or key it is written to). */
+export const FIELD_LABELS: Record<string, string> = {
+	title: "Title",
+	status: "Status",
+	date: "Date",
+	decisionMakers: "Decision makers",
+	consulted: "Consulted",
+	informed: "Informed",
+	contextAndProblemStatement: "Context and Problem Statement",
+	decisionDrivers: "Decision Drivers",
+	consideredOptions: "Considered Options",
+	consideredOptionsText: "Considered Options",
+	chosenOption: "Chosen option",
+	explanation: "Decision Outcome",
+	consequences: "Consequences",
+	confirmation: "Confirmation",
+	moreInformation: "More Information",
+	knownTechDebt: "Known Tech Debt",
+	links: "Links",
+	tc: "Technical Credit",
+};
+
 /** Names of the fields that differ between `a` and `b`. */
 export function differingFields(a: AdrFields, b: AdrFields): string[] {
 	return FIELD_CHECKS.filter(([, same]) => !same(a, b)).map(([name]) => name);
+}
+
+const OUTCOME_FIELDS = ["chosenOption", "explanation", "consequences", "confirmation"] as const;
+type OutcomeField = typeof OUTCOME_FIELDS[number];
+
+/** Copies the field called `name` (a `FIELD_CHECKS` name) from `source` into `target`. */
+export function copyField(target: AdrFields, name: string, source: AdrFields) {
+	const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v));
+	if ((OUTCOME_FIELDS as readonly string[]).includes(name)) {
+		const key = name as OutcomeField;
+		(target.decisionOutcome as Record<OutcomeField, unknown>)[key] = copy(source.decisionOutcome[key]);
+	} else {
+		(target as unknown as Record<string, unknown>)[name] = copy((source as unknown as Record<string, unknown>)[name]);
+	}
 }

@@ -1,7 +1,6 @@
 /**
  * @jest-environment node
  */
-import * as path from "path";
 import fc from "fast-check";
 import { applyEdits } from "../../adr/edits";
 import {
@@ -12,7 +11,7 @@ import {
 	readFrontmatter,
 } from "../../adr/frontmatter";
 import { scan } from "../../adr/scan";
-import { loadDir } from "../corpus/corpus";
+import { publicCorpus } from "../corpus/corpus";
 
 const read = (source: string) => readFrontmatter(scan(source));
 const edit = (source: string, changes: FrontmatterChanges) => {
@@ -167,11 +166,7 @@ describe("frontmatterEdits: removing and adding keys", () => {
 });
 
 describe("frontmatterEdits: corpus locality", () => {
-	const ROOT = path.join(__dirname, "..", "..", "..");
-	const files = [
-		...loadDir(path.join(ROOT, "docs", "decisions"), "repo"),
-		...loadDir(path.join(__dirname, "..", "fixtures", "patterns"), "patterns"),
-	].filter((f) => read(f.lf).present && read(f.lf).editable);
+	const files = publicCorpus().filter((f) => read(f.lf).present && read(f.lf).editable);
 
 	const changed = (value: unknown): FrontmatterValue =>
 		Array.isArray(value)

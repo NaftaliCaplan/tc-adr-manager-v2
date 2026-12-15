@@ -1,8 +1,10 @@
 /**
+ * @jest-environment node
+ */
+/**
  * Private ADR corpus: runs only on a machine that has `local-corpus.json` (gitignored),
  * via `npm run test:local`. Nothing from these folders is committed or sent anywhere.
- * There is no known-failures list here: this suite is red until the Phase 2 parser lands,
- * and green is Phase 2's finish line.
+ * There is no known-failures list here: every private ADR must pass every check.
  */
 import * as fs from "fs";
 import * as path from "path";

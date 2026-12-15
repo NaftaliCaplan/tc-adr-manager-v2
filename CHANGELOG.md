@@ -1,5 +1,21 @@
 # Changelog
 
+* Unreleased - Tolerant reader and edit-in-place saving
+  * New ADR reader (`src/adr/`) replaces the ANTLR parser: every ADR in the ADR Directory now opens, including hand-written ones with hard-wrapped bullets, extra sections, free-form outcomes or MADR 2.x/Nygard layouts. There is no more non-conforming rejection
+  * Saving edits the file in place: only fields you changed are rewritten, everything else (wrapping, comments, unknown sections such as `## Follow-up`, YAML style, line endings, BOM) stays byte for byte. Each save is verified by reading the result again and is refused rather than written if it doesn't match
+  * Saves go through a VS Code `WorkspaceEdit`, so they can be undone. If the ADR has unsaved edits in a text editor, you are asked first
+  * If the file changed on disk since it was opened in the ADR Manager, fields changed in both places are skipped. A warning names them and offers "Reload from file"
+  * New setting `adrManager.renameOnTitleChange` (`ask` / `always` / `never`, default `ask`); the ADR number is kept when renaming, and an existing file is never overwritten
+  * Neutral and unprefixed option arguments, consequence order and qualifiers are kept on save
+  * Fixed: the ADR status was title-cased on every save
+  * Fixed: a TC annotation could not be removed by emptying its fields
+  * Fixed: a title with characters like `?` or `:` produced a file name the ADR list never showed. File names now come from one `slugifyTitle()`
+  * Fixed: `deactivate()` threw on shutdown
+  * Fixed: the TC Dashboard crashed on a `tc-confidence` outside 1–5; such values are now shown as off-scale
+  * Fixed: the dashboard and ADR list did not always refresh after creating an ADR
+  * Removed dependencies: `antlr4`, `js-yaml`; the extension bundle is ~40 KB smaller
+  * Moved the five example ADRs (0001–0005) from `docs/decisions` to `src/test/fixtures/samples`; ADR 0008 supersedes ADR 0007
+
 * 0.2.4 - Parser and YAML serialization fixes
   * Fixed codicons (icons) not loading in packaged release — font files now bundled in assets/
   * Fixed drag-to-reorder in basic mode broken in packaged release — replaced Vue reactive class with CSS-only opacity hover approach

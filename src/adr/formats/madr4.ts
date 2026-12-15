@@ -48,7 +48,8 @@ export const QUOTES: [string, string][] = [
 ];
 /** What may follow the chosen option's name before the explanation starts. */
 const AFTER_NAME = /^([ \t]*,[ \t]*because\b[ \t]*|[ \t]*[—–][ \t]*|[ \t]+-[ \t]+|[ \t]*[.:][ \t]*|[ \t]*,[ \t]*)/i;
-const UNQUOTED_END = /,[ \t]*because\b|[ \t][—–-][ \t]|\.([ \t]|$)/i;
+/** Where an unquoted chosen option's name ends. */
+export const UNQUOTED_END = /,[ \t]*because\b|[ \t][—–-][ \t]|\.([ \t]|$)/i;
 const LINK = /\[[^\]]*\]\([^)]*\)|https?:\/\//;
 
 export function readMadr4Body(doc: ScannedDoc): BodyResult {

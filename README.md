@@ -141,7 +141,7 @@ As of now, the following commands are supported by this extension:
 1. Be located in the ADR Directory
 2. Follow the naming convention of MADR <br/>(NNNN{-,\_}random{-,\_}title.md, in kebab-case, snake_case or a combination of these two cases, no special characters in the name (? * : " < > / \ |) due to file name limitations, and N corresponds to a number between 0-9)
 
-If the content of a potential ADR detected by the extension does not conform to MADR 4.0, a non-conforming screen is shown with the specific parse error and a button to open the file directly in the text editor for manual correction.
+Every listed ADR opens, including hand-written ones that don't follow the MADR 4.0 template exactly (hard-wrapped bullets, extra sections, free-form outcomes). Saving from the editor changes only the parts you edited and leaves the rest of the file byte for byte as it was. Sections the editor doesn't know about, such as `## Follow-up` notes, are never touched. If the file changed on disk since you opened it, the fields that changed in both places are skipped, and a warning offers to reload.
 
 - `Add New ADR`: Opens a webview panel where the user can add a new ADR using the MADR template(s) provided by the extension. The user can choose between:
   - **Basic template** — required fields only (title, context, options, decision outcome)
@@ -240,13 +240,15 @@ As of now, this extension contributes the following settings:
 
 - `adrManager.showDiagnostics`: Specifies if the extension shows diagnostics in the text editor when working on ADR files (default: true)
 
+- `adrManager.renameOnTitleChange`: What to do with the file name when you change an ADR's title in the editor: `ask` (default), `always` rename to match the new title (the ADR number is kept), or `never`
+
 ## Known Issues
 
 Known limitations as of this release:
 
-- **MADR 2.x compatibility** — The parser supports MADR 4.0 only. ADRs written in the legacy MADR 2.x format (e.g. `### Positive Consequences`, inline `* Status:` fields) will show as non-conforming. Open them in the text editor and update to MADR 4.0 format to edit them in the webview.
+- **MADR 2.x and Nygard ADRs**: these open and their MADR 4.0-shaped sections can be edited, but the MADR 2.x metadata bullets (`* Status:`, `* Deciders:`) are not yet read as fields, and Nygard-style ADRs are not yet mapped. Full support and an "Upgrade to MADR 4.0" command are planned.
+- **Not yet editable in the webview**: Neutral consequences, `## Known Tech Debt` items and free-form Considered Options / Decision Outcome sections (bold group labels, no `Chosen option:` line) are kept exactly as written on save, but can only be changed in the text editor for now.
 - **TC taxonomy enforcement** — TC annotation values outside the documented taxonomy (e.g. an unknown `tc-category` value) are passed through without rejection at parse time but will surface validation warnings in the editor.
 - **ADR Directory scope** — The TC Dashboard and ADR list only include ADRs in the configured ADR Directory. ADRs stored elsewhere in the workspace are not included.
 - **Consulted / Informed not editable in basic mode** — These MADR 4.0 frontmatter fields are only visible and editable in professional mode. They are preserved when switching to basic mode and restored when switching back to professional.
-- **Links round-trip** — Links entered in the professional editor are serialised as bullet items inside `## More Information`. On reload they appear in the More Information / Technical Story field rather than as separate link items. The original link entries are not restored to the Links UI.
 - **Neutral arguments** — Neutral option arguments (`Neutral, because`) are stored and serialised correctly but the professional editor Pros/Cons section does not currently have a drag-to-reorder handle for neutral items.

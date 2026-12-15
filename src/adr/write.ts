@@ -13,14 +13,14 @@
  * - The result is read back and compared with what was intended; any difference throws
  *   `WriteVerificationError` instead of returning text that would lose data.
  */
-import { differingFields, sameArgs, sameList } from "./compare";
+import { copyField, differingFields, sameArgs, sameList } from "./compare";
 import { applyEdits, insert, pos, Position, replace, TextEdit } from "./edits";
 import { FrontmatterChanges, frontmatterEdits, FrontmatterReadOnlyError, FrontmatterValue } from "./frontmatter";
 import type { AdrFields, Arg, OptionFields, ParsedAdr, Role, Slot, TcFields } from "./model";
 import { comparable, itemText, matchOption, sameText } from "./normalise";
 import { readAdr } from "./read";
 import type { Block, Section } from "./scan";
-import { QUOTES } from "./formats/madr4";
+import { QUOTES, UNQUOTED_END } from "./formats/madr4";
 
 /** An option from the editor; `from` is its index in the baseline when the editor knows it. */
 export interface IncomingOption extends OptionFields {
@@ -107,7 +107,50 @@ const renamedReference = (reference: string, oldTitle: string, newTitle: string)
 	sameText(reference, oldTitle) ? oneLine(newTitle) : optionName(newTitle);
 
 export function writeAdr(source: string, baseline: AdrFields, incoming: IncomingFields): WriteResult {
-	return new AdrWriter(source, baseline, incoming).run();
+	return new AdrWriter(source, baseline, withoutBlankItems(incoming)).run();
+}
+
+/**
+ * Which baseline option each incoming option is (index, or -1 for a new option): the editor's
+ * `from` hint, then the same title, then a rename in place (same position, old title gone).
+ */
+export function optionIdentity(base: OptionFields[], incoming: IncomingOption[]): number[] {
+	const from = incoming.map((o) => (o.from !== undefined && o.from >= 0 && o.from < base.length ? o.from : -1));
+	const used = new Set(from.filter((b) => b >= 0));
+	incoming.forEach((o, i) => {
+		if (from[i] === -1) {
+			const j = base.findIndex((b, k) => !used.has(k) && sameText(b.title, o.title));
+			if (j !== -1) {
+				from[i] = j;
+				used.add(j);
+			}
+		}
+	});
+	incoming.forEach((_, i) => {
+		if (from[i] === -1 && i < base.length && !used.has(i) && !incoming.some((x) => sameText(x.title, base[i].title))) {
+			from[i] = i;
+			used.add(i);
+		}
+	});
+	return from;
+}
+
+/** Editors leave empty inputs in lists; an empty item or argument is no item at all. */
+function withoutBlankItems(fields: IncomingFields): IncomingFields {
+	const items = (list: string[]) => list.filter((x) => x.trim() !== "");
+	const args = (list: Arg[]) => list.filter((a) => a.text.trim() !== "");
+	return {
+		...fields,
+		decisionMakers: items(fields.decisionMakers),
+		consulted: items(fields.consulted),
+		informed: items(fields.informed),
+		decisionDrivers: items(fields.decisionDrivers),
+		consideredOptions: fields.consideredOptions.filter((o) => o.title.trim() !== "").map((o) => ({ ...o, args: args(o.args) })),
+		decisionOutcome: { ...fields.decisionOutcome, consequences: args(fields.decisionOutcome.consequences) },
+		knownTechDebt: items(fields.knownTechDebt),
+		links: items(fields.links),
+		tc: fields.tc && { ...fields.tc, signals: items(fields.tc.signals), related: items(fields.tc.related) },
+	};
 }
 
 /** A new ADR in MADR 4.0, written by the same code that edits existing ones. */
@@ -122,6 +165,9 @@ class AdrWriter {
 	private readonly edits: TextEdit[] = [];
 	private readonly inserts = new Map<number, { order: number; text: string }[]>();
 	private readonly newSections = new Map<Role, { order: number; text: string }[]>();
+	/** Lines to remove, and sections that content is being added to (they must not be removed). */
+	private readonly gone = new Set<number>();
+	private readonly owners = new Set<Section>();
 	private readonly written: string[] = [];
 	private readonly conflicts: string[] = [];
 	private readonly unsupported: { field: string; reason: string }[] = [];
@@ -167,7 +213,7 @@ class AdrWriter {
 			this.writeList("links", this.incoming.links, "links");
 		}
 
-		const edits = [...this.edits, ...this.flushInserts()];
+		const edits = this.finish();
 		const text = edits.length > 0 ? applyEdits(this.source, edits) : this.source;
 		this.verify(text);
 		return this.result(text, edits);
@@ -192,13 +238,13 @@ class AdrWriter {
 			return false;
 		}
 		this.written.push(name);
-		setField(this.expected, name, incoming as AdrFields);
+		copyField(this.expected, name, incoming as AdrFields);
 		return true;
 	}
 
 	private unsupport(name: string, reason: string) {
 		this.written.splice(this.written.indexOf(name), 1);
-		setField(this.expected, name, this.cur.fields);
+		copyField(this.expected, name, this.cur.fields);
 		this.unsupported.push({ field: name, reason });
 	}
 
@@ -320,7 +366,7 @@ class AdrWriter {
 			if (text) {
 				this.edits.push(replace(slot.start, slot.end, text));
 			} else {
-				this.removeContent(slot.start.line, slot.end.line + 1);
+				this.remove(slot.start.line, slot.end.line + 1);
 			}
 		} else if (text) {
 			createAt ? createAt() : this.addToSection(role, text);
@@ -335,7 +381,7 @@ class AdrWriter {
 			if (values.length > 0) {
 				this.replaceList(slot, values);
 			} else {
-				this.removeContent(slot.range.start, slot.range.end);
+				this.remove(slot.range.start, slot.range.end);
 			}
 		} else if (values.length > 0) {
 			const body = renderList(values);
@@ -343,22 +389,34 @@ class AdrWriter {
 		}
 	}
 
-	/** Rewrites a list: unchanged items keep their original lines; new or edited items are rendered. */
+	/**
+	 * Rewrites a list: unchanged items keep their original lines; new or edited items are rendered.
+	 * A numbered list that was numbered in sequence is renumbered; any other numbering is left
+	 * alone (new items copy the first item's number, as in `1.` `1.` `1.` lists).
+	 */
 	private replaceList(slot: Extract<Slot, { kind: "list" }>, items: string[]) {
 		const block = this.blockAt(slot.range.start);
-		const raw = block.items.map((it) => this.lineTexts(it.start, it.end));
+		const first = block.items[0];
+		const delimiter = first.marker.slice(-1);
+		const startNumber = Number.parseInt(first.marker, 10);
+		const sequential =
+			!Number.isNaN(startNumber) && block.items.every((it, k) => Number.parseInt(it.marker, 10) === startNumber + k);
+		const markerAt = (k: number) => (sequential ? `${startNumber + k}${delimiter}` : first.marker);
+		const raw = block.items.map((it) => ({ item: it, text: this.lineTexts(it.start, it.end) }));
 		const texts = block.items.map((it) => comparable(itemText(it.text)));
 		const used = new Set<number>();
-		const first = block.items[0];
 		const out = items.map((item, k) => {
 			const target = comparable(item);
 			const j = texts.findIndex((t, idx) => !used.has(idx) && t === target);
-			if (j !== -1) {
-				used.add(j);
-				return raw[j];
+			if (j === -1) {
+				return renderItem(item, markerAt(k), " ".repeat(first.indent));
 			}
-			const marker = /\d/.test(first.marker) ? `${k + 1}${first.marker.slice(-1)}` : first.marker;
-			return renderItem(item, marker, " ".repeat(first.indent));
+			used.add(j);
+			const { item: kept, text } = raw[j];
+			if (!sequential || kept.marker === markerAt(k)) {
+				return text;
+			}
+			return text.slice(0, kept.indent) + markerAt(k) + text.slice(kept.indent + kept.marker.length);
 		});
 		const loose = block.items.some((it, k) => k > 0 && it.start > block.items[k - 1].end);
 		const text = out.join(loose ? "\n\n" : "\n");
@@ -384,24 +442,8 @@ class AdrWriter {
 			return;
 		}
 
-		// Which baseline option each incoming option is: editor hint, then same title, then a rename in place.
-		const from = inc.map((o) => (o.from !== undefined && o.from >= 0 && o.from < base.length ? o.from : -1));
+		const from = optionIdentity(base, inc);
 		const used = new Set(from.filter((b) => b >= 0));
-		inc.forEach((o, i) => {
-			if (from[i] === -1) {
-				const j = base.findIndex((b, k) => !used.has(k) && sameText(b.title, o.title));
-				if (j !== -1) {
-					from[i] = j;
-					used.add(j);
-				}
-			}
-		});
-		inc.forEach((o, i) => {
-			if (from[i] === -1 && i < base.length && !used.has(i) && !inc.some((x) => sameText(x.title, base[i].title))) {
-				from[i] = i;
-				used.add(i);
-			}
-		});
 
 		// The list itself.
 		const titlesChanged = !sameList(
@@ -429,80 +471,49 @@ class AdrWriter {
 			const slot = this.cur.slots[`options.${b}.heading`];
 			return slot?.kind === "span" ? this.sectionAt(slot.start.line) : undefined;
 		};
-		const doomed = new Set<Section>();
+		// A removed option's section goes; an option whose description and arguments are emptied loses
+		// them, and its section then goes too, because nothing is left in it (see resolveRemovals).
+		const removed = new Set<Section>();
 		base.forEach((_, b) => {
 			const section = sectionOf(b);
 			if (section && !used.has(b)) {
-				doomed.add(section);
+				removed.add(section);
+				this.remove(section.start, section.end);
 			}
 		});
-		const additions: { index: number; text: string }[] = [];
+		const prosCons = this.section("prosCons");
 		inc.forEach((o, i) => {
 			const b = from[i];
 			const section = b >= 0 ? sectionOf(b) : undefined;
 			const description = clean(o.description);
 			const args = o.args.map(renderArg);
 			if (section && b >= 0) {
-				const unchanged = sameText(description, base[b].description) && sameArgs(o.args, base[b].args);
-				const others = section.blocks.some((blk) => isContent(blk) && !this.inSlot(blk, b)) || section.children.length > 0;
-				if (!unchanged && !description && args.length === 0 && !others) {
-					doomed.add(section); // emptied: the section goes, heading included
-					return;
-				}
 				const heading = this.cur.slots[`options.${b}.heading`] as Extract<Slot, { kind: "span" }>;
 				if (this.renamed.has(b)) {
 					const current = this.lineTexts(heading.start.line, heading.start.line + 1).slice(heading.start.character, heading.end.character);
 					this.edits.push(replace(heading.start, heading.end, renamedReference(current, base[b].title, o.title)));
 				}
-				if (unchanged) {
-					return;
-				}
 				if (!sameText(description, base[b].description)) {
 					this.writeProse(`options.${b}.description`, description, "prosCons", () =>
-						this.queueInsert(section.heading + 1, description, 0)
+						this.queueInsert(section.heading + 1, description, 0, section)
 					);
 				}
 				if (!sameArgs(o.args, base[b].args)) {
-					this.writeList(`options.${b}.args`, args, "prosCons", (body) => this.queueInsert(section.end, body, 1));
+					this.writeList(`options.${b}.args`, args, "prosCons", (body) => this.queueInsert(section.end, body, 1, section));
 				}
 			} else if (description || args.length > 0) {
-				const parts = [`### ${optionName(o.title)}`, description, args.length ? renderList(args) : ""].filter(Boolean);
-				additions.push({ index: i, text: parts.join("\n\n") });
+				const text = [`### ${optionName(o.title)}`, description, args.length ? renderList(args) : ""].filter(Boolean).join("\n\n");
+				if (prosCons) {
+					// Before the next option (in the new order) that already has a section; else at the end.
+					const next = from
+						.slice(i + 1)
+						.map((nb) => (nb >= 0 ? sectionOf(nb) : undefined))
+						.find((sec) => sec && !removed.has(sec));
+					this.queueInsert(next ? next.start : prosCons.end, text, 100 + i, prosCons);
+				} else {
+					this.addNewSectionPart("prosCons", i, text);
+				}
 			}
-		});
-
-		const prosCons = this.section("prosCons");
-		if (prosCons && doomed.size > 0) {
-			const remaining = prosCons.children.filter((c) => !doomed.has(c));
-			const own = prosCons.blocks.some(isContent);
-			if (remaining.length === 0 && !own && additions.length === 0) {
-				this.deleteLines(prosCons.start, prosCons.end);
-			} else {
-				doomed.forEach((s) => this.deleteLines(s.start, s.end));
-			}
-		}
-		for (const { index, text } of additions) {
-			if (prosCons) {
-				// Before the next option (in the new order) that already has a section; else at the end.
-				const next = inc
-					.slice(index + 1)
-					.map((_, k) => from[index + 1 + k])
-					.map((b) => (b >= 0 ? sectionOf(b) : undefined))
-					.find((s) => s && !doomed.has(s));
-				this.queueInsert(next ? next.start : prosCons.end, text, 100 + index);
-			} else {
-				this.addNewSectionPart("prosCons", index, text);
-			}
-		}
-	}
-
-	/** True when block `blk` is the description or argument list of baseline option `b`. */
-	private inSlot(blk: Block, b: number): boolean {
-		return [`options.${b}.description`, `options.${b}.args`].some((name) => {
-			const slot = this.cur.slots[name];
-			const start = slot?.kind === "span" ? slot.start.line : slot?.kind === "list" ? slot.range.start : -1;
-			const end = slot?.kind === "span" ? slot.end.line + 1 : slot?.kind === "list" ? slot.range.end : -1;
-			return blk.start >= start && blk.end <= end;
 		});
 	}
 
@@ -534,7 +545,7 @@ class AdrWriter {
 			} else {
 				if (chosenChanged && chosen) {
 					const firstContent = outcome.blocks.find(isContent);
-					this.queueInsert(firstContent ? firstContent.start : outcome.end, `Chosen option: ${quotesFor(chosen).join(chosen)}`, -1);
+					this.queueInsert(firstContent ? firstContent.start : outcome.end, `Chosen option: ${quotesFor(chosen).join(chosen)}`, -1, outcome);
 				}
 				if (explanationChanged) {
 					this.writeProse("outcome.explanation", explanation, "outcome");
@@ -582,18 +593,21 @@ class AdrWriter {
 					this.edits.push(replace(expl.start, expl.end, explanation));
 				}
 			} else {
-				this.removeContent(line, expl.end.line + 1);
+				this.remove(line, expl.end.line + 1);
 			}
 			return;
 		}
 		if (chosenChanged) {
-			// Keep the name's quotes unless the new name contains the closing one.
 			const current = QUOTES.find(
 				([o, c]) => lineText.slice(name.start.character - o.length, name.start.character) === o && lineText.startsWith(c, name.end.character)
 			);
+			// Keep the name's style (its quotes, or none) unless the new name can't be read back in it.
 			if (current && chosen.includes(current[1])) {
 				const [open, close] = quotesFor(chosen);
 				this.edits.push(replace(pos(line, name.start.character - current[0].length), separator.start, open + chosen + close));
+			} else if (!current && UNQUOTED_END.test(chosen)) {
+				const [open, close] = quotesFor(chosen);
+				this.edits.push(replace(name.start, name.end, open + chosen + close));
 			} else {
 				this.edits.push(replace(name.start, name.end, chosen));
 			}
@@ -668,7 +682,7 @@ class AdrWriter {
 	private addToSection(role: Role, body: string) {
 		const section = this.section(role);
 		if (section) {
-			this.queueInsert(section.children[0]?.start ?? section.end, body, SECTION_ORDER.indexOf(role));
+			this.queueInsert(section.children[0]?.start ?? section.end, body, SECTION_ORDER.indexOf(role), section);
 		} else {
 			this.addNewSectionPart(role, 0, body);
 		}
@@ -685,51 +699,118 @@ class AdrWriter {
 		const confirmation = this.section("confirmation");
 		const consequences = this.section("consequences");
 		const line = role === "consequences" ? confirmation?.start ?? outcome.end : consequences?.end ?? outcome.end;
-		this.queueInsert(line, text, role === "consequences" ? 1 : 2);
+		this.queueInsert(line, text, role === "consequences" ? 1 : 2, outcome);
 	}
 
 	private addNewSectionPart(role: Role, order: number, text: string) {
 		this.newSections.set(role, [...(this.newSections.get(role) ?? []), { order, text }]);
 	}
 
-	/** Removes lines [start, end); if nothing else is left in their section, removes the section. */
-	private removeContent(start: number, end: number) {
-		const section = this.containerOf(start);
-		if (!section || section.level === 1) {
-			this.deleteLines(start, end);
-			return;
+	// ---- removals and insertions, resolved together at the end -----------------------------
+
+	/** Marks lines [start, end) for removal. What else goes with them is decided in `resolveRemovals`. */
+	private remove(start: number, end: number) {
+		for (let l = start; l < end; l++) {
+			this.gone.add(l);
 		}
-		const others = section.blocks.some((b) => isContent(b) && (b.end <= start || b.start >= end)) || section.children.length > 0;
-		this.deleteLines(others ? start : section.start, others ? end : section.end);
 	}
 
-	/** Deletes whole lines, without leaving a double blank line or trailing blank lines. */
-	private deleteLines(start: number, end: number) {
+	/** Queues `text` to be inserted before `line`; `owner` is the section it adds content to. */
+	private queueInsert(line: number, text: string, order: number, owner?: Section) {
+		this.inserts.set(line, [...(this.inserts.get(line) ?? []), { order, text }]);
+		if (owner) {
+			this.owners.add(owner);
+		}
+	}
+
+	/**
+	 * A section that lost content and has nothing left (no text of its own, no surviving
+	 * subsection, nothing being added to it) goes entirely, heading included. Checked deepest
+	 * first, so a parent emptied by its subsections goes too. The `#` title section never goes.
+	 */
+	private resolveRemovals() {
+		const allGone = (start: number, end: number) => {
+			for (let l = start; l < end; l++) {
+				if (!this.gone.has(l)) {
+					return false;
+				}
+			}
+			return true;
+		};
+		const visit = (s: Section): boolean => {
+			const childrenGone = s.children.map(visit);
+			if (s.level === 1) {
+				return false;
+			}
+			if (this.gone.has(s.heading)) {
+				return true;
+			}
+			let touched = childrenGone.some(Boolean);
+			for (let l = s.start; l < s.end && !touched; l++) {
+				touched = this.gone.has(l);
+			}
+			const left =
+				s.blocks.some((b) => isContent(b) && !allGone(b.start, b.end)) || childrenGone.some((g) => !g) || this.owners.has(s);
+			if (!touched || left) {
+				return false;
+			}
+			this.remove(s.start, s.end);
+			return true;
+		};
+		this.cur.doc.sections.forEach(visit);
+	}
+
+	/** Turns removed lines into edits, leaving no double blank line or trailing blank line behind. */
+	private removalEdits(): TextEdit[] {
 		const n = this.lines.length;
 		const blank = (i: number) => i >= 0 && i < n && isBlank(this.lines[i].text);
-		let s = start;
-		let e = end;
-		if (e >= n) {
-			while (s > 0 && blank(s - 1)) {
-				s--;
+		const runs: [number, number][] = [];
+		for (let l = 0; l < n; l++) {
+			if (this.gone.has(l)) {
+				const start = l;
+				while (l < n && this.gone.has(l)) {
+					l++;
+				}
+				runs.push([start, l]);
 			}
-			if (s > 0 && this.lines[n - 1].eol === "") {
-				// Keep the file's "no final newline": end right after the last kept line.
-				this.edits.push(replace(this.lineEnd(s - 1), pos(n), ""));
-				return;
-			}
-		} else if (blank(e) && (s === 0 || blank(s - 1))) {
-			e++;
 		}
-		this.edits.push(replace(pos(s), pos(e), ""));
+		const edits: TextEdit[] = [];
+		for (const [start, end] of runs) {
+			let s = start;
+			let e = end;
+			if (e >= n) {
+				while (s > 0 && blank(s - 1)) {
+					s--;
+				}
+				this.remove(s, e);
+				if (s > 0 && this.lines[n - 1].eol === "") {
+					// Keep the file's "no final newline": end right after the last kept line.
+					edits.push(replace(this.lineEnd(s - 1), pos(n), ""));
+					continue;
+				}
+			} else if (blank(e) && (s === 0 || blank(s - 1))) {
+				e++;
+			}
+			this.remove(s, e);
+			edits.push(replace(pos(s), pos(e), ""));
+		}
+		return edits;
 	}
 
-	private queueInsert(line: number, text: string, order: number) {
-		this.inserts.set(line, [...(this.inserts.get(line) ?? []), { order, text }]);
+	/** True when every line `edit` touches is being removed (such an edit is moot). */
+	private insideRemoval(edit: TextEdit): boolean {
+		const { start, end } = edit.range;
+		const last = end.character === 0 && end.line > start.line ? end.line - 1 : end.line;
+		for (let l = start.line; l <= last; l++) {
+			if (!this.gone.has(l)) {
+				return false;
+			}
+		}
+		return true;
 	}
 
-	/** Turns queued insertions and new sections into edits with tidy blank lines around them. */
-	private flushInserts(): TextEdit[] {
+	/** All edits: field edits, removals, then insertions placed against the lines that remain. */
+	private finish(): TextEdit[] {
 		this.newSections.forEach((parts, role) => {
 			const body = parts
 				.sort((a, b) => a.order - b.order)
@@ -737,21 +818,39 @@ class AdrWriter {
 				.join("\n\n");
 			this.queueInsert(this.newSectionLine(role), `## ${HEADING[role]}\n\n${body}`, SECTION_ORDER.indexOf(role));
 		});
+		this.resolveRemovals();
+		const removals = this.removalEdits();
+		const edits = [...this.edits.filter((e) => !this.insideRemoval(e)), ...removals];
+
 		const n = this.lines.length;
-		const edits: TextEdit[] = [];
-		this.inserts.forEach((items, line) => {
-			const body = items
-				.sort((a, b) => a.order - b.order)
-				.map((i) => i.text)
-				.join("\n\n");
-			if (line >= n && n > 0 && this.lines[n - 1].eol === "") {
-				const gap = isBlank(this.lines[n - 1].text) ? "\n" : "\n\n";
-				edits.push(insert(pos(n), gap + body));
+		const groups = new Map<number, string[]>();
+		[...this.inserts.entries()]
+			.sort((a, b) => a[0] - b[0])
+			.forEach(([line, items]) => {
+				let at = line;
+				while (at < n && this.gone.has(at)) {
+					at++;
+				}
+				const texts = items.sort((a, b) => a.order - b.order).map((i) => i.text);
+				groups.set(at, [...(groups.get(at) ?? []), ...texts]);
+			});
+		groups.forEach((texts, at) => {
+			const body = texts.join("\n\n");
+			let prev = at - 1;
+			while (prev >= 0 && this.gone.has(prev)) {
+				prev--;
+			}
+			if (at >= n && n > 0 && (this.lines[n - 1].eol === "" || this.gone.has(n - 1))) {
+				// At the end of a file without a final newline (or whose last lines go): keep that state.
+				const noFinalNewline = this.lines[n - 1].eol === "";
+				const prevBlank = prev < 0 || isBlank(this.lines[prev].text);
+				const gap = noFinalNewline ? (prevBlank ? "\n" : "\n\n") : prevBlank ? "" : "\n";
+				edits.push(insert(pos(n), noFinalNewline ? gap + body : gap + body + "\n"));
 				return;
 			}
-			const before = line > 0 && !isBlank(this.lines[line - 1].text) ? "\n" : "";
-			const after = line < n && !isBlank(this.lines[line].text) ? "\n" : "";
-			edits.push(insert(pos(line), before + body + "\n" + after));
+			const before = prev >= 0 && !isBlank(this.lines[prev].text) ? "\n" : "";
+			const after = at < n && !isBlank(this.lines[at].text) ? "\n" : "";
+			edits.push(insert(pos(at), before + body + "\n" + after));
 		});
 		return edits;
 	}
@@ -787,16 +886,5 @@ class AdrWriter {
 			.slice(start, end)
 			.map((l) => l.text)
 			.join("\n");
-	}
-}
-
-/** Copies field `name` from `source` into `target`. */
-function setField(target: AdrFields, name: string, source: AdrFields) {
-	const outcome = ["chosenOption", "explanation", "consequences", "confirmation"];
-	if (outcome.includes(name)) {
-		const key = name as "chosenOption" | "explanation" | "consequences" | "confirmation";
-		(target.decisionOutcome as Record<string, unknown>)[key] = clone(source.decisionOutcome[key]);
-	} else {
-		(target as unknown as Record<string, unknown>)[name] = clone((source as unknown as Record<string, unknown>)[name]);
 	}
 }

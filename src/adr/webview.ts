@@ -1,0 +1,312 @@
+/**
+ * Translation between the reader's fields and the shapes the webview editor uses.
+ *
+ * The webview still speaks the field names of the old model: people as one comma-separated
+ * string, an option's arguments as separate pros / neutral / cons lists, consequences as
+ * Good and Bad lists only, More Information as `technicalStory`, and the old TC object.
+ * Those shapes hold less than an ADR does (argument order, qualifiers, plain and Neutral
+ * consequences, names containing commas), so saving maps the editor's values back onto the
+ * baseline: whatever the editor can't show is carried over from it, unchanged. The webview
+ * always sends `tc`; `undefined` is how it says "no TC content".
+ *
+ * Invariant: `fromWebview(toWebview(f), f)` equals `f`; opening and saving without edits
+ * changes nothing.
+ */
+import type { AdrFields, Arg, ArgKind, TcFields } from "./model";
+import { sameText } from "./normalise";
+import { IncomingFields, IncomingOption, optionIdentity } from "./write";
+
+/** The old TC object the webview edits. */
+export interface WebviewTc {
+	benefit: string;
+	category: string;
+	conditions: string;
+	signals: { tags: string[]; note?: string };
+	confidence: number;
+	status?: string;
+	related?: string[];
+}
+
+export interface WebviewOption {
+	title: string;
+	description: string;
+	pros: string[];
+	neutral?: string[];
+	cons: string[];
+}
+
+/** What the webview's `fetchAdrValues` message carries. */
+export interface WebviewAdr {
+	yaml: string;
+	title: string;
+	date: string;
+	status: string;
+	deciders: string;
+	consulted: string;
+	informed: string;
+	technicalStory: string;
+	contextAndProblemStatement: string;
+	decisionDrivers: string[];
+	consideredOptions: WebviewOption[];
+	decisionOutcome: {
+		chosenOption: string;
+		explanation: string;
+		positiveConsequences: string[];
+		negativeConsequences: string[];
+		confirmation: string;
+	};
+	links: string[];
+	tc?: WebviewTc;
+	fullPath: string;
+	conforming: boolean;
+	parseErrors: string[];
+}
+
+/**
+ * What the webview sends to save or create an ADR. Fields it leaves out keep their
+ * baseline value; the basic create form sends `chosenOption` and `explanation` at the top level.
+ */
+export interface WebviewSave {
+	title?: string;
+	date?: string;
+	status?: string;
+	decisionMakers?: string[];
+	consulted?: string[];
+	informed?: string[];
+	contextAndProblemStatement?: string;
+	decisionDrivers?: string[];
+	consideredOptions?: WebviewOption[];
+	chosenOption?: string;
+	explanation?: string;
+	decisionOutcome?: {
+		chosenOption?: string;
+		explanation?: string;
+		consequences?: { good?: string[]; bad?: string[] };
+		confirmation?: string;
+	};
+	moreInformation?: string;
+	links?: string[];
+	tc?: WebviewTc;
+}
+
+/** One line in the ADR list. */
+export interface AdrSummary {
+	title: string;
+	conforming: boolean;
+	parseErrors: string[];
+}
+
+const textsOf = (args: Arg[], kind: ArgKind) => args.filter((a) => a.kind === kind).map((a) => a.text);
+const joinPeople = (people: string[]) => people.join(", ");
+const splitPeople = (people: string) =>
+	people
+		.split(",")
+		.map((p) => p.trim())
+		.filter(Boolean);
+const filled = (list: string[] | undefined) => list?.filter((x) => x.trim() !== "");
+
+export function toWebviewTc(tc: TcFields): WebviewTc {
+	return {
+		benefit: tc.benefit,
+		category: tc.category,
+		conditions: tc.conditions,
+		signals: { tags: [...tc.signals], note: tc.signalsNote },
+		confidence: tc.confidence ?? 3,
+		status: tc.status || undefined,
+		related: [...tc.related],
+	};
+}
+
+/** The webview's own test for "this TC block has content" (confidence 3 is its default). */
+function webviewTcHasContent(tc: WebviewTc): boolean {
+	return Boolean(
+		tc.benefit ||
+			tc.category ||
+			tc.conditions ||
+			tc.status ||
+			(tc.confidence && tc.confidence !== 3) ||
+			tc.signals?.tags?.length ||
+			tc.signals?.note ||
+			tc.related?.length
+	);
+}
+
+export function toWebview(fields: AdrFields, fullPath: string): WebviewAdr {
+	const outcome = fields.decisionOutcome;
+	return {
+		yaml: "",
+		title: fields.title,
+		date: fields.date,
+		status: fields.status,
+		deciders: joinPeople(fields.decisionMakers),
+		consulted: joinPeople(fields.consulted),
+		informed: joinPeople(fields.informed),
+		technicalStory: fields.moreInformation,
+		contextAndProblemStatement: fields.contextAndProblemStatement,
+		decisionDrivers: [...fields.decisionDrivers],
+		consideredOptions: fields.consideredOptions.map((o) => ({
+			title: o.title,
+			description: o.description,
+			pros: textsOf(o.args, "good"),
+			neutral: textsOf(o.args, "neutral"),
+			cons: textsOf(o.args, "bad"),
+		})),
+		decisionOutcome: {
+			chosenOption: outcome.chosenOption,
+			explanation: outcome.explanation,
+			positiveConsequences: textsOf(outcome.consequences, "good"),
+			negativeConsequences: textsOf(outcome.consequences, "bad"),
+			confirmation: outcome.confirmation,
+		},
+		links: [...fields.links],
+		tc: fields.tc ? toWebviewTc(fields.tc) : undefined,
+		fullPath,
+		conforming: true,
+		parseErrors: [],
+	};
+}
+
+/**
+ * Folds the editor's per-kind argument lists back into the baseline's ordered arguments.
+ * Each sent bullet is paired with a baseline bullet of its kind: the same text first, then an
+ * edited bullet takes the place of one that's gone (keeping its qualifier). The kind's places
+ * are filled in the order the editor sent (bullets can be dragged), surplus bullets go after
+ * the last bullet of their kind (Good before Neutral before Bad when there is none yet), and
+ * places left over are removed. Kinds the editor doesn't send, and plain bullets, stay as they are.
+ */
+export function mergeArgs(base: Arg[], sent: Partial<Record<Exclude<ArgKind, "plain">, string[]>>): Arg[] {
+	const out: (Arg | null)[] = [...base];
+	const added: Arg[] = [];
+	for (const kind of ["good", "neutral", "bad"] as const) {
+		const texts = filled(sent[kind]);
+		if (!texts) {
+			continue;
+		}
+		const places = base.flatMap((arg, i) => (arg.kind === kind ? [i] : []));
+		const used = new Set<number>();
+		const pairs = texts.map((t) => {
+			const i = places.find((p) => !used.has(p) && sameText(base[p].text, t));
+			if (i !== undefined) {
+				used.add(i);
+			}
+			return i;
+		});
+		const free = places.filter((p) => !used.has(p));
+		pairs.forEach((p, j) => {
+			if (p === undefined && free.length > 0) {
+				pairs[j] = free.shift();
+				used.add(pairs[j]!);
+			}
+		});
+		const args = texts.map((text, j) => {
+			const p = pairs[j];
+			return p === undefined ? { kind, text } : sameText(base[p].text, text) ? base[p] : { ...base[p], text };
+		});
+		const kept = places.filter((p) => used.has(p));
+		places.forEach((p) => (out[p] = null));
+		kept.forEach((p, j) => (out[p] = args[j]));
+		added.push(...args.slice(kept.length));
+	}
+	const result = out.filter((a): a is Arg => a !== null);
+	const rank = { good: 0, neutral: 1, bad: 2, plain: 3 };
+	for (const arg of added) {
+		const last = result.map((a) => a.kind).lastIndexOf(arg.kind);
+		const later = result.findIndex((a) => a.kind !== "plain" && rank[a.kind] > rank[arg.kind]);
+		result.splice(last !== -1 ? last + 1 : later !== -1 ? later : result.length, 0, arg);
+	}
+	return result;
+}
+
+function fromWebviewTc(sent: WebviewTc | undefined, baseline: TcFields | null): TcFields | null {
+	if (!sent || !webviewTcHasContent(sent)) {
+		// Emptied in the editor: no TC. A baseline the editor itself shows as empty stays as it is.
+		return baseline && webviewTcHasContent(toWebviewTc(baseline)) ? null : baseline;
+	}
+	const unchangedDefault = baseline !== null && baseline.confidence === null && sent.confidence === 3;
+	return {
+		benefit: sent.benefit ?? "",
+		category: sent.category ?? "",
+		conditions: sent.conditions ?? "",
+		signals: filled(sent.signals?.tags) ?? [],
+		signalsNote: sent.signals?.note ?? "",
+		// The editor always shows a confidence; its default 3 doesn't add a missing key.
+		confidence: unchangedDefault ? null : sent.confidence ?? null,
+		status: sent.status ?? "",
+		related: filled(sent.related) ?? [],
+	};
+}
+
+/** People: a value that reads the same as the baseline once joined and split keeps the baseline list. */
+function fromWebviewPeople(sent: string[] | undefined, baseline: string[]): string[] {
+	if (sent === undefined) {
+		return baseline;
+	}
+	const roundTrip = splitPeople(joinPeople(baseline));
+	const same = sent.length === roundTrip.length && sent.every((p, i) => sameText(p, roundTrip[i]));
+	return same ? baseline : filled(sent) ?? [];
+}
+
+export function fromWebview(sent: WebviewSave, baseline: AdrFields): IncomingFields {
+	const outcome = baseline.decisionOutcome;
+	const options: IncomingOption[] = sent.consideredOptions
+		? optionsFromWebview(sent.consideredOptions, baseline)
+		: baseline.consideredOptions.map((o, from) => ({ ...o, from }));
+	return {
+		...baseline,
+		title: sent.title ?? baseline.title,
+		status: sent.status ?? baseline.status,
+		date: sent.date ?? baseline.date,
+		decisionMakers: fromWebviewPeople(sent.decisionMakers, baseline.decisionMakers),
+		consulted: fromWebviewPeople(sent.consulted, baseline.consulted),
+		informed: fromWebviewPeople(sent.informed, baseline.informed),
+		contextAndProblemStatement: sent.contextAndProblemStatement ?? baseline.contextAndProblemStatement,
+		decisionDrivers: filled(sent.decisionDrivers) ?? baseline.decisionDrivers,
+		consideredOptions: options,
+		decisionOutcome: {
+			chosenOption: sent.decisionOutcome?.chosenOption ?? sent.chosenOption ?? outcome.chosenOption,
+			explanation: sent.decisionOutcome?.explanation ?? sent.explanation ?? outcome.explanation,
+			consequences: sent.decisionOutcome?.consequences
+				? mergeArgs(outcome.consequences, sent.decisionOutcome.consequences)
+				: outcome.consequences,
+			confirmation: sent.decisionOutcome?.confirmation ?? outcome.confirmation,
+		},
+		moreInformation: sent.moreInformation ?? baseline.moreInformation,
+		links: filled(sent.links) ?? baseline.links,
+		tc: fromWebviewTc(sent.tc, baseline.tc),
+	};
+}
+
+/** Options from the editor, each matched to its baseline option so hidden details carry over. */
+function optionsFromWebview(sent: WebviewOption[], baseline: AdrFields): IncomingOption[] {
+	const options: IncomingOption[] = sent.map((o) => ({ title: o.title, description: o.description ?? "", args: [] }));
+	optionIdentity(baseline.consideredOptions, options).forEach((b, i) => {
+		const base = b >= 0 ? baseline.consideredOptions[b] : undefined;
+		options[i].args = mergeArgs(base?.args ?? [], { good: sent[i].pros, neutral: sent[i].neutral, bad: sent[i].cons });
+		if (base) {
+			options[i].from = b;
+		}
+	});
+	return options;
+}
+
+/**
+ * Whether the ADR uses anything beyond the basic form (title, context, options, chosen option
+ * and explanation), so it opens in the professional editor.
+ */
+export function isDetailed(fields: AdrFields): boolean {
+	const outcome = fields.decisionOutcome;
+	return Boolean(
+		fields.status ||
+			fields.date ||
+			fields.decisionMakers.length ||
+			fields.consulted.length ||
+			fields.informed.length ||
+			fields.decisionDrivers.length ||
+			fields.consideredOptions.some((o) => o.args.length) ||
+			outcome.consequences.length ||
+			outcome.confirmation ||
+			fields.moreInformation ||
+			fields.knownTechDebt.length ||
+			fields.links.length
+	);
+}

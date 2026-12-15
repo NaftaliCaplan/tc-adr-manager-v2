@@ -7,17 +7,10 @@ import { differingFields } from "../../adr/compare";
 import { AdrFields, Slot } from "../../adr/model";
 import { readAdr } from "../../adr/read";
 import { createAdr, IncomingFields, writeAdr } from "../../adr/write";
-import { loadDir, variant, VARIANTS } from "../corpus/corpus";
+import { publicCorpus, variant, VARIANTS } from "../corpus/corpus";
+import { MUTATIONS, PAIR_EDITS } from "./edit-cases";
 
-const ROOT = path.join(__dirname, "..", "..", "..");
-const FIXTURES = path.join(__dirname, "..", "fixtures");
-const STUDY = path.join(ROOT, "docs", "evaluation", "material-during-study", "tasks", "Snackato Inc");
-const CORPUS = [
-	...loadDir(path.join(ROOT, "docs", "decisions"), "repo"),
-	...["IT", "Marketing", "Procurement", "R&D"].flatMap((d) => loadDir(path.join(STUDY, d, "docs", "decisions"), d)),
-	...loadDir(path.join(FIXTURES, "patterns"), "patterns"),
-	...loadDir(path.join(FIXTURES, "extension-generated"), "extension"),
-];
+const CORPUS = publicCorpus();
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 const lines = (...l: string[]) => l.join("\n") + "\n";
@@ -44,53 +37,6 @@ function changedRegion(before: string, after: string) {
 	}
 	return { removed: a.slice(s, a.length - e), added: b.slice(s, b.length - e) };
 }
-
-/** Single-field edits applied to every corpus file; each one is verified by the writer itself. */
-const MUTATIONS: [string, (f: IncomingFields) => void][] = [
-	["status", (f) => (f.status = "superseded")],
-	["date", (f) => (f.date = "2026-12-13")],
-	["decision makers", (f) => (f.decisionMakers = [...f.decisionMakers, "New Person"])],
-	["consulted cleared", (f) => (f.consulted = [])],
-	["title", (f) => (f.title = "A brand new title")],
-	["context appended", (f) => (f.contextAndProblemStatement += "\n\nOne more paragraph.")],
-	["context cleared", (f) => (f.contextAndProblemStatement = "")],
-	["driver added", (f) => f.decisionDrivers.push("A new driver")],
-	["first driver removed", (f) => f.decisionDrivers.splice(0, 1)],
-	["drivers reversed", (f) => f.decisionDrivers.reverse()],
-	["drivers cleared", (f) => (f.decisionDrivers = [])],
-	["first option renamed", (f) => f.consideredOptions.length && (f.consideredOptions[0].title = "Renamed option")],
-	["last option removed", (f) => f.consideredOptions.pop()],
-	[
-		"option added with arguments",
-		(f) => f.consideredOptions.push({ title: "Brand new option", description: "", args: [{ kind: "good", text: "it is new" }] }),
-	],
-	["option added bare", (f) => f.consideredOptions.push({ title: "Bare option", description: "", args: [] })],
-	["first option argument added", (f) => f.consideredOptions[0]?.args.push({ kind: "bad", qualifier: "deferred", text: "later" })],
-	["first option arguments cleared", (f) => f.consideredOptions[0] && (f.consideredOptions[0].args = [])],
-	["first option description", (f) => f.consideredOptions[0] && (f.consideredOptions[0].description = "Described now.")],
-	["options text", (f) => f.consideredOptionsText && (f.consideredOptionsText += "\n\nAnother option paragraph.")],
-	["chosen option changed", (f) => f.consideredOptions[1] && (f.decisionOutcome.chosenOption = f.consideredOptions[1].title)],
-	["chosen option cleared", (f) => (f.decisionOutcome.chosenOption = "")],
-	["explanation changed", (f) => (f.decisionOutcome.explanation = "it was simply the best fit")],
-	["explanation cleared", (f) => (f.decisionOutcome.explanation = "")],
-	["consequence added", (f) => f.decisionOutcome.consequences.push({ kind: "good", text: "a new upside" })],
-	["consequences cleared", (f) => (f.decisionOutcome.consequences = [])],
-	["confirmation set", (f) => (f.decisionOutcome.confirmation = "Checked in review.")],
-	["confirmation cleared", (f) => (f.decisionOutcome.confirmation = "")],
-	["more information set", (f) => (f.moreInformation = "See the wiki.")],
-	["more information cleared", (f) => (f.moreInformation = "")],
-	["tech debt added", (f) => f.knownTechDebt.push("Retry logic is missing")],
-	["links added", (f) => f.links.push("[Docs](https://example.com)")],
-	["tc removed", (f) => (f.tc = null)],
-	[
-		"tc confidence",
-		(f) =>
-			(f.tc = {
-				...(f.tc ?? { benefit: "b", category: "modularity", conditions: "c", signals: [], signalsNote: "", status: "anticipated", related: [] }),
-				confidence: 4,
-			}),
-	],
-];
 
 describe("no-op save", () => {
 	test.each(CORPUS.flatMap((f) => VARIANTS.map((v) => [f.id, v, variant(f, v)] as const)))("%s (%s) gives zero edits", (_, __, text) => {
@@ -136,6 +82,28 @@ describe("single-field edits on every corpus file", () => {
 			x.moreInformation = "See the wiki.";
 		});
 		expect(result.text).toBe(variant({ id: "", lf: lf.text }, v as "crlf" | "bom"));
+	});
+});
+
+describe("pairs of edits on every corpus file", () => {
+	const tripleBlanks = (t: string) => (t.match(/\n[ \t]*\n[ \t]*\n/g) ?? []).length;
+	const crampedHeadings = (t: string) => t.split("\n").filter((l, i, a) => /^#{2,3} /.test(l) && i > 0 && a[i - 1].trim() !== "").length;
+	const files = CORPUS.filter((f) => readAdr(f.lf).format !== "nygard");
+
+	// Two edits in one save can remove and insert around the same lines; each pair must still
+	// write, read back as intended, stay tidy (no new triple blank line, no heading without a
+	// blank line before it) and be stable.
+	test.each(files.map((f) => [f.id, f.lf] as const))("%s", (_, text) => {
+		for (let a = 0; a < PAIR_EDITS.length; a++) {
+			for (let b = a + 1; b < PAIR_EDITS.length; b++) {
+				const label = `${PAIR_EDITS[a][0]} + ${PAIR_EDITS[b][0]}`;
+				const r = edit(text, (f) => (PAIR_EDITS[a][1](f), PAIR_EDITS[b][1](f)));
+				expect([label, tripleBlanks(r.text) <= tripleBlanks(text)]).toEqual([label, true]);
+				expect([label, crampedHeadings(r.text) <= crampedHeadings(text)]).toEqual([label, true]);
+				const again = readAdr(r.text);
+				expect([label, writeAdr(r.text, again.fields, clone(again.fields)).edits]).toEqual([label, []]);
+			}
+		}
 	});
 });
 
@@ -359,6 +327,24 @@ describe("locality", () => {
 			f.decisionOutcome.chosenOption = 'Redis "cluster"';
 		});
 		expect(r.text).toContain('Chosen option: \u201cRedis "cluster"\u201d, because it is shared.');
+	});
+
+	test("a numbered list in sequence is renumbered; other numbering is left alone", () => {
+		const numbered = (...items: string[]) => lines("# T", "", "## Decision Drivers", "", ...items);
+		const reorder = (text: string) => edit(text, (f) => f.decisionDrivers.reverse()).text;
+		const add = (text: string) => edit(text, (f) => f.decisionDrivers.splice(1, 0, "new")).text;
+		expect(reorder(numbered("1. a", "2. b", "3. c"))).toBe(numbered("1. c", "2. b", "3. a"));
+		expect(add(numbered("1. a", "2. b"))).toBe(numbered("1. a", "2. new", "3. b"));
+		expect(add(numbered("3) a", "4) b"))).toBe(numbered("3) a", "4) new", "5) b"));
+		expect(add(numbered("1. a", "1. b"))).toBe(numbered("1. a", "1. new", "1. b"));
+		expect(reorder(numbered("1. a", "5. b"))).toBe(numbered("5. b", "1. a"));
+		expect(add(numbered("1. a", "   wrapped", "2. b"))).toBe(numbered("1. a", "   wrapped", "2. new", "3. b"));
+	});
+
+	test("an unquoted chosen option stays unquoted unless the new name needs quotes", () => {
+		const unquoted = lines("# T", "", "## Considered Options", "", "* A", "* B. Or C", "* D", "", "## Decision Outcome", "", "Chosen option: A, because x.");
+		expect(edit(unquoted, (f) => (f.decisionOutcome.chosenOption = "D")).text).toContain("Chosen option: D, because x.");
+		expect(edit(unquoted, (f) => (f.decisionOutcome.chosenOption = "B. Or C")).text).toContain('Chosen option: "B. Or C", because x.');
 	});
 
 	test("qualifiers are written back", () => {

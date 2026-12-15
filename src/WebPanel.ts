@@ -2,8 +2,7 @@ import * as vscode from "vscode";
 import { getNonce } from "./plugins/utils";
 import {
 	containsOnlyRootFolders,
-	createBasicAdr,
-	createProfessionalAdr,
+	createAdrFromWebview,
 	getAdrDirectoryString,
 	getAdrNumberFromUri,
 	getAllChildRootFoldersAsStrings,
@@ -14,8 +13,10 @@ import {
 	saveAdr,
 	treatAsMultiRoot,
 } from "./extension-functions";
-import { ArchitecturalDecisionRecord } from "./plugins/classes";
-import { md2adr } from "./plugins/parser";
+import { FIELD_LABELS } from "./adr/compare";
+import type { AdrFields } from "./adr/model";
+import { readAdr } from "./adr/read";
+import { AdrSummary, toWebview, WebviewSave } from "./adr/webview";
 
 export class WebPanel {
 	/**
@@ -29,6 +30,11 @@ export class WebPanel {
 	private readonly _extensionUri: vscode.Uri;
 	private _disposables: vscode.Disposable[] = [];
 	private _pendingAdrMessage: object | undefined;
+	/**
+	 * For each ADR opened in the editor (by path): the fields it was given, which its next save
+	 * is compared against. Saving is only accepted for ADRs opened here.
+	 */
+	private readonly _baselines = new Map<string, AdrFields>();
 
 	/**
 	 * Creates or shows a panel that displays a webview with the specified view using a string key.
@@ -158,35 +164,15 @@ export class WebPanel {
 						}
 						return;
 					}
-					case "createBasicAdr": {
-						createBasicAdr(JSON.parse(e.data));
-						// Refresh dashboard after create so new ADR appears immediately
-						vscode.commands.executeCommand("vscode-adr-manager.refreshTcDashboard");
-						return;
-					}
+					case "createBasicAdr":
 					case "createProfessionalAdr": {
-						createProfessionalAdr(JSON.parse(e.data));
+						await createAdrFromWebview(JSON.parse(e.data));
+						// Refresh dashboard after create so the new ADR appears immediately
 						vscode.commands.executeCommand("vscode-adr-manager.refreshTcDashboard");
 						return;
 					}
 					case "saveAdr": {
-						const uri = await saveAdr(JSON.parse(e.data).adr);
-						if (uri) {
-							// Refresh dashboard after save so TC annotation changes appear immediately
-							vscode.commands.executeCommand("vscode-adr-manager.refreshTcDashboard");
-							this._panel.webview.postMessage({
-								command: "saveSuccessful",
-								newPath: uri.path,
-							});
-							const open = await vscode.window.showInformationMessage(
-								"ADR saved. Do you want to open the Markdown file?",
-								"Yes",
-								"No"
-							);
-							if (open === "Yes") {
-								vscode.window.showTextDocument(await vscode.workspace.openTextDocument(uri));
-							}
-						}
+						await this.saveAdr(JSON.parse(e.data).adr);
 						return;
 					}
 					case "switchAddViewBasicToProfessional": {
@@ -229,52 +215,65 @@ export class WebPanel {
 		);
 	}
 	/**
+	 * Saves the editor's values into the ADR it opened, then reports what couldn't be saved.
+	 * @param sent The values the webview sends, with the `fullPath` of the ADR it shows
+	 */
+	private async saveAdr(sent: WebviewSave & { fullPath: string }) {
+		const baseline = this._baselines.get(sent.fullPath);
+		if (!baseline) {
+			vscode.window.showErrorMessage("This ADR wasn't opened in the ADR Manager. Open it again, then save.");
+			return;
+		}
+		const uri = vscode.Uri.file(sent.fullPath);
+		const outcome = await saveAdr(uri, sent, baseline);
+		if (!outcome) {
+			return;
+		}
+		this._baselines.delete(sent.fullPath);
+		this._baselines.set(outcome.uri.path, outcome.baseline);
+		vscode.commands.executeCommand("vscode-adr-manager.refreshTcDashboard");
+		this._panel.webview.postMessage({ command: "saveSuccessful", newPath: outcome.uri.path });
+
+		const labels = (fields: string[]) => [...new Set(fields.map((f) => FIELD_LABELS[f] ?? f))].join(", ");
+		for (const { field, reason } of outcome.unsupported) {
+			vscode.window.showWarningMessage(`${FIELD_LABELS[field] ?? field} was not saved: ${reason}.`);
+		}
+		if (outcome.conflicts.length > 0) {
+			const answer = await vscode.window.showWarningMessage(
+				`Not saved, because the file was changed elsewhere since it was opened: ${labels(outcome.conflicts)}. ` +
+					"Your other changes were saved. Reload to see the file's current version (your unsaved edits to those fields are discarded).",
+				"Reload from file"
+			);
+			if (answer === "Reload from file") {
+				await this.viewAdr(outcome.uri);
+			}
+			return;
+		}
+		if (outcome.written.length > 0) {
+			const open = await vscode.window.showInformationMessage(
+				"ADR saved. Do you want to open the Markdown file?",
+				"Yes",
+				"No"
+			);
+			if (open === "Yes") {
+				vscode.window.showTextDocument(await vscode.workspace.openTextDocument(outcome.uri));
+			}
+		}
+	}
+
+	/**
 	 * Opens the Basic MADR template and fills the fields with existing values of the specified ADR.
 	 * @param fileUri The URI of the ADR file to be viewed
 	 */
 	async viewAdr(fileUri: vscode.Uri) {
-		const mdString = new TextDecoder().decode(await vscode.workspace.fs.readFile(fileUri));
-		const adr = md2adr(mdString);
+		// The open document, if any, so the editor shows unsaved edits too (saving edits the same text).
+		const mdString = (await vscode.workspace.openTextDocument(fileUri)).getText();
+		const fields = readAdr(mdString).fields;
+		this._baselines.set(fileUri.path, fields);
 
 		// Build the message BEFORE loading the webview so that if webviewReady arrives
 		// immediately after the HTML is set, _pendingAdrMessage is already populated.
-		//
-		// The webview components use the legacy MADR 2.x field names internally, so we map
-		// the MADR 4.0 data model fields to those names here at the boundary.
-		// technicalStory is stored in moreInformation for round-trip compatibility.
-		this._pendingAdrMessage = {
-			command: "fetchAdrValues",
-			adr: JSON.stringify({
-				yaml: adr.yaml,
-				title: adr.title,
-				date: adr.date,
-				status: adr.status,
-				// MADR 4.0 → webview legacy mapping
-				deciders: adr.decisionMakers?.join(", ") ?? "",
-				consulted: adr.consulted?.join(", ") ?? "",
-				informed: adr.informed?.join(", ") ?? "",
-				technicalStory: adr.moreInformation ?? "",
-				contextAndProblemStatement: adr.contextAndProblemStatement,
-				decisionDrivers: adr.decisionDrivers,
-				consideredOptions: adr.consideredOptions.map((o) => ({
-					...o,
-					pros: o.pros ?? [],
-					cons: o.cons ?? [],
-				})),
-				decisionOutcome: {
-					chosenOption: adr.decisionOutcome.chosenOption,
-					explanation: adr.decisionOutcome.explanation,
-					positiveConsequences: adr.decisionOutcome.consequences?.good ?? [],
-					negativeConsequences: adr.decisionOutcome.consequences?.bad ?? [],
-					confirmation: adr.decisionOutcome.confirmation ?? "",
-				},
-				links: adr.links,
-				tc: adr.tc,
-				fullPath: fileUri.path,
-				conforming: adr.conforming,
-				parseErrors: adr.parseErrors,
-			}),
-		};
+		this._pendingAdrMessage = { command: "fetchAdrValues", adr: JSON.stringify(toWebview(fields, fileUri.path)) };
 
 		await vscode.commands.executeCommand("vscode-adr-manager.openViewAdrWebView", mdString);
 
@@ -468,20 +467,15 @@ export class WebPanel {
 		if (WebPanel.currentPanel && this._panel.title !== "ADR Manager") {
 			return;
 		}
-		const allAdrs: {
-			adr: ArchitecturalDecisionRecord;
-			fullPath: string;
-			relativePath: string;
-			fileName: string;
-		}[] = [];
-		(await getAllMDs()).forEach((md) => {
-			allAdrs.push({
-				adr: md2adr(md.adr),
+		const allAdrs: { adr: AdrSummary; fullPath: string; relativePath: string; fileName: string }[] = (await getAllMDs()).map(
+			(md) => ({
+				// Every file can be read now; problems are reported per field when saving.
+				adr: { title: readAdr(md.adr).fields.title, conforming: true, parseErrors: [] },
 				fullPath: md.fullPath,
 				relativePath: md.relativePath,
 				fileName: md.fileName,
-			});
-		});
+			})
+		);
 		this._panel.webview.postMessage({ command: "fetchAdrs", adrs: JSON.stringify(allAdrs) });
 	}
 

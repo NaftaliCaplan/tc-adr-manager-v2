@@ -1,15 +1,18 @@
 // Functions using the VS Code Extension API
 import * as vscode from "vscode";
-import { ArchitecturalDecisionRecord } from "./plugins/classes";
-import { TcAnnotation } from "./plugins/tc-types";
+import { copyField } from "./adr/compare";
+import { withEol } from "./adr/edits";
+import type { AdrFields } from "./adr/model";
+import { readAdr } from "./adr/read";
+import { fromWebview, isDetailed, WebviewSave } from "./adr/webview";
+import { createAdr, writeAdr, WriteResult, WriteVerificationError } from "./adr/write";
 import {
 	adrTemplatemarkdownContent,
 	EXTENSION_URI,
 	initialMarkdownContent,
 	readmeMarkdownContent,
 } from "./plugins/constants";
-import { adr2md, md2adr } from "./plugins/parser";
-import { cleanPathString, matchesMadrTitleFormat, naturalCase2snakeCase } from "./plugins/utils";
+import { cleanPathString, matchesMadrTitleFormat, slugifyTitle } from "./plugins/utils";
 import { WebPanel } from "./WebPanel";
 var _ = require("lodash");
 
@@ -70,40 +73,11 @@ export function isDiagnosticsEnabled(): boolean {
 }
 
 /**
- * Returns either "basic" or "professional" based on the sufficiency of the MADR template
- * when editing an existing ADR specified by the file URI.
- * @param mdString The Markdown string of the ADR to be edited
+ * Returns "professional" when the ADR uses anything beyond the basic form, otherwise "basic".
+ * @param mdString The Markdown text of the ADR to be edited
  */
 export async function determineViewEditorMode(mdString: string): Promise<string> {
-	const adr = md2adr(mdString);
-	if (isProfessionalAdr(adr)) {
-		return "professional";
-	} else {
-		return "basic";
-	}
-}
-
-/**
- * Returns true iff the specified ADR object contains at least one non-empty optional field.
- * @param adr The ADR object to check for grade of detail
- * @returns True iff the specified ADR object has any non-empty optional fields
- */
-function isProfessionalAdr(adr: ArchitecturalDecisionRecord) {
-	return (
-		adr.status ||
-		adr.date ||
-		adr.decisionMakers.length ||
-		adr.consulted.length ||
-		adr.informed.length ||
-		adr.decisionDrivers.length ||
-		adr.consideredOptions.some((option) => {
-			return option.pros.length || option.neutral.length || option.cons.length;
-		}) ||
-		adr.decisionOutcome.consequences.good.length ||
-		adr.decisionOutcome.consequences.bad.length ||
-		adr.moreInformation ||
-		adr.links.length
-	);
+	return isDetailed(readAdr(mdString).fields) ? "professional" : "basic";
 }
 
 /**
@@ -355,236 +329,118 @@ export async function getMDsFromFolder(
 }
 
 /**
- * Creates a new ArchitecturalDecision object with the minimum required fields (basic ADR) and
- * saves the ADR as a Markdown file in the ADR Directory.
- * @param fields The fields of the new short ADR
+ * Creates an ADR from the webview's Add form (basic or professional) and saves it as a new
+ * file in the ADR directory.
+ * @param sent The values the webview sends
  */
-export function createBasicAdr(fields: {
-	yaml: string;
-	title: string;
-	contextAndProblemStatement: string;
-	consideredOptions: {
-		title: string;
-		description: string;
-		pros: string[];
-		neutral: string[];
-		cons: string[];
-	}[];
-	chosenOption: string;
-	explanation: string;
-	tc?: TcAnnotation;
-}) {
-	const adrFields = {
-		yaml: fields.yaml,
-		title: fields.title,
-		contextAndProblemStatement: fields.contextAndProblemStatement,
-		consideredOptions: fields.consideredOptions,
-		decisionOutcome: {
-			chosenOption: fields.chosenOption,
-			explanation: fields.explanation,
-			consequences: { good: [] as string[], bad: [] as string[] },
-			confirmation: "",
-		},
-		tc: fields.tc,
-	};
-	const newAdr = getAdrObjectFromFields(adrFields);
+export async function createAdrFromWebview(sent: WebviewSave) {
+	// A new ADR starts from no fields at all; the form's values become the incoming fields.
+	const fields = fromWebview(sent, readAdr("").fields);
+	await saveMarkdownToAdrDirectory(createAdr(fields), fields.title);
+}
 
-	// Convert ADR object to Markdown and save it in the ADR Directory
-	const newMD = adr2md(newAdr, 'basic');
-	saveMarkdownToAdrDirectory(newMD, newAdr.title);
+/** What a save did, for the panel to report. */
+export interface SaveOutcome {
+	/** The ADR's file, renamed if its title changed and renaming was accepted. */
+	uri: vscode.Uri;
+	/** What the editor should compare its next save against. */
+	baseline: AdrFields;
+	written: string[];
+	conflicts: string[];
+	unsupported: { field: string; reason: string }[];
 }
 
 /**
- * Creates a new ArchitecturalDecision object with all fields the user has filled out using the professional template and
- * saves the ADR as a Markdown file in the ADR Directory.
- * @param fields The fields of the new short ADR
+ * Saves the webview's values into the ADR at `uri`, editing only the fields that changed since
+ * `baseline` (what the webview was given when it opened the ADR). The edits go through a
+ * `WorkspaceEdit`, so they can be undone, and the file is then saved.
+ * @returns What was saved, or undefined if nothing was (the user cancelled, or verification failed)
  */
-export function createProfessionalAdr(fields: {
-	yaml: string;
-	title: string;
-	date: string;
-	status: string;
-	decisionMakers: string[];
-	consulted: string[];
-	informed: string[];
-	contextAndProblemStatement: string;
-	decisionDrivers?: string[];
-	consideredOptions: {
-		title: string;
-		description: string;
-		pros: string[];
-		neutral: string[];
-		cons: string[];
-	}[];
-	decisionOutcome: {
-		chosenOption: string;
-		explanation: string;
-		consequences: { good: string[]; bad: string[] };
-		confirmation: string;
-	};
-	moreInformation: string;
-	links: string[];
-	tc?: TcAnnotation;
-}) {
-	const newAdr = getAdrObjectFromFields(fields);
-
-	// Convert ADR object to Markdown and save it in the ADR Directory
-	const newMD = adr2md(newAdr, 'professional');
-	saveMarkdownToAdrDirectory(newMD, newAdr.title);
-}
-
-/**
- * Saves any changes made to an ADR in the corresponding file, overwriting existing data.
- * @param fields The fields of the edited short ADR
- */
-export async function saveAdr(fields: {
-	yaml?: string;
-	title?: string;
-	date?: string;
-	status?: string;
-	decisionMakers?: string[];
-	consulted?: string[];
-	informed?: string[];
-	contextAndProblemStatement?: string;
-	decisionDrivers?: string[];
-	consideredOptions?: {
-		title: string;
-		description: string;
-		pros: string[];
-		neutral: string[];
-		cons: string[];
-	}[];
-	decisionOutcome?: {
-		chosenOption: string;
-		explanation: string;
-		consequences: { good: string[]; bad: string[] };
-		confirmation: string;
-	};
-	moreInformation?: string;
-	links?: string[];
-	tc?: TcAnnotation;
-	fullPath: string;
-}): Promise<vscode.Uri | undefined> {
-	// Update, convert ADR object to Markdown and save
-	const fileUri = vscode.Uri.file(fields.fullPath);
-	if (fileUri) {
-		const adr = md2adr(new TextDecoder().decode(await vscode.workspace.fs.readFile(fileUri)));
-		adr.update({
-			yaml: fields.yaml,
-			title: fields.title,
-			date: fields.date,
-			status: fields.status,
-			decisionMakers: fields.decisionMakers,
-			consulted: fields.consulted,
-			informed: fields.informed,
-			contextAndProblemStatement: fields.contextAndProblemStatement,
-			decisionDrivers: fields.decisionDrivers,
-			consideredOptions: fields.consideredOptions,
-			decisionOutcome: fields.decisionOutcome,
-			moreInformation: fields.moreInformation,
-			links: fields.links,
-			tc: fields.tc,
-		});
-		const newUri = getRenamedUri(fileUri, adr.title);
-		await vscode.workspace.fs.rename(fileUri, newUri);
-		await vscode.workspace.fs.writeFile(newUri, new TextEncoder().encode(adr2md(adr, 'professional')));
-		return newUri;
-	} else {
-		vscode.window.showWarningMessage("ADR could not be found in the workspace.");
+export async function saveAdr(uri: vscode.Uri, sent: WebviewSave, baseline: AdrFields): Promise<SaveOutcome | undefined> {
+	const doc = await vscode.workspace.openTextDocument(uri);
+	const name = uri.path.substring(uri.path.lastIndexOf("/") + 1);
+	if (doc.isDirty) {
+		const answer = await vscode.window.showWarningMessage(
+			`"${name}" has unsaved changes in an editor. Save the ADR into it anyway? Those changes will be saved too.`,
+			{ modal: true },
+			"Save"
+		);
+		if (answer !== "Save") {
+			return undefined;
+		}
 	}
-}
 
-/**
- * Returns a new (basic) ADR object with only the specified required fields.
- * @param fields The required fields of the basic ADR object
- * @returns A new ADR object with the specified required fields
- */
-export function getAdrObjectFromFields(fields: {
-	yaml?: string;
-	title: string;
-	date?: string;
-	status?: string;
-	decisionMakers?: string[];
-	consulted?: string[];
-	informed?: string[];
-	contextAndProblemStatement: string;
-	decisionDrivers?: string[];
-	consideredOptions: {
-		title: string;
-		description: string;
-		pros: string[];
-		neutral: string[];
-		cons: string[];
-	}[];
-	decisionOutcome: {
-		chosenOption: string;
-		explanation: string;
-		consequences?: { good: string[]; bad: string[] };
-		confirmation?: string;
-	};
-	moreInformation?: string;
-	links?: string[];
-	tc?: TcAnnotation;
-}): ArchitecturalDecisionRecord {
-	// Create ADR object
-	const newAdr = new ArchitecturalDecisionRecord({
-		yaml: fields.yaml ?? "",
-		title: fields.title,
-		date: fields.date ?? "",
-		status: fields.status ?? "",
-		decisionMakers: fields.decisionMakers ?? [],
-		consulted: fields.consulted ?? [],
-		informed: fields.informed ?? [],
-		contextAndProblemStatement: fields.contextAndProblemStatement,
-		decisionDrivers: fields.decisionDrivers || [],
-		consideredOptions: fields.consideredOptions,
-		decisionOutcome: {
-			chosenOption: fields.decisionOutcome.chosenOption,
-			explanation: fields.decisionOutcome.explanation,
-			consequences: fields.decisionOutcome.consequences ?? { good: [] as string[], bad: [] as string[] },
-			confirmation: fields.decisionOutcome.confirmation ?? "",
-		},
-		moreInformation: fields.moreInformation ?? "",
-		links: fields.links || [],
-		tc: fields.tc,
-	});
-
-	newAdr.cleanUp();
-
-	return newAdr;
-}
-
-/**
- * Returns a URI of a MADR file that has been renamed to the specified name.
- * The Markdown file keeps its original ADR number, only its "actual" name will be changed.
- * @param fileUri The URI of the original file that should be renamed
- * @param newName A string to which a file should be renamed to
- * @returns A new URI with the replaced file name
- */
-function getRenamedUri(fileUri: vscode.Uri, newName: string): vscode.Uri {
-	const uriWithoutTitleInFileName = fileUri.path.substring(0, fileUri.path.lastIndexOf("/") + 6);
-	const newUriString = uriWithoutTitleInFileName.concat(naturalCase2snakeCase(newName), ".md");
-	return vscode.Uri.file(newUriString);
-}
-
-/**
- * Returns an array of strings that each represent the title of one considered option.
- * @param options An array of considered option objects
- * @returns An array of strings which each represent an option
- */
-export function getOptionStringsFromConsideredOptions(
-	options: {
-		title: string;
-		description: string;
-		pros: string[];
-		cons: string[];
-	}[]
-): string[] {
-	const optionStrings: string[] = [];
-	for (const option of options) {
-		optionStrings.push(option.title);
+	let result: WriteResult;
+	try {
+		result = writeAdr(doc.getText(), baseline, fromWebview(sent, baseline));
+	} catch (error) {
+		if (error instanceof WriteVerificationError) {
+			vscode.window.showErrorMessage(`ADR not saved: ${error.message}`);
+			return undefined;
+		}
+		throw error;
 	}
-	return optionStrings;
+
+	if (result.edits.length > 0) {
+		const eol = doc.eol === vscode.EndOfLine.CRLF ? "\r\n" : "\n";
+		const edit = new vscode.WorkspaceEdit();
+		for (const { range, newText } of result.edits) {
+			const { start, end } = range;
+			edit.replace(uri, new vscode.Range(start.line, start.character, end.line, end.character), withEol(newText, eol));
+		}
+		const applied = await vscode.workspace.applyEdit(edit);
+		if (!applied || doc.getText() !== result.text.replace(/^﻿/, "")) {
+			vscode.window.showErrorMessage(
+				`ADR not saved: "${name}" changed while saving. Review it in the text editor (Undo reverts this save).`
+			);
+			return undefined;
+		}
+		await doc.save();
+	}
+
+	// Fields skipped as conflicts keep their old baseline, so they conflict again until reloaded.
+	const newBaseline = readAdr(doc.getText()).fields;
+	result.conflicts.forEach((field) => copyField(newBaseline, field, baseline));
+
+	const renamed = result.written.includes("title") ? await renameForTitle(uri, newBaseline.title) : uri;
+	return { uri: renamed, baseline: newBaseline, written: result.written, conflicts: result.conflicts, unsupported: result.unsupported };
+}
+
+/**
+ * Renames `NNNN-old-title.md` to match a new title, as the `adrManager.renameOnTitleChange`
+ * setting says (ask, always or never). The ADR number is kept.
+ * @returns The file's URI after renaming (unchanged if it wasn't renamed)
+ */
+async function renameForTitle(uri: vscode.Uri, title: string): Promise<vscode.Uri> {
+	const path = uri.path;
+	const name = path.substring(path.lastIndexOf("/") + 1);
+	const number = /^(\d{4})[-_]/.exec(name)?.[1];
+	const setting = vscode.workspace.getConfiguration("adrManager").get<string>("renameOnTitleChange", "ask");
+	if (!number || setting === "never") {
+		return uri;
+	}
+	const newName = `${number}-${slugifyTitle(title)}.md`;
+	if (newName === name) {
+		return uri;
+	}
+	if (setting !== "always") {
+		const answer = await vscode.window.showInformationMessage(
+			`The title changed. Rename "${name}" to "${newName}"?`,
+			"Rename",
+			"Keep name"
+		);
+		if (answer !== "Rename") {
+			return uri;
+		}
+	}
+	const target = uri.with({ path: path.substring(0, path.lastIndexOf("/") + 1) + newName });
+	const edit = new vscode.WorkspaceEdit();
+	edit.renameFile(uri, target, { overwrite: false });
+	if (!(await vscode.workspace.applyEdit(edit))) {
+		vscode.window.showErrorMessage(`Could not rename "${name}" to "${newName}". Is there already a file with that name?`);
+		return uri;
+	}
+	return target;
 }
 
 /**
@@ -612,7 +468,7 @@ async function saveMarkdownToAdrDirectory(md: string, title: string) {
 						(await getHighestAdrNumber(childRootFolderUri)) + 1,
 						4,
 						"0"
-					)}-${naturalCase2snakeCase(title)}.md`;
+					)}-${slugifyTitle(title)}.md`;
 					const fileUri = vscode.Uri.joinPath(
 						getWorkspaceFolders()[0].uri,
 						childRootFolder,
@@ -640,7 +496,7 @@ async function saveMarkdownToAdrDirectory(md: string, title: string) {
 					(await getHighestAdrNumber(getWorkspaceFolders()[0].uri)) + 1,
 					4,
 					"0"
-				)}-${naturalCase2snakeCase(title)}.md`;
+				)}-${slugifyTitle(title)}.md`;
 				const fileUri = vscode.Uri.joinPath(getWorkspaceFolders()[0].uri, getAdrDirectoryString(), fileName);
 				await vscode.workspace.fs.writeFile(fileUri, new TextEncoder().encode(md));
 				// Show success message and potentially open file in separate editor
@@ -664,7 +520,7 @@ async function saveMarkdownToAdrDirectory(md: string, title: string) {
 					(await getHighestAdrNumber(destinationFolder.uri)) + 1,
 					4,
 					"0"
-				)}-${naturalCase2snakeCase(title)}.md`;
+				)}-${slugifyTitle(title)}.md`;
 				const fileUri = vscode.Uri.joinPath(destinationFolder.uri, getAdrDirectoryString(), fileName);
 				await vscode.workspace.fs.writeFile(fileUri, new TextEncoder().encode(md));
 				// Show success message and potentially open file in separate editor
@@ -723,18 +579,11 @@ function getAdrPathRelativeFromRootFolder(adrUri: vscode.Uri): string {
 }
 
 /**
- * Returns the number of the specified ADR file as a string, or the empty string if the specified file is not an ADR.
+ * Returns the number of the specified ADR file as a string, or the empty string if its name
+ * isn't an ADR name (`NNNN-title.md`).
  * @param fileUri The URI to the ADR file for which the ADR number should be returned
- * @returns The number of the specified ADR file, or an empty string if the file is not an ADR
  */
 export async function getAdrNumberFromUri(fileUri: vscode.Uri): Promise<string> {
-	const content = await vscode.workspace.fs.readFile(fileUri);
-	const md = new TextDecoder().decode(content);
-	if (!md2adr(md).conforming) {
-		return "";
-	} else {
-		const splitArray = fileUri.toString().split("/");
-		const fileName = splitArray[splitArray.length - 1];
-		return fileName.substring(0, 4);
-	}
+	const fileName = fileUri.path.substring(fileUri.path.lastIndexOf("/") + 1);
+	return matchesMadrTitleFormat(fileName) ? fileName.substring(0, 4) : "";
 }

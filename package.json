@@ -113,6 +113,21 @@
 					"type": "boolean",
 					"default": true,
 					"description": "Specifies whether ADR Manager treats single-root workspaces with only subdirectories like multi-root workspaces"
+				},
+				"adrManager.renameOnTitleChange": {
+					"type": "string",
+					"default": "ask",
+					"enum": [
+						"ask",
+						"always",
+						"never"
+					],
+					"enumDescriptions": [
+						"Ask before renaming the file",
+						"Rename the file without asking",
+						"Keep the file name"
+					],
+					"description": "When an ADR's title is changed in the ADR Manager editor, whether to rename its file to match (the ADR number is kept)"
 				}
 			}
 		},
@@ -183,8 +198,7 @@
 		"lint": "eslint src --ext ts",
 		"test": "jest",
 		"test:smoke": "tsc -p src/smoke && node dist-smoke/run.js",
-		"test:local": "jest --testPathIgnorePatterns=dist --testPathPattern=local-corpus",
-		"antlr4ts": "antlr4ts src/plugins/parser/MADR.g4"
+		"test:local": "jest --testPathIgnorePatterns=dist --testPathPattern=local-corpus"
 	},
 	"devDependencies": {
 		"@rollup/plugin-alias": "^3.1.9",
@@ -196,7 +210,6 @@
 		"@rollup/plugin-typescript": "^8.3.3",
 		"@types/glob": "^7.2.0",
 		"@types/jest": "^28.1.4",
-		"@types/js-yaml": "^4.0.9",
 		"@types/lodash": "^4.14.182",
 		"@types/node": "14.x",
 		"@types/vscode": "^1.67.0",
@@ -233,8 +246,6 @@
 		"@vueform/toggle": "^2.1.1",
 		"@vuelidate/core": "^2.0.0-alpha.42",
 		"@vuelidate/validators": "^2.0.0-alpha.30",
-		"antlr4": "^4.10.1",
-		"js-yaml": "^4.1.1",
 		"vue": "^3.2.37",
 		"vue-class-component": "^8.0.0-0",
 		"vue-draggable-next": "^2.1.1",
