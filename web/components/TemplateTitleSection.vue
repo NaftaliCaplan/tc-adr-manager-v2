@@ -1,7 +1,7 @@
 <template>
 	<div id="title-container" class="input-group">
 		<TemplateHeader
-			:infoText="'Describe the solved problem and the solution concisely.\n\nThe title is also used as the file name, so keep it short and avoid using special characters.'"
+			:infoText="'Describe the solved problem and the solution concisely.\n\nThe file name is made from the title: lowercased, with characters such as ? : / removed.'"
 		>
 			<h2>Title</h2>
 		</TemplateHeader>
@@ -25,10 +25,6 @@
 	import useValidate from "@vuelidate/core";
 	import { required, helpers } from "@vuelidate/validators";
 	import TemplateHeader from "./TemplateHeader.vue";
-
-	const noInvalidCharacters = (value: string) => {
-		return !value.match(/[?*:\"<>|/\\]/);
-	};
 
 	export default defineComponent({
 		name: "TemplateTitleSection",
@@ -56,10 +52,6 @@
 			return {
 				title: {
 					required: helpers.withMessage("Title is required", required),
-					noInvalidCharacters: helpers.withMessage(
-						'Title must not include the following characters: ? * : " < > | / \\',
-						noInvalidCharacters
-					),
 					$lazy: true,
 				},
 			};

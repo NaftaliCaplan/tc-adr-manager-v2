@@ -236,7 +236,7 @@ As of now, this extension contributes the following settings:
   
 - `adrManager.editorMode.viewAdrEditorMode`: Specifies the preferred editor mode when viewing/editing an existing ADR using the extension's webview (default: basic; change to `sufficient` to auto-detect based on ADR content, or `professional` to always open in professional mode)
 
-- `adrManager.treatSingleRootAsMultiRoot`: Specifies whether the extension should treat single-root workspaces with only subdirectories as multi-root workspaces (default: true)
+- `adrManager.treatSingleRootAsMultiRoot`: Specifies whether the extension should treat single-root workspaces with only subdirectories as multi-root workspaces (default: true). A folder that has its own ADR Directory is always treated as a single project
 
 - `adrManager.showDiagnostics`: Specifies if the extension shows diagnostics in the text editor when working on ADR files (default: true)
 

@@ -99,11 +99,16 @@ export function isSingleRootWorkspace(): boolean {
 /**
  * Returns true iff the specified folder only contains other folders, implying that the specified folder is
  * the root folder for many other root folders which may have ADR directories.
+ * A folder with its own ADR Directory is a project itself, never a folder of projects, even when it
+ * holds nothing but folders (e.g. a repository with just `docs/`).
  * @param folderUri The URI of a folder
- * @returns True iff the folder only contains other folders, indicating that the specified folder is
- *			the root folder of multiple root folders
+ * @returns True iff the folder only contains other folders and has no ADR Directory of its own,
+ *			indicating that the specified folder is the root folder of multiple root folders
  */
 export async function containsOnlyRootFolders(folderUri: vscode.Uri): Promise<boolean> {
+	if (await adrDirectoryExists(folderUri)) {
+		return false;
+	}
 	const directory = await vscode.workspace.fs.readDirectory(folderUri);
 	for (const [name, type] of directory) {
 		// skip ".DS_Store" files which may cause problems with macOS users

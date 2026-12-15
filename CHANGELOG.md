@@ -13,7 +13,10 @@
   * Fixed: `deactivate()` threw on shutdown
   * Fixed: the TC Dashboard crashed on a `tc-confidence` outside 1–5; such values are now shown as off-scale
   * Fixed: the dashboard and ADR list did not always refresh after creating an ADR
-  * Removed dependencies: `antlr4`, `js-yaml`; the extension bundle is ~40 KB smaller
+  * Fixed: an ADR whose title contained `/`, `:` or `?` could not be saved from the editor. Titles may now contain any character; only the file name is cleaned
+  * Fixed: a folder holding only subfolders (e.g. just `docs/`) was treated as a folder of projects, so its own ADRs were not listed
+  * The ADR Manager header is now a theme-coloured "TC-ADR Manager" title instead of the old "ADR-Manager" image
+  * Removed dependencies: `antlr4`, `js-yaml`, `rollup-plugin-copy`; the extension bundle is ~40 KB smaller
   * Moved the five example ADRs (0001–0005) from `docs/decisions` to `src/test/fixtures/samples`; ADR 0008 supersedes ADR 0007
 
 * 0.2.4 - Parser and YAML serialization fixes

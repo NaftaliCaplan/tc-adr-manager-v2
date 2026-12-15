@@ -112,7 +112,7 @@
 				"adrManager.treatSingleRootAsMultiRoot": {
 					"type": "boolean",
 					"default": true,
-					"description": "Specifies whether ADR Manager treats single-root workspaces with only subdirectories like multi-root workspaces"
+					"description": "Specifies whether ADR Manager treats single-root workspaces with only subdirectories like multi-root workspaces (a folder with its own ADR Directory is always treated as a single project)"
 				},
 				"adrManager.renameOnTitleChange": {
 					"type": "string",
@@ -223,7 +223,6 @@
 		"glob": "^8.0.1",
 		"jest-environment-jsdom": "^28.1.2",
 		"postcss-import": "^14.1.0",
-		"rollup-plugin-copy": "^3.4.0",
 		"rollup-plugin-esbuild": "^4.9.1",
 		"rollup-plugin-external-globals": "^0.6.1",
 		"rollup-plugin-filesize": "^9.1.2",

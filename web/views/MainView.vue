@@ -1,6 +1,6 @@
 <template>
 	<div id="main">
-		<img src="../assets/header-dark-theme.png" alt="ADR Manager Header Image" class="logo" />
+		<h1 class="logo"><span class="logo-tc">TC</span>-ADR Manager</h1>
 		<div id="adr-list">
 			<div class="adr-folder" v-for="(folder, index) in nonEmptySortedWorkspaceFolders" :key="index">
 				<h2>
@@ -162,10 +162,6 @@
 	@use "../static/vscode";
 	@use "../static/mixins" as *;
 
-	body {
-		@include dynamic-logo;
-	}
-
 	#main {
 		width: 100%;
 		height: 100%;
@@ -175,9 +171,15 @@
 	}
 
 	.logo {
-		width: 40%;
-		height: auto;
 		margin: 1rem 0;
+		font-size: 2.5rem;
+		font-weight: 600;
+		letter-spacing: 0.02em;
+		color: var(--vscode-foreground);
+	}
+
+	.logo-tc {
+		color: var(--vscode-textLink-foreground);
 	}
 
 	#adr-list {
