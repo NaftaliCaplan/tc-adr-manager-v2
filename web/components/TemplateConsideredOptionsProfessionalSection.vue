@@ -33,15 +33,11 @@
 					v-model:pros="option.pros"
 					v-model:neutral="option.neutral"
 					v-model:cons="option.cons"
-					:class="
-						option.title === chosenOption && index === selectedIndex
-							? 'selected-option'
-							: 'unselected-option'
-					"
+					:class="index === selectedIndex ? 'selected-option' : 'unselected-option'"
 					@selectOption="$emit('selectOption', index)"
 					@deleteOption="$emit('deleteOption', index)"
 					@update:title="
-						if (selectedIndex === index) $emit('selectOption', index);
+						$emit('optionTitleEdited', index);
 						$emit('validate');
 					"
 					@update:description="$emit('validate')"

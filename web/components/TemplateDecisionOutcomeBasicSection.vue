@@ -9,7 +9,12 @@
 			<h3 id="chosen-option-text">
 				Chosen Option: <b>{{ chosenOptionText }}</b>
 			</h3>
-			<h3 id="chosen-option-error" v-if="!decisionOutcome.chosenOption">There must be one chosen option</h3>
+			<h3 id="chosen-option-error" v-if="required.chosenOption && !decisionOutcome.chosenOption">
+				There must be one chosen option
+			</h3>
+			<h4 id="chosen-option-note" v-else-if="!decisionOutcome.chosenOption">
+				This ADR has no <code>Chosen option:</code> line. Click an option to add one.
+			</h4>
 		</div>
 		<div id="explanation">
 			<h3>because</h3>
@@ -17,7 +22,7 @@
 				<textarea
 					id="auto-grow-explanation"
 					spellcheck="true"
-					:class="v$.decisionOutcome.explanation.$error ? 'invalid-input' : ''"
+					:class="required.explanation && v$.decisionOutcome.explanation.$error ? 'invalid-input' : ''"
 					v-model="v$.decisionOutcome.explanation.$model"
 					@click.once="updateHeight"
 					@input="
@@ -27,7 +32,11 @@
 					"
 					ref="explanation"
 				/>
-				<h4 class="error-message" v-for="error of v$.decisionOutcome.explanation.$errors" :key="error.$uid">
+				<h4
+					class="error-message"
+					v-for="error of required.explanation ? v$.decisionOutcome.explanation.$errors : []"
+					:key="error.$uid"
+				>
 					{{ error.$message }}
 				</h4>
 			</div>
@@ -38,8 +47,9 @@
 <script lang="ts">
 	import { defineComponent, PropType } from "vue";
 	import useValidate from "@vuelidate/core";
-	import { helpers, required } from "@vuelidate/validators";
+	import { helpers, required as notEmpty } from "@vuelidate/validators";
 	import TemplateHeader from "./TemplateHeader.vue";
+	import { ALL_REQUIRED, RequiredFields } from "../../src/adr/selection";
 	import { createShortTitle } from "../../src/plugins/utils";
 
 	export default defineComponent({
@@ -53,6 +63,11 @@
 			};
 		},
 		props: {
+			/** Which fields must be filled (see RequiredFields in src/adr/selection.ts). */
+			required: {
+				type: Object as PropType<RequiredFields>,
+				default: () => ALL_REQUIRED,
+			},
 			decisionOutcomeProp: {
 				type: Object as PropType<{
 					chosenOption: string;
@@ -102,12 +117,8 @@
 		validations() {
 			return {
 				decisionOutcome: {
-					chosenOption: {
-						required,
-						$lazy: true,
-					},
 					explanation: {
-						required: helpers.withMessage("Explanation is required", required),
+						required: helpers.withMessage("Explanation is required", notEmpty),
 						$lazy: true,
 					},
 				},
@@ -126,6 +137,12 @@
 
 	#chosen-option-text {
 		margin-top: 2rem;
+	}
+
+	#chosen-option-note {
+		color: var(--vscode-descriptionForeground);
+		margin-left: 1.5rem;
+		font-weight: normal;
 	}
 
 	#chosen-option-error {

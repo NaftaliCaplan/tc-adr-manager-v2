@@ -3,7 +3,9 @@
  */
 import { differingFields } from "../../adr/compare";
 import { Arg } from "../../adr/model";
+import { matchOption } from "../../adr/normalise";
 import { readAdr } from "../../adr/read";
+import { pickOption } from "../../adr/selection";
 import { fromWebview, isDetailed, mergeArgs, toWebview, WebviewAdr } from "../../adr/webview";
 import { writeAdr } from "../../adr/write";
 import { publicCorpus, variant, VARIANTS } from "../corpus/corpus";
@@ -173,5 +175,53 @@ describe("mapping details", () => {
 		const baseline = readAdr(text).fields;
 		const incoming = fromWebview(webviewSave(toWebview(baseline, "/x.md")), baseline);
 		expect(clone(incoming)).toEqual(incoming);
+	});
+});
+
+describe("the chosen option when an ADR is opened", () => {
+	const file = (id: string) => CORPUS.find((f) => f.id === id)!.lf;
+
+	test.each(CORPUS.map((f) => [f.id, f.lf] as const))("%s: the reader's match, and the text as written", (_, text) => {
+		const fields = readAdr(text).fields;
+		const chosen = fields.decisionOutcome.chosenOption;
+		const shown = toWebview(fields, "/x.md");
+		expect(shown.chosenIndex).toBe(chosen ? matchOption(chosen, fields.consideredOptions.map((o) => o.title)) : -1);
+		expect(shown.decisionOutcome.chosenOption).toBe(chosen);
+		expect(shown.required.chosenOption).toBe(chosen.trim() !== "");
+	});
+
+	// The webview used to swap a short chosen name for the option's full title when it opened the
+	// ADR (and again on any click inside the chosen option's card), so saving rewrote the line.
+	test.each([
+		["repo/0001-tc-annotations-stored-in-yaml-frontmatter.md", "YAML frontmatter"],
+		["legacy/madr-01-use-markdown-architectural-decision-records.md", "MADR 2.1.2"],
+	])("%s: a short chosen name survives opening, clicking its option, and saving", (id, name) => {
+		const result = saveThroughWebview(file(id), (w) => {
+			expect(w.decisionOutcome.chosenOption).toBe(name);
+			expect(w.consideredOptions[w.chosenIndex].title).not.toBe(name);
+			const titles = w.consideredOptions.map((o) => o.title);
+			const sel = pickOption({ index: w.chosenIndex, chosen: w.decisionOutcome.chosenOption }, titles, w.chosenIndex);
+			w.decisionOutcome.chosenOption = sel.chosen;
+		});
+		expect(result.edits).toEqual([]);
+	});
+
+	test("an ADR without a Chosen option line doesn't require one", () => {
+		const shown = toWebview(readAdr(file("patterns/bold-lead-in-outcome.md")).fields, "/x.md");
+		expect(shown.chosenIndex).toBe(-1);
+		expect(shown.required).toMatchObject({ chosenOption: false, title: true, contextAndProblemStatement: true });
+	});
+
+	test("a Nygard ADR doesn't require Considered Options", () => {
+		const shown = toWebview(readAdr(file("patterns/nygard.md")).fields, "/x.md");
+		expect(shown.required.consideredOptions).toBe(false);
+	});
+
+	test("frontmatter problems are passed on", () => {
+		const parsed = readAdr(lines("---", "status: [unclosed", "---", "", "# T"));
+		expect(parsed.frontmatter.problems.length).toBeGreaterThan(0);
+		expect(toWebview(parsed.fields, "/x.md", parsed.frontmatter.problems).frontmatterProblems).toEqual(
+			parsed.frontmatter.problems
+		);
 	});
 });

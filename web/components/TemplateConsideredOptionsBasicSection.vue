@@ -25,11 +25,7 @@
 					v-for="(option, index) in consideredOptions"
 					:key="index"
 					:title="option.title"
-					:class="
-						option.title === chosenOption && index === selectedIndex
-							? 'selected-option'
-							: 'unselected-option'
-					"
+					:class="index === selectedIndex ? 'selected-option' : 'unselected-option'"
 					@selectOption="$emit('selectOption', index)"
 					@editOption="$emit('editOption', { title: option.title, index: index })"
 					@deleteOption="$emit('deleteOption', index)"

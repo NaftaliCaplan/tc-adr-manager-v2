@@ -16,6 +16,10 @@
   * Fixed: an ADR whose title contained `/`, `:` or `?` could not be saved from the editor. Titles may now contain any character; only the file name is cleaned
   * Fixed: a folder holding only subfolders (e.g. just `docs/`) was treated as a folder of projects, so its own ADRs were not listed
   * The ADR Manager header is now a theme-coloured "TC-ADR Manager" title instead of the old "ADR-Manager" image
+  * Fixed: opening an ADR whose `Chosen option:` line names an option in short (e.g. "YAML frontmatter" for "YAML frontmatter (`tc-*` keys …)") and saving rewrote the line to the option's full title. Clicking inside the chosen option, dragging or deleting other options no longer changes it either
+  * Fixed: ADRs without a `Chosen option:` line, or whose chosen option doesn't exactly match an option title, could not be saved from the editor. An existing ADR now only requires the fields its file already has
+  * The "not shown in basic mode" note lists the right fields under their MADR 4.0 names and no longer overlaps the header
+  * Removed the "non-conforming" screen: every ADR opens in the editor. If the frontmatter has YAML errors, a banner says so and its fields are read-only until it is fixed in the text editor
   * Removed dependencies: `antlr4`, `js-yaml`, `rollup-plugin-copy`; the extension bundle is ~40 KB smaller
   * Moved the five example ADRs (0001–0005) from `docs/decisions` to `src/test/fixtures/samples`; ADR 0008 supersedes ADR 0007
 

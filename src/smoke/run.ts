@@ -10,10 +10,11 @@ import * as crypto from "crypto";
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
-import { runTests } from "@vscode/test-electron";
+import { downloadAndUnzipVSCode, runTests } from "@vscode/test-electron";
 
 const ROOT = path.resolve(__dirname, "..");
 const DEFAULT_VERSIONS = ["1.67.0", "stable"];
+const DOWNLOAD_ATTEMPTS = 3;
 
 /** Public ADRs copied into the workspace; study ADRs share numbers, so they get a department prefix. */
 function corpusSources(): { from: string; name: string }[] {
@@ -66,6 +67,51 @@ function compare(before: Map<string, string>, after: Map<string, string>): strin
 	return problems;
 }
 
+/**
+ * Downloads VS Code (or finds it in `.vscode-test`), retrying a failed download: CI runners
+ * occasionally can't reach the update server. Only the download is retried; a failing test
+ * run is never retried, so it can't hide a real failure.
+ */
+async function downloadVsCode(version: string): Promise<string> {
+	for (let attempt = 1; ; attempt++) {
+		try {
+			return await downloadAndUnzipVSCode(version);
+		} catch (err) {
+			if (attempt >= DOWNLOAD_ATTEMPTS) {
+				throw err;
+			}
+			console.warn(`[smoke] downloading VS Code ${version} failed (attempt ${attempt}), retrying:\n${describe(err)}`);
+			await new Promise((resolve) => setTimeout(resolve, 5000 * attempt));
+		}
+	}
+}
+
+/**
+ * Everything an error says: its stack, the errors inside an AggregateError (Node reports a
+ * failed connection to a host with several addresses that way, with an empty message), and
+ * its `cause` chain.
+ */
+function describe(err: unknown, indent = ""): string {
+	if (!(err instanceof Error)) {
+		return indent + String(err);
+	}
+	const own = indent + (err.stack ?? `${err.name}: ${err.message}`).split("\n").join("\n" + indent);
+	const details = [own];
+	const code = (err as NodeJS.ErrnoException).code;
+	if (code) {
+		details.push(`${indent}  code: ${code}`);
+	}
+	const inner = (err as { errors?: unknown }).errors; // AggregateError
+	if (Array.isArray(inner)) {
+		inner.forEach((e, i) => details.push(`${indent}  [${i + 1}/${inner.length}]`, describe(e, indent + "    ")));
+	}
+	const cause = (err as Error & { cause?: unknown }).cause;
+	if (cause !== undefined) {
+		details.push(`${indent}  caused by:`, describe(cause, indent + "    "));
+	}
+	return details.join("\n");
+}
+
 async function smoke(version: string): Promise<void> {
 	const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "adr-smoke-"));
 	const workspace = path.join(tmp, "workspace");
@@ -79,7 +125,7 @@ async function smoke(version: string): Promise<void> {
 
 	try {
 		await runTests({
-			version,
+			vscodeExecutablePath: await downloadVsCode(version),
 			extensionDevelopmentPath: ROOT,
 			extensionTestsPath: path.join(__dirname, "suite"),
 			launchArgs: [
@@ -110,6 +156,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((err) => {
-	console.error(`[smoke] FAILED: ${err instanceof Error ? err.message : err}`);
+	console.error(`[smoke] FAILED:\n${describe(err)}`);
 	process.exit(1);
 });

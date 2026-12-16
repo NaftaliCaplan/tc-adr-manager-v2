@@ -1,6 +1,6 @@
 <template>
 	<div id="container">
-		<div id="adr-box" :class="adr.adr.conforming ? 'conforming' : 'not-conforming'">
+		<div id="adr-box">
 			<div class="adr-info">
 				<h3>{{ adr.adr.title ? getAdrNumber + ": " + adr.adr.title : "(No title)" }}</h3>
 				<h5>
@@ -8,13 +8,12 @@
 				</h5>
 			</div>
 			<div class="button-group">
-				<button id="edit" v-if="adr.adr.conforming" @click="$emit('requestEdit')">Edit</button>
-				<button id="view" v-else @click="$emit('requestView')">View</button>
+				<button id="edit" @click="$emit('requestEdit')">Edit</button>
 				<button id="delete" @click="$emit('requestDelete')">Delete</button>
 			</div>
 		</div>
-		<h4 v-if="!adr.adr.conforming" class="not-conforming-message" v-for="error in adr.adr.parseErrors">
-			{{ "Parsing error at line " + error.line + ", position " + error.charPosition + ": " + error.message }}
+		<h4 v-if="adr.adr.frontmatterProblems?.length" class="frontmatter-message">
+			<i class="codicon codicon-warning"></i> The frontmatter has YAML errors; its fields are read-only in the editor.
 		</h4>
 	</div>
 </template>
@@ -62,16 +61,12 @@
 		}
 	}
 
-	.conforming {
+	#adr-box {
 		border: 1.5px solid var(--vscode-descriptionForeground);
 	}
 
-	.not-conforming {
-		border: 1.5px solid var(--vscode-editorError-foreground);
-	}
-
-	.not-conforming-message {
-		color: var(--vscode-editorError-foreground);
+	.frontmatter-message {
+		color: var(--vscode-editorWarning-foreground);
 		margin: -0.75rem 0 1rem 0;
 	}
 
@@ -88,9 +83,6 @@
 
 		&#delete {
 			background: var(--vscode-editorError-foreground);
-		}
-		&#view {
-			background: var(--vscode-button-background);
 		}
 		&:disabled {
 			filter: brightness(50%);

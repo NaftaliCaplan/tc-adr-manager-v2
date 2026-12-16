@@ -7,15 +7,17 @@
 			@validate="validate('title')"
 			:key="dataFetched"
 		></TemplateTitleSection>
-		<TemplateDateStatusDecidersSection
-			v-model:date="date"
-			v-model:status="status"
-			v-model:deciders="deciders"
-			v-model:consulted="consulted"
-			v-model:informed="informed"
-			@validate="validateAll"
-			:key="dataFetched"
-		></TemplateDateStatusDecidersSection>
+		<fieldset class="frontmatter-fields" :disabled="frontmatterProblems.length > 0">
+			<TemplateDateStatusDecidersSection
+				v-model:date="date"
+				v-model:status="status"
+				v-model:deciders="deciders"
+				v-model:consulted="consulted"
+				v-model:informed="informed"
+				@validate="validateAll"
+				:key="dataFetched"
+			></TemplateDateStatusDecidersSection>
+		</fieldset>
 		<TemplateTechnicalStorySection
 			v-model:technicalStory="technicalStory"
 			@validate="validateAll"
@@ -47,6 +49,7 @@
 			@selectOption="selectOption"
 			@deleteOption="deleteOption"
 			@checkSelection="checkSelection"
+			@optionTitleEdited="optionTitleEdited"
 			@validate="
 				validate('consideredOptions');
 				validate('chosenOption');
@@ -56,6 +59,7 @@
 		<hr />
 		<TemplateDecisionOutcomeProfessionalSection
 			:decisionOutcomeProp="decisionOutcome"
+			:required="required"
 			ref="decisionOutcome"
 			v-model:explanation="decisionOutcome.explanation"
 			v-model:positiveConsequences="decisionOutcome.positiveConsequences"
@@ -73,7 +77,9 @@
 			:key="dataFetched"
 		></TemplateLinksSection>
 		<hr />
-		<TemplateTCAnnotationProfessionalSection :tc="tc" :key="dataFetched" />
+		<fieldset class="frontmatter-fields" :disabled="frontmatterProblems.length > 0">
+			<TemplateTCAnnotationProfessionalSection :tc="tc" :key="dataFetched" />
+		</fieldset>
 	</div>
 </template>
 
@@ -111,6 +117,19 @@
 
 <style lang="scss" scoped>
 	@use "../static/mixins.scss" as *;
+
+	/* Frontmatter-backed fields: read-only while the YAML has errors (the view shows why). */
+	.frontmatter-fields {
+		border: none;
+		margin: 0;
+		padding: 0;
+		min-width: 0;
+
+		&:disabled {
+			opacity: 0.6;
+			pointer-events: none;
+		}
+	}
 
 	#template {
 		width: 95%;

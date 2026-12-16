@@ -4,17 +4,19 @@
 			<button id="back-button" class="secondary" @click="sendMessage('main')">
 				<div id="back-button-content"><i class="codicon codicon-chevron-left"></i> Back to ADR overview</div>
 			</button>
-			<div id="professional-fields-note" v-if="hasProfessionalFields">
-				<h4>
-					<strong>{{ missingFieldsNote }}</strong>
-				</h4>
-			</div>
 			<div id="toggle-container">
 				<h4><strong>Editor Mode: </strong></h4>
 				<h4>Basic</h4>
 				<Toggle v-model="toggle" @change="switchToProfessionalTemplate"></Toggle>
 				<h4>Professional</h4>
 			</div>
+		</div>
+		<div class="banner" v-if="hiddenInBasic.length">
+			<i class="codicon codicon-info"></i>
+			<span>
+				Not shown in basic mode, and still saved with the new ADR: {{ hiddenInBasic.join(", ") }}. Switch
+				to Professional to edit them.
+			</span>
 		</div>
 		<div id="madr">
 			<MadrTemplateBasic
@@ -24,9 +26,9 @@
 			></MadrTemplateBasic>
 			<p id="basic-template-note">
 				<em>
-					Note: The fields 'Status', 'Deciders', 'Date', 'Technical Story', 'Decision Drivers', 'Option
-					Descriptions', 'Pros and Cons of the Options', 'Positive and Negative Consequences' and 'Links' are
-					not shown in the basic editor mode.
+					The basic editor shows only the title, context, options and decision. Switch to Professional for
+					status, date, people, decision drivers, option details, consequences, confirmation, More Information
+					and links.
 				</em>
 			</p>
 		</div>
@@ -62,23 +64,7 @@
 			switchToProfessionalTemplate() {
 				this.sendMessage(
 					"switchAddViewBasicToProfessional",
-					JSON.stringify({
-						yaml: this.yaml,
-						title: this.title,
-						date: this.date,
-						status: this.status,
-						deciders: this.deciders,
-						consulted: this.consulted,
-						informed: this.informed,
-						technicalStory: this.technicalStory,
-						contextAndProblemStatement: this.contextAndProblemStatement,
-						decisionDrivers: this.decisionDrivers,
-						consideredOptions: this.consideredOptions,
-						decisionOutcome: this.decisionOutcome,
-						links: this.links,
-						tc: this.tc,
-						fullPath: this.fullPath,
-					})
+					JSON.stringify(this.modeSwitchPayload)
 				);
 			},
 		},
@@ -122,17 +108,31 @@
 		@include centered-flex(row);
 	}
 
-	#professional-fields-note {
-		margin: auto 2rem;
-		max-width: 40%;
-		color: var(--vscode-editorWarning-foreground);
-	}
 
 	#toggle-container {
 		@include centered-flex(row);
 		margin-right: 2rem;
 		& h4 {
 			margin: 0 0.5rem;
+		}
+	}
+
+	.banner {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.5rem;
+		margin: 0 2rem 0.5rem;
+		padding: 0.5rem 0.75rem;
+		border-left: 3px solid var(--vscode-textLink-foreground);
+		background: var(--vscode-textBlockQuote-background);
+		flex-shrink: 0;
+
+		&.warning {
+			border-left-color: var(--vscode-editorWarning-foreground);
+		}
+
+		& .codicon {
+			margin-top: 0.15rem;
 		}
 	}
 

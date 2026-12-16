@@ -1,22 +1,6 @@
 <template>
 	<div id="view">
-		<div id="non-conforming-screen" v-if="!conforming">
-			<button class="secondary" id="back-button" @click="sendMessage('main')">
-				<div id="back-button-content">
-					<i class="codicon codicon-chevron-left"></i> Back to ADR overview
-				</div>
-			</button>
-			<div id="non-conforming-banner">
-				<i class="codicon codicon-warning"></i>
-				<div id="non-conforming-text">
-					<strong>This ADR does not conform to MADR 4.0 and cannot be displayed in the editor.</strong>
-					<span v-if="parseErrors.length">Parse error on line {{ parseErrors[0].line }}: <em>{{ parseErrors[0].message }}</em></span>
-					<span>Open it in the text editor to fix it manually, then return here to edit it.</span>
-				</div>
-				<button id="open-editor-banner-btn" @click="openEditor">Open in Text Editor</button>
-			</div>
-		</div>
-		<div id="basic-view-header" v-if="conforming">
+		<div id="basic-view-header">
 			<div id="header-buttons">
 				<button id="back-button" class="secondary" @click="sendMessage('main')">
 					<div id="back-button-content">
@@ -25,11 +9,6 @@
 				</button>
 				<button id="text-editor-button" class="secondary" @click="openEditor">Open Text Editor</button>
 			</div>
-			<div id="professional-fields-note" v-if="hasProfessionalFields">
-				<h4>
-					<strong>{{ missingFieldsNote }}</strong>
-				</h4>
-			</div>
 			<div id="toggle-container">
 				<h4><strong>Editor Mode: </strong></h4>
 				<h4>Basic</h4>
@@ -37,21 +16,29 @@
 				<h4>Professional</h4>
 			</div>
 		</div>
-		<div id="madr" v-if="conforming">
+		<div class="banner warning" v-if="frontmatterProblems.length">
+			<i class="codicon codicon-warning"></i>
+			<span>
+				The frontmatter has YAML errors, so its fields (status, date, people, Technical Credit) can't be
+				edited here: <em>{{ frontmatterProblems[0] }}</em>. Fix it in the text editor; everything else can
+				still be edited and saved.
+			</span>
+		</div>
+		<div class="banner" v-if="hiddenInBasic.length">
+			<i class="codicon codicon-info"></i>
+			<span>
+				Not shown in basic mode, and kept as they are when you save: {{ hiddenInBasic.join(", ") }}. Switch
+				to Professional to edit them.
+			</span>
+		</div>
+		<div id="madr">
 			<MadrTemplateBasic
 				@sendInput="getInput"
 				@validated="enableButton"
 				@invalidated="disableButton"
 			></MadrTemplateBasic>
-			<p id="basic-template-note">
-				<em>
-					Note: The fields 'Status', 'Deciders', 'Date', 'Technical Story', 'Decision Drivers', 'Option
-					Descriptions', 'Pros and Cons of the Options', 'Positive and Negative Consequences' and 'Links' are
-					not shown in the basic editor mode.
-				</em>
-			</p>
 		</div>
-		<div class="button-group" v-if="conforming">
+		<div class="button-group">
 			<button id="save-button" :disabled="!validated" @click="saveAdr">Save ADR</button>
 		</div>
 	</div>
@@ -83,23 +70,7 @@
 			switchToProfessionalTemplate() {
 				this.sendMessage(
 					"switchViewingViewBasicToProfessional",
-					JSON.stringify({
-						yaml: this.yaml,
-						title: this.title,
-						date: this.date,
-						status: this.status,
-						deciders: this.deciders,
-						consulted: this.consulted,
-						informed: this.informed,
-						technicalStory: this.technicalStory,
-						contextAndProblemStatement: this.contextAndProblemStatement,
-						decisionDrivers: this.decisionDrivers,
-						consideredOptions: this.consideredOptions,
-						decisionOutcome: this.decisionOutcome,
-						links: this.links,
-						tc: this.tc,
-						fullPath: this.fullPath,
-					})
+					JSON.stringify(this.modeSwitchPayload)
 				);
 			},
 		},
@@ -125,61 +96,7 @@
 		margin: 0;
 	}
 
-	#non-conforming-screen {
-		display: flex;
-		flex-direction: column;
-		width: 100%;
-		height: 100%;
-	}
 
-	#non-conforming-banner {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: 1rem;
-		margin: auto;
-		padding: 2rem 2.5rem;
-		max-width: 480px;
-		border: 1.5px solid var(--vscode-editorWarning-foreground);
-		border-radius: 8px;
-		background: var(--vscode-editor-background);
-		text-align: center;
-
-		.codicon {
-			font-size: 2.5rem;
-			color: var(--vscode-editorWarning-foreground);
-		}
-
-		#non-conforming-text {
-			display: flex;
-			flex-direction: column;
-			gap: 0.5rem;
-			color: var(--vscode-foreground);
-			font-size: 0.9rem;
-
-			strong {
-				font-size: 1rem;
-			}
-
-			em {
-				word-break: break-word;
-			}
-		}
-
-		#open-editor-banner-btn {
-			margin-top: 0.5rem;
-			padding: 0.5rem 1.5rem;
-			background: var(--vscode-button-background);
-			color: var(--vscode-button-foreground);
-			border: none;
-			border-radius: 4px;
-			cursor: pointer;
-			font-size: 0.9rem;
-			&:hover {
-				background: var(--vscode-button-hoverBackground);
-			}
-		}
-	}
 
 	#basic-view-header {
 		display: flex;
@@ -215,17 +132,31 @@
 		flex-shrink: 0;
 	}
 
-	#professional-fields-note {
-		margin: auto 2rem;
-		max-width: 30%;
-		color: var(--vscode-editorWarning-foreground);
-	}
 
 	#toggle-container {
 		@include centered-flex(row);
 		margin-right: 2rem;
 		& h4 {
 			margin: 0 0.5rem;
+		}
+	}
+
+	.banner {
+		display: flex;
+		align-items: flex-start;
+		gap: 0.5rem;
+		margin: 0 2rem 0.5rem;
+		padding: 0.5rem 0.75rem;
+		border-left: 3px solid var(--vscode-textLink-foreground);
+		background: var(--vscode-textBlockQuote-background);
+		flex-shrink: 0;
+
+		&.warning {
+			border-left-color: var(--vscode-editorWarning-foreground);
+		}
+
+		& .codicon {
+			margin-top: 0.15rem;
 		}
 	}
 
@@ -236,10 +167,6 @@
 		height: auto;
 	}
 
-	#basic-template-note {
-		width: 70%;
-		margin: 0 2rem;
-	}
 
 	.button-group {
 		@include centered-flex(row);

@@ -1,13 +1,12 @@
 //@ts-nocheck
 // Vue mixin which holds all the data used by the webview to save a new/edited ADR
 import { TcAnnotation } from "../../src/plugins/tc-types";
+import { ALL_REQUIRED } from "../../src/adr/selection";
 
 export default {
 	data() {
 		return {
 			validated: false,
-			conforming: true as boolean,
-			parseErrors: [] as { message: string; line: number; charPosition: number }[],
 			yaml: "",
 			title: "",
 			date: "",
@@ -46,6 +45,10 @@ export default {
 				related: [] as string[],
 			} as Partial<TcAnnotation>,
 			fullPath: "",
+			// Carried between editor modes; see adr-data.ts.
+			chosenIndex: -1,
+			required: { ...ALL_REQUIRED },
+			frontmatterProblems: [] as string[],
 		};
 	},
 	computed: {
@@ -71,94 +74,53 @@ export default {
 			return hasContent ? tc : undefined;
 		},
 		/**
-		 * Returns true iff the current data has at least one non-required field which is not empty.
+		 * Names of the fields that have content but aren't shown in the basic editor. Saving from the
+		 * basic editor keeps them as they are.
 		 */
-		hasProfessionalFields() {
-			return (
-				this.status ||
-				this.deciders ||
-				this.date ||
-				this.technicalStory ||
-				this.decisionDrivers.length ||
-				this.consideredOptions.some((option) => {
-					return option.description || option.pros.length || option.cons.length;
-				}) ||
-				this.decisionOutcome.positiveConsequences.length ||
-				this.decisionOutcome.negativeConsequences.length ||
-				this.links.length
-			);
+		hiddenInBasic(): string[] {
+			const any = (list: string[] | undefined) => (list ?? []).some((x) => x.trim() !== "");
+			const outcome = this.decisionOutcome;
+			const hidden: [string, unknown][] = [
+				["Status", this.status],
+				["Date", this.date],
+				["Decision-makers", this.deciders],
+				["Consulted", this.consulted],
+				["Informed", this.informed],
+				["Decision Drivers", any(this.decisionDrivers)],
+				["Option descriptions", this.consideredOptions.some((o) => o.description)],
+				["Pros and Cons", this.consideredOptions.some((o) => any(o.pros) || any(o.neutral) || any(o.cons))],
+				["Consequences", any(outcome.positiveConsequences) || any(outcome.negativeConsequences)],
+				["Confirmation", outcome.confirmation],
+				["More Information", this.technicalStory],
+				["Links", any(this.links)],
+			];
+			return hidden.filter(([, value]) => Boolean(value)).map(([name]) => name);
 		},
 		/**
-		 * Returns a string listing all non-empty fields that are not shown in the Basic editor
+		 * Everything the view components send to the extension when switching editor mode, so the
+		 * other mode opens with the same values.
 		 */
-		missingFieldsNote() {
-			let fields = "";
-			if (this.status) {
-				fields = fields.concat("'Status', ");
-			}
-			if (this.deciders) {
-				fields = fields.concat("'Deciders', ");
-			}
-			if (this.date) {
-				fields = fields.concat("'Date', ");
-			}
-			if (this.technicalStory) {
-				fields = fields.concat("'Technical Story', ");
-			}
-			if (
-				this.decisionDrivers.filter((driver) => {
-					driver !== "";
-				}).length
-			) {
-				fields = fields.concat("'Decision Drivers', ");
-			}
-			if (
-				this.consideredOptions.some((option) => {
-					return option.description;
-				})
-			) {
-				fields = fields.concat("'Option Descriptions', ");
-			}
-			if (
-				this.consideredOptions.some((option) => {
-					return (
-						option.pros.filter((option) => {
-							option !== "";
-						}).length ||
-						option.cons.filter((option) => {
-							option !== "";
-						}).length
-					);
-				})
-			) {
-				fields = fields.concat("'Pros and Cons of the Options', ");
-			}
-			if (
-				this.decisionOutcome.positiveConsequences.filter((positive) => {
-					positive !== "";
-				}).length ||
-				this.decisionOutcome.negativeConsequences.filter((negative) => {
-					negative !== "";
-				}).length
-			) {
-				fields = fields.concat("'Positive and Negative Consequences', ");
-			}
-			if (
-				this.links.filter((link) => {
-					link !== "";
-				}).length
-			) {
-				fields = fields.concat("'Links', ");
-			}
-
-			if (fields !== "") {
-				let string = "The fields ";
-				string = string.concat(fields.substring(0, fields.length - 2));
-				string = string.concat(" of this ADR have values, but are not shown in the basic editor mode.");
-				return string;
-			} else {
-				return "";
-			}
+		modeSwitchPayload() {
+			return {
+				yaml: this.yaml,
+				title: this.title,
+				date: this.date,
+				status: this.status,
+				deciders: this.deciders,
+				consulted: this.consulted,
+				informed: this.informed,
+				technicalStory: this.technicalStory,
+				contextAndProblemStatement: this.contextAndProblemStatement,
+				decisionDrivers: this.decisionDrivers,
+				consideredOptions: this.consideredOptions,
+				decisionOutcome: this.decisionOutcome,
+				links: this.links,
+				tc: this.tc,
+				fullPath: this.fullPath,
+				chosenIndex: this.chosenIndex,
+				required: this.required,
+				frontmatterProblems: this.frontmatterProblems,
+			};
 		},
 	},
 	methods: {
@@ -194,6 +156,9 @@ export default {
 			links: string[];
 			tc?: Partial<TcAnnotation>;
 			fullPath: string;
+			chosenIndex?: number;
+			required?: typeof ALL_REQUIRED;
+			frontmatterProblems?: string[];
 		}) {
 			this.yaml = fields.yaml;
 			this.title = fields.title;
@@ -216,8 +181,9 @@ export default {
 			this.links = fields.links;
 			this.tc = fields.tc ?? this.tc;
 			this.fullPath = fields.fullPath;
-			this.conforming = fields.conforming ?? true;
-			this.parseErrors = fields.parseErrors ?? [];
+			this.chosenIndex = fields.chosenIndex ?? -1;
+			this.required = { ...ALL_REQUIRED, ...(fields.required ?? {}) };
+			this.frontmatterProblems = fields.frontmatterProblems ?? [];
 		},
 		/**
 		 * Sets the validated flag to true if the template has been filled out properly, thus enabling the

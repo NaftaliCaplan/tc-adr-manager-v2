@@ -1,6 +1,6 @@
 //@ts-nocheck
 // Vue mixin which holds all the data used by a MADR template component
-import { createShortTitle } from "../../src/plugins/utils";
+import { ALL_REQUIRED, deleteOption as dropOption, moveOption, pickOption, renameOption } from "../../src/adr/selection";
 import { TcAnnotation } from "../../src/plugins/tc-types";
 
 export default {
@@ -45,6 +45,13 @@ export default {
 			} as Partial<TcAnnotation>,
 			fullPath: "",
 			selectedIndex: -1,
+			// Title of the chosen option when it was last selected, so an inline rename can tell
+			// whether the chosen text was that title (see renameOption).
+			selectedTitle: "",
+			// Fields that must be filled before saving: all for a new ADR, the file's own for an existing one.
+			required: { ...ALL_REQUIRED },
+			// Why the frontmatter is read-only (YAML errors); empty when it can be edited.
+			frontmatterProblems: [] as string[],
 			valid: {
 				title: false,
 				contextAndProblemStatement: false,
@@ -127,11 +134,14 @@ export default {
 				};
 			}
 			this.fullPath = adr.fullPath;
-			this.selectOption(
-				this.consideredOptions.findIndex((option) => {
-					return createShortTitle(option.title) === createShortTitle(this.decisionOutcome.chosenOption);
-				})
-			);
+			this.required = { ...ALL_REQUIRED, ...(adr.required ?? {}) };
+			this.frontmatterProblems = adr.frontmatterProblems ?? [];
+			// Opening an ADR never changes what its `Chosen option:` line says: the extension tells us
+			// which option it names (the reader's matching rule), and the text stays as written.
+			// Switching between editor modes passes chosenIndex back; a new ADR's chosen text is a title.
+			const index =
+				adr.chosenIndex ?? this.consideredOptions.findIndex((o) => o.title === this.decisionOutcome.chosenOption);
+			this.applySelection({ index, chosen: this.decisionOutcome.chosenOption });
 			this.dataFetched = true;
 			this.validateAll();
 		},
@@ -140,53 +150,45 @@ export default {
 		 * @param index The index of the clicked option
 		 */
 		selectOption(index: number) {
-			this.selectedIndex = index;
-			if (index !== -1) {
-				this.decisionOutcome.chosenOption = this.consideredOptions[this.selectedIndex].title;
-			} else {
-				this.decisionOutcome.chosenOption = "";
-			}
+			this.applySelection(pickOption(this.selection(), this.consideredOptions.map((o) => o.title), index));
+		},
+		/** The current selection (see src/adr/selection.ts). */
+		selection() {
+			return { index: this.selectedIndex, chosen: this.decisionOutcome.chosenOption };
+		},
+		/** Makes `sel` the current selection and revalidates. */
+		applySelection(sel: { index: number; chosen: string }) {
+			this.selectedIndex = sel.index;
+			this.decisionOutcome.chosenOption = sel.chosen;
+			this.selectedTitle = sel.index !== -1 ? this.consideredOptions[sel.index]?.title ?? "" : "";
 			this.validate("consideredOptions");
 			this.validate("chosenOption");
 		},
 		/**
-		 * Updates the selected option after an option has been deleted from the list of considered
-		 * options.
-		 * @param originalIndex The original index of the deleted option (before deletion)
-		 */
-		selectOptionAfterDeletion(originalIndex: number) {
-			// check if selected option has been deleted
-			if (originalIndex === this.selectedIndex) {
-				// unselect any option such that the user has to actively select a new option
-				this.selectOption(-1);
-			} else if (originalIndex < this.selectedIndex) {
-				// shift selected index by -1 if the deleted option came before the selected option
-				this.selectOption(this.selectedIndex - 1);
-			}
-		},
-		/**
-		 * Re-selects the correct option after dragging to prevent inconsistencies.
-		 * @param evt The event object
+		 * Keeps the same option chosen after dragging.
+		 * @param evt The drag event (old and new index of the dragged option)
 		 */
 		checkSelection(evt: any) {
-			// check if the dragged option is the chosen option
-			if (this.decisionOutcome.chosenOption === this.consideredOptions[evt.newIndex].title) {
-				this.selectOption(evt.newIndex);
-			} else {
-				const correctIndex = this.consideredOptions.findIndex(
-					(option) => option.title === this.decisionOutcome.chosenOption
+			this.applySelection(moveOption(this.selection(), evt.oldIndex, evt.newIndex));
+		},
+		/**
+		 * The title of option `index` was edited in place; the chosen text follows it if it was that title.
+		 * @param index The index of the edited option
+		 */
+		optionTitleEdited(index: number) {
+			if (index === this.selectedIndex) {
+				this.applySelection(
+					renameOption(this.selection(), index, this.selectedTitle, this.consideredOptions[index].title)
 				);
-				this.selectOption(correctIndex);
 			}
 		},
 		/**
-		 * Removes the considered option with the specified index from the list of considered options
-		 * and selects another option in the list of considered options.
+		 * Removes the considered option with the specified index from the list of considered options.
 		 * @param index The index of the option to be deleted
 		 */
 		deleteOption(index: number) {
 			this.consideredOptions.splice(index, 1);
-			this.selectOptionAfterDeletion(index);
+			this.applySelection(dropOption(this.selection(), index));
 		},
 		/**
 		 * Sends a message to the extension to ask the user for a title when adding a new option.
@@ -218,60 +220,25 @@ export default {
 		 * @param field The ADR field to be validated
 		 */
 		validate(field: string) {
+			// A field the file doesn't have isn't required (see RequiredFields in src/adr/selection.ts).
+			const filled = (value: string) => value.trim() !== "";
 			switch (field) {
 				case "title":
-					//@ts-ignore
-					if (!this.$refs.title.v$.title.$error && this.title !== "") {
-						this.valid.title = true;
-					} else {
-						this.valid.title = false;
-					}
+					this.valid.title = !this.required.title || filled(this.title);
 					break;
 				case "contextAndProblemStatement":
-					if (
-						//@ts-ignore
-						!this.$refs.contextAndProblemStatement.v$.contextAndProblemStatement.$error &&
-						this.contextAndProblemStatement !== ""
-					) {
-						this.valid.contextAndProblemStatement = true;
-					} else {
-						this.valid.contextAndProblemStatement = false;
-					}
+					this.valid.contextAndProblemStatement =
+						!this.required.contextAndProblemStatement || filled(this.contextAndProblemStatement);
 					break;
 				case "consideredOptions":
-					if (
-						//@ts-ignore
-						!this.$refs.consideredOptions.v$.consideredOptions.$error &&
-						this.consideredOptions.length > 0
-					) {
-						this.valid.consideredOptions = true;
-					} else {
-						this.valid.consideredOptions = false;
-					}
+					this.valid.consideredOptions = !this.required.consideredOptions || this.consideredOptions.length > 0;
 					break;
 				case "chosenOption":
-					if (
-						//@ts-ignore
-						!this.$refs.decisionOutcome.v$.decisionOutcome.chosenOption.$error &&
-						this.selectedIndex !== -1 &&
-						this.consideredOptions[this.selectedIndex].title === this.decisionOutcome.chosenOption &&
-						this.decisionOutcome.chosenOption !== ""
-					) {
-						this.valid.chosenOption = true;
-					} else {
-						this.valid.chosenOption = false;
-					}
+					// The chosen text is either the file's own or the title of an option the user picked.
+					this.valid.chosenOption = !this.required.chosenOption || filled(this.decisionOutcome.chosenOption);
 					break;
 				case "explanation":
-					if (
-						//@ts-ignore
-						!this.$refs.decisionOutcome.v$.decisionOutcome.explanation.$error &&
-						this.decisionOutcome.explanation !== ""
-					) {
-						this.valid.explanation = true;
-					} else {
-						this.valid.explanation = false;
-					}
+					this.valid.explanation = !this.required.explanation || filled(this.decisionOutcome.explanation);
 					break;
 			}
 			this.sendInput();
@@ -298,6 +265,9 @@ export default {
 				links: this.links,
 				tc: this.tc,
 				fullPath: this.fullPath,
+				chosenIndex: this.selectedIndex,
+				required: this.required,
+				frontmatterProblems: this.frontmatterProblems,
 			});
 			if (Object.values(this.valid).every((value) => value)) {
 				this.$emit("validated");
@@ -324,7 +294,9 @@ export default {
 			switch (message.command) {
 				case "addOption": {
 					this.consideredOptions.push({ title: message.option, description: "", pros: [], neutral: [], cons: [] });
-					if (this.consideredOptions.length === 1) {
+					// A new ADR's first option is chosen for you; an ADR whose file names no chosen
+					// option doesn't get a `Chosen option:` line unless you click one.
+					if (this.consideredOptions.length === 1 && this.required.chosenOption) {
 						this.selectOption(0);
 					}
 					this.validate("consideredOptions");

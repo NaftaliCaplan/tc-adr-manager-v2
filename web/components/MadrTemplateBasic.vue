@@ -32,19 +32,23 @@
 		<hr />
 		<TemplateDecisionOutcomeBasicSection
 			:decisionOutcomeProp="decisionOutcome"
+			:required="required"
 			ref="decisionOutcome"
 			v-model:explanation="decisionOutcome.explanation"
 			@validate="validate('explanation')"
 			:key="dataFetched"
 		></TemplateDecisionOutcomeBasicSection>
 		<hr />
-		<TemplateTCAnnotationSection :tc="tc" :key="dataFetched" />
+		<fieldset class="frontmatter-fields" :disabled="frontmatterProblems.length > 0">
+			<TemplateTCAnnotationSection :tc="tc" :key="dataFetched" />
+		</fieldset>
 	</div>
 </template>
 
 <script lang="ts">
 	// Mixin defining all methods, variables etc. to hold the data of an ADR
 	import adrData from "../mixins/adr-data";
+	import { renameOption } from "../../src/adr/selection";
 
 	import { defineComponent } from "vue";
 	import vscode from "../mixins/vscode-api-mixin";
@@ -73,9 +77,7 @@
 						if (message.newTitle) {
 							const oldTitle = this.consideredOptions[message.index].title;
 							this.consideredOptions[message.index].title = message.newTitle;
-							if (this.decisionOutcome.chosenOption === oldTitle) {
-								this.selectOption(message.index);
-							}
+							this.applySelection(renameOption(this.selection(), message.index, oldTitle, message.newTitle));
 						}
 						this.validate("consideredOptions");
 						this.validate("chosenOption");
@@ -89,6 +91,19 @@
 
 <style lang="scss" scoped>
 	@use "../static/mixins.scss" as *;
+
+	/* Frontmatter-backed fields: read-only while the YAML has errors (the view shows why). */
+	.frontmatter-fields {
+		border: none;
+		margin: 0;
+		padding: 0;
+		min-width: 0;
+
+		&:disabled {
+			opacity: 0.6;
+			pointer-events: none;
+		}
+	}
 
 	#template {
 		width: 95%;

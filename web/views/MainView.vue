@@ -11,7 +11,6 @@
 						:key="index"
 						:adr="adr"
 						@requestDelete="requestDelete(adr)"
-						@requestView="requestView(adr)"
 						@requestEdit="requestEdit(adr)"
 					></ADRContainer>
 				</div>
@@ -90,8 +89,8 @@
 				});
 			},
 			/**
-			 * Sends a message to the extension to open a text editor for the specified ADR file.
-			 * @param adr The ADR for which a text editor will be opened
+			 * Sends a message to the extension to open the specified ADR in the ADR Manager editor.
+			 * @param adr The ADR to open
 			 */
 			requestEdit(adr: {
 				adr: AdrSummary;
@@ -99,7 +98,6 @@
 				relativePath: string;
 				fileName: string;
 			}) {
-				// Conforming ADRs open in the webview editor
 				this.sendMessage("view", { fullPath: adr.fullPath });
 			},
 			/**
@@ -113,19 +111,6 @@
 				fileName: string;
 			}) {
 				this.sendMessage("requestDelete", { title: adr.adr.title, fullPath: adr.fullPath });
-			},
-			/**
-			 * Sends a message to the extension to load the viewing webview with the content of the specified ADR file.
-			 * @param adr The ADR to be openend in the ADR Manager webview
-			 */
-			requestView(adr: {
-				adr: AdrSummary;
-				fullPath: string;
-				relativePath: string;
-				fileName: string;
-			}) {
-				// Non-conforming ADRs open in the webview to show the error banner
-				this.sendMessage("view", { fullPath: adr.fullPath });
 			},
 		},
 		/**

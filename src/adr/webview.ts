@@ -12,8 +12,9 @@
  * Invariant: `fromWebview(toWebview(f), f)` equals `f`; opening and saving without edits
  * changes nothing.
  */
-import type { AdrFields, Arg, ArgKind, TcFields } from "./model";
-import { sameText } from "./normalise";
+import type { AdrFields, Arg, ArgKind, ParsedAdr, TcFields } from "./model";
+import { matchOption, sameText } from "./normalise";
+import type { RequiredFields } from "./selection";
 import { IncomingFields, IncomingOption, optionIdentity } from "./write";
 
 /** The old TC object the webview edits. */
@@ -58,8 +59,12 @@ export interface WebviewAdr {
 	links: string[];
 	tc?: WebviewTc;
 	fullPath: string;
-	conforming: boolean;
-	parseErrors: string[];
+	/** The option the `Chosen option:` line names (the reader's matching rule), or -1. */
+	chosenIndex: number;
+	/** Fields the editor requires before saving: the ones this file has. */
+	required: RequiredFields;
+	/** Why the frontmatter can't be edited (YAML errors); empty when it can. */
+	frontmatterProblems: string[];
 }
 
 /**
@@ -92,8 +97,13 @@ export interface WebviewSave {
 /** One line in the ADR list. */
 export interface AdrSummary {
 	title: string;
-	conforming: boolean;
-	parseErrors: string[];
+	/** Why the frontmatter can't be edited (YAML errors); empty when it can. */
+	frontmatterProblems: string[];
+}
+
+/** The ADR list's line for a file. */
+export function summarise(parsed: ParsedAdr): AdrSummary {
+	return { title: parsed.fields.title, frontmatterProblems: [...parsed.frontmatter.problems] };
 }
 
 const textsOf = (args: Arg[], kind: ArgKind) => args.filter((a) => a.kind === kind).map((a) => a.text);
@@ -131,8 +141,9 @@ function webviewTcHasContent(tc: WebviewTc): boolean {
 	);
 }
 
-export function toWebview(fields: AdrFields, fullPath: string): WebviewAdr {
+export function toWebview(fields: AdrFields, fullPath: string, frontmatterProblems: string[] = []): WebviewAdr {
 	const outcome = fields.decisionOutcome;
+	const titles = fields.consideredOptions.map((o) => o.title);
 	return {
 		yaml: "",
 		title: fields.title,
@@ -161,8 +172,15 @@ export function toWebview(fields: AdrFields, fullPath: string): WebviewAdr {
 		links: [...fields.links],
 		tc: fields.tc ? toWebviewTc(fields.tc) : undefined,
 		fullPath,
-		conforming: true,
-		parseErrors: [],
+		chosenIndex: outcome.chosenOption ? matchOption(outcome.chosenOption, titles) : -1,
+		required: {
+			title: fields.title.trim() !== "",
+			contextAndProblemStatement: fields.contextAndProblemStatement.trim() !== "",
+			consideredOptions: titles.length > 0,
+			chosenOption: outcome.chosenOption.trim() !== "",
+			explanation: outcome.explanation.trim() !== "",
+		},
+		frontmatterProblems: [...frontmatterProblems],
 	};
 }
 

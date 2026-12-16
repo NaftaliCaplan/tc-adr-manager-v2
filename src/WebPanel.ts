@@ -16,7 +16,7 @@ import {
 import { FIELD_LABELS } from "./adr/compare";
 import type { AdrFields } from "./adr/model";
 import { readAdr } from "./adr/read";
-import { AdrSummary, toWebview, WebviewSave } from "./adr/webview";
+import { AdrSummary, summarise, toWebview, WebviewSave } from "./adr/webview";
 
 export class WebPanel {
 	/**
@@ -268,12 +268,16 @@ export class WebPanel {
 	async viewAdr(fileUri: vscode.Uri) {
 		// The open document, if any, so the editor shows unsaved edits too (saving edits the same text).
 		const mdString = (await vscode.workspace.openTextDocument(fileUri)).getText();
-		const fields = readAdr(mdString).fields;
+		const parsed = readAdr(mdString);
+		const fields = parsed.fields;
 		this._baselines.set(fileUri.path, fields);
 
 		// Build the message BEFORE loading the webview so that if webviewReady arrives
 		// immediately after the HTML is set, _pendingAdrMessage is already populated.
-		this._pendingAdrMessage = { command: "fetchAdrValues", adr: JSON.stringify(toWebview(fields, fileUri.path)) };
+		this._pendingAdrMessage = {
+			command: "fetchAdrValues",
+			adr: JSON.stringify(toWebview(fields, fileUri.path, parsed.frontmatter.problems)),
+		};
 
 		await vscode.commands.executeCommand("vscode-adr-manager.openViewAdrWebView", mdString);
 
@@ -469,8 +473,7 @@ export class WebPanel {
 		}
 		const allAdrs: { adr: AdrSummary; fullPath: string; relativePath: string; fileName: string }[] = (await getAllMDs()).map(
 			(md) => ({
-				// Every file can be read now; problems are reported per field when saving.
-				adr: { title: readAdr(md.adr).fields.title, conforming: true, parseErrors: [] },
+				adr: summarise(readAdr(md.adr)),
 				fullPath: md.fullPath,
 				relativePath: md.relativePath,
 				fileName: md.fileName,
