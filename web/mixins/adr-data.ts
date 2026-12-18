@@ -27,9 +27,12 @@ export default {
 				chosenOption: "",
 				explanation: "",
 				positiveConsequences: [] as string[],
+				neutralConsequences: [] as string[],
 				negativeConsequences: [] as string[],
+				unlabelledConsequences: 0,
 				confirmation: "",
 			},
+			knownTechDebt: [] as string[],
 			// Sections the editor shows as text (see TemplateFreeformTextSection.vue).
 			consideredOptionsText: "",
 			optionsFreeform: false,
@@ -119,9 +122,12 @@ export default {
 				chosenOption: adr.decisionOutcome.chosenOption,
 				explanation: adr.decisionOutcome.explanation,
 				positiveConsequences: (adr.decisionOutcome.positiveConsequences ?? []).filter((positive) => positive !== ""),
+				neutralConsequences: (adr.decisionOutcome.neutralConsequences ?? []).filter((neutral) => neutral !== ""),
 				negativeConsequences: (adr.decisionOutcome.negativeConsequences ?? []).filter((negative) => negative !== ""),
+				unlabelledConsequences: adr.decisionOutcome.unlabelledConsequences ?? 0,
 				confirmation: adr.decisionOutcome.confirmation ?? "",
 			};
+			this.knownTechDebt = adr.knownTechDebt ?? [];
 			this.links = (adr.links ?? []).filter((link) => link !== "");
 			this.consideredOptionsText = adr.consideredOptionsText ?? "";
 			this.optionsFreeform = adr.optionsFreeform ?? false;
@@ -272,6 +278,7 @@ export default {
 				consideredOptionsText: this.consideredOptionsText,
 				optionsFreeform: this.optionsFreeform,
 				outcomeFreeform: this.outcomeFreeform,
+				knownTechDebt: this.knownTechDebt,
 				links: this.links,
 				tc: this.tc,
 				fullPath: this.fullPath,

@@ -3,6 +3,12 @@
 		<TemplateHeader :infoText="'Captures the long-term technical benefit this decision is expected to create and how to tell whether it materialises'">
 			<h2>Technical Credit Annotation</h2>
 		</TemplateHeader>
+		<div class="tc-actions" v-if="hasContent || cleared">
+			<button v-if="hasContent" type="button" class="secondary remove-tc" @click="removeTc">
+				<i class="codicon codicon-trash"></i> Remove TC annotation
+			</button>
+			<span v-else class="cleared-note">Cleared: saving leaves this ADR without a TC annotation.</span>
+		</div>
 
 		<div class="tc-field">
 			<h3>Anticipated Benefit</h3>
@@ -73,6 +79,7 @@
 <script lang="ts">
 import { defineComponent } from "vue";
 import TemplateHeader from "./TemplateHeader.vue";
+import { clearWebviewTc, webviewTcHasContent } from "../../src/adr/webview-tc";
 
 export default defineComponent({
 	name: "TemplateTCAnnotationProfessionalSection",
@@ -89,6 +96,8 @@ export default defineComponent({
 	},
 	data() {
 		return {
+			// Set by "Remove TC annotation", to say what saving will do.
+			cleared: false,
 			signalOptions: [
 				{ value: "reduced-change-scope", label: "Reduced change scope" },
 				{ value: "interface-stability", label: "Interface stability" },
@@ -102,6 +111,9 @@ export default defineComponent({
 		};
 	},
 	computed: {
+		hasContent(): boolean {
+			return webviewTcHasContent(this.tc);
+		},
 		// Each binding reads/writes the matching field on the shared tc object so that
 		// the parent's reactive state (and the YAML it serializes to) stays in sync.
 		tcBenefit: {
@@ -166,6 +178,13 @@ export default defineComponent({
 			},
 		},
 	},
+	methods: {
+		/** Empties every TC field; saving then removes the tc-* keys from the frontmatter. */
+		removeTc() {
+			clearWebviewTc(this.tc);
+			this.cleared = true;
+		},
+	},
 });
 </script>
 
@@ -174,6 +193,21 @@ export default defineComponent({
 
 .input-group {
 	margin-bottom: 1.5rem;
+}
+
+.tc-actions {
+	margin: -0.5rem 0 1rem;
+}
+
+.remove-tc {
+	@include button-styling;
+	padding: 0.4rem 0.8rem;
+	background: var(--vscode-button-secondaryBackground);
+	color: var(--vscode-button-secondaryForeground);
+}
+
+.cleared-note {
+	color: var(--vscode-descriptionForeground);
 }
 
 .tc-field {

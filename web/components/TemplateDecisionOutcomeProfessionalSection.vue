@@ -25,7 +25,7 @@
 					:class="required.explanation && v$.decisionOutcome.explanation.$error ? 'invalid-input' : ''"
 					v-model="v$.decisionOutcome.explanation.$model"
 					@input="
-						updateHeight('explanation');
+						updateHeight();
 						$emit('update:explanation', $event.target.value);
 						$emit('validate');
 					"
@@ -41,89 +41,23 @@
 			</div>
 		</div>
 		<div id="consequences-container">
-			<div id="positive-consequences-container">
-				<TemplateHeader
-					:infoText="'Give positive consequences, e.g., improvement of a quality attribute, follow-up decisions required, ...'"
-				>
-					<h3>Positive Consequences</h3>
+			<div class="consequences-column" v-for="column in consequenceColumns" :key="column.key">
+				<TemplateHeader :infoText="column.info">
+					<h3>{{ column.label }}</h3>
 				</TemplateHeader>
-				<draggable
-					class="drag-area"
-					:list="decisionOutcome.positiveConsequences"
-					:sort="true"
-					handle=".positive-consequences-grabber"
-					@update="
-						updateHeight('positives');
-						checkMove('positiveConsequences', $event);
-					"
-				>
-					<div
-						v-for="(positive, index) in positiveConsequencesWithBlank"
-						:key="index"
-						class="multi-input"
-						id="positives"
-						ref="positives"
-					>
-						<i
-							class="codicon codicon-grabber positive-consequences-grabber"
-							v-if="decisionOutcome.positiveConsequences[index] !== ''"
-						></i>
-						<textarea
-							class="auto-grow-positive-consequence"
-							spellcheck="true"
-							v-model="decisionOutcome.positiveConsequences[index]"
-							@input="updateArray('positiveConsequences', $event.target.value, index, 'positives')"
-						/>
-						<i
-							class="codicon codicon-close multi-input-delete-icon"
-							v-if="decisionOutcome.positiveConsequences[index] !== ''"
-							@click="updateArray('positiveConsequences', '', index, 'positives')"
-						></i>
-					</div>
-				</draggable>
-			</div>
-			<div id="negative-consequences-container">
-				<TemplateHeader
-					:infoText="'Give negative consequences, e.g., afflicted quality attributes, follow-up decisions required, ...'"
-				>
-					<h3>Negative Consequences:</h3>
-				</TemplateHeader>
-				<draggable
-					class="drag-area"
-					:list="decisionOutcome.negativeConsequences"
-					:sort="true"
-					handle=".negative-consequences-grabber"
-					@update="
-						updateHeight('negatives');
-						checkMove('negativeConsequences', $event);
-					"
-				>
-					<div
-						v-for="(negative, index) in negativeConsequencesWithBlank"
-						:key="index"
-						class="multi-input"
-						id="negatives"
-						ref="negatives"
-					>
-						<i
-							class="codicon codicon-grabber negative-consequences-grabber"
-							v-if="decisionOutcome.negativeConsequences[index] !== ''"
-						></i>
-						<textarea
-							class="auto-grow-negative-consequence"
-							spellcheck="true"
-							v-model="decisionOutcome.negativeConsequences[index]"
-							@input="updateArray('negativeConsequences', $event.target.value, index, 'negatives')"
-						/>
-						<i
-							class="codicon codicon-close multi-input-delete-icon"
-							v-if="decisionOutcome.negativeConsequences[index] !== ''"
-							@click="updateArray('negativeConsequences', '', index, 'negatives')"
-						></i>
-					</div>
-				</draggable>
+				<EditableList
+					v-model="decisionOutcome[column.key]"
+					:placeholder="column.placeholder"
+					@update:modelValue="$emit('updateArray')"
+				></EditableList>
 			</div>
 		</div>
+		<p id="unlabelled-note" v-if="decisionOutcome.unlabelledConsequences">
+			{{ decisionOutcome.unlabelledConsequences }} consequence
+			{{ decisionOutcome.unlabelledConsequences === 1 ? "bullet has" : "bullets have" }} no Good / Neutral / Bad
+			label; {{ decisionOutcome.unlabelledConsequences === 1 ? "it is" : "they are" }} kept as written (edit
+			{{ decisionOutcome.unlabelledConsequences === 1 ? "it" : "them" }} in the text editor).
+		</p>
 		<div id="confirmation-container">
 			<TemplateHeader :infoText="'How will you confirm this decision was implemented correctly? E.g. a design review, an ArchUnit test, a fitness function.'">
 				<h3>Confirmation</h3>
@@ -142,8 +76,8 @@
 	import { defineComponent, PropType } from "vue";
 	import useVuelidate from "@vuelidate/core";
 	import { helpers, required as notEmpty } from "@vuelidate/validators";
-	import { VueDraggableNext } from "vue-draggable-next";
 	import TemplateHeader from "./TemplateHeader.vue";
+	import EditableList from "./EditableList.vue";
 	import { ALL_REQUIRED, RequiredFields } from "../../src/adr/selection";
 	import { createShortTitle } from "../../src/plugins/utils";
 
@@ -151,7 +85,7 @@
 		name: "TemplateDecisionOutcomeProfessionalSection",
 		components: {
 			TemplateHeader,
-			draggable: VueDraggableNext,
+			EditableList,
 		},
 		setup() {
 			return {
@@ -173,16 +107,20 @@
 					chosenOption: string;
 					explanation: string;
 					positiveConsequences: string[];
+					neutralConsequences: string[];
 					negativeConsequences: string[];
+					unlabelledConsequences: number;
 					confirmation: string;
 				}>,
-				default: {
+				default: () => ({
 					chosenOption: "",
 					explanation: "",
 					positiveConsequences: [] as string[],
+					neutralConsequences: [] as string[],
 					negativeConsequences: [] as string[],
+					unlabelledConsequences: 0,
 					confirmation: "",
-				},
+				}),
 			},
 		},
 		data() {
@@ -199,129 +137,42 @@
 					? createShortTitle(this.decisionOutcome.chosenOption)
 					: "none";
 			},
-			/**
-			 * Computes a new positive consequences array with a blank entry at the end of the array such that
-			 * a blank input field is rendered for the user to enter a new decision driver in.
-			 */
-			positiveConsequencesWithBlank() {
-				const positiveConsequencesWithBlank = this.decisionOutcome.positiveConsequences;
-				positiveConsequencesWithBlank.push("");
-				return positiveConsequencesWithBlank;
-			},
-			/**
-			 * Computes a new negative consequences array with a blank entry at the end of the array such that
-			 * a blank input field is rendered for the user to enter a new decision driver in.
-			 */
-			negativeConsequencesWithBlank() {
-				const negativeConsequencesWithBlank = this.decisionOutcome.negativeConsequences;
-				negativeConsequencesWithBlank.push("");
-				return negativeConsequencesWithBlank;
+			/** The Good / Neutral / Bad lists, as `Good, because …` bullets in the ADR. */
+			consequenceColumns() {
+				return [
+					{
+						key: "positiveConsequences",
+						label: "Good",
+						placeholder: "Good, because …",
+						info: "Positive consequences, e.g., improvement of a quality attribute, follow-up decisions required, ...",
+					},
+					{
+						key: "neutralConsequences",
+						label: "Neutral",
+						placeholder: "Neutral, because …",
+						info: "Consequences that are neither clearly good nor bad, e.g., a trade-off to keep in mind.",
+					},
+					{
+						key: "negativeConsequences",
+						label: "Bad",
+						placeholder: "Bad, because …",
+						info: "Negative consequences, e.g., afflicted quality attributes, follow-up decisions required, ...",
+					},
+				];
 			},
 		},
 		methods: {
-			/**
-			 * Prevents the user to drag an item below an empty input field that is reserved for new inputs.
-			 * @param evt The event fired upon causing an update with a drag
-			 */
-			checkMove(array: string, evt: any) {
-				if (array === "positiveConsequences") {
-					if (this.decisionOutcome.positiveConsequences[evt.newIndex - 1] === "") {
-						this.decisionOutcome.positiveConsequences[evt.newIndex - 1] =
-							this.decisionOutcome.positiveConsequences[evt.newIndex];
-						this.decisionOutcome.positiveConsequences.splice(evt.newIndex, 1);
-						this.decisionOutcome.positiveConsequences = this.decisionOutcome.positiveConsequences.filter(
-							(positive) => positive !== ""
-						);
-					}
-				} else if (array === "negativeConsequences") {
-					if (this.decisionOutcome.negativeConsequences[evt.newIndex - 1] === "") {
-						this.decisionOutcome.negativeConsequences[evt.newIndex - 1] =
-							this.decisionOutcome.negativeConsequences[evt.newIndex];
-						this.decisionOutcome.negativeConsequences.splice(evt.newIndex, 1);
-						this.decisionOutcome.negativeConsequences = this.decisionOutcome.negativeConsequences.filter(
-							(negative) => negative !== ""
-						);
-					}
-				}
-			},
-			/**
-			 * Updates the list of decision drivers/links.
-			 */
-			updateArray(name: string, text: string, index: number, heightKey: string) {
-				if (name === "positiveConsequences") {
-					this.decisionOutcome.positiveConsequences.splice(index, 1, text);
-					this.decisionOutcome.positiveConsequences = this.decisionOutcome.positiveConsequences.filter(
-						(positive) => positive !== ""
-					);
-					this.$emit("update:positiveConsequences", this.decisionOutcome.positiveConsequences);
-				} else if (name === "negativeConsequences") {
-					this.decisionOutcome.negativeConsequences.splice(index, 1, text);
-					this.decisionOutcome.negativeConsequences = this.decisionOutcome.negativeConsequences.filter(
-						(negative) => negative !== ""
-					);
-					this.$emit("update:negativeConsequences", this.decisionOutcome.negativeConsequences);
-				}
-				this.$emit("updateArray");
-				this.updateHeight(heightKey);
-			},
-			/**
-			 * Updated the height of the textarea based on the input.
-			 */
-			updateHeight(key: string) {
-				switch (key) {
-					case "explanation": {
-						this.$nextTick(() => {
-							const explanation = document.getElementById("auto-grow-explanation")!;
-							explanation.style.height = "auto";
-							explanation.style.height = `${explanation.scrollHeight}px`;
-						});
-						break;
-					}
-					case "positives": {
-						this.$nextTick(() => {
-							const positives = document.querySelectorAll(
-								".auto-grow-positive-consequence"
-							) as NodeListOf<HTMLElement>;
-							positives.forEach((positive) => {
-								positive.style.height = "auto";
-								positive.style.height = `${positive.scrollHeight}px`;
-							});
-						});
-						break;
-					}
-					case "negatives": {
-						this.$nextTick(() => {
-							const negatives = document.querySelectorAll(
-								".auto-grow-negative-consequence"
-							) as NodeListOf<HTMLElement>;
-							negatives.forEach((negative) => {
-								negative.style.height = "auto";
-								negative.style.height = `${negative.scrollHeight}px`;
-							});
-						});
-						break;
-					}
-				}
+			/** Grows the explanation textarea to fit its text. */
+			updateHeight() {
+				this.$nextTick(() => {
+					const explanation = this.$refs.explanation as HTMLTextAreaElement;
+					explanation.style.height = "auto";
+					explanation.style.height = `${explanation.scrollHeight}px`;
+				});
 			},
 		},
-		/**
-		 * Triggers the height update for textareas when first loading the webview (in case existing data is being loaded)
-		 */
 		mounted() {
-			//@ts-ignore
-			this.$refs.explanation.dispatchEvent(new Event("input"));
-			//@ts-ignore
-			this.$refs.positives.forEach((positive) => {
-				if (positive.children[1]) {
-					positive.children[1].dispatchEvent(new Event("input"));
-				}
-			});
-			//@ts-ignore
-			this.$refs.negatives.forEach((negative) => {
-				if (negative.children[1]) {
-					negative.children[1].dispatchEvent(new Event("input"));
-				}
-			});
+			this.updateHeight();
 		},
 		validations() {
 			return {
@@ -392,60 +243,18 @@
 
 	#consequences-container {
 		display: flex;
+		gap: 1.5rem;
 		margin: 1rem 0;
 	}
 
-	#positive-consequences-container,
-	#negative-consequences-container {
+	.consequences-column {
 		flex: 1;
+		min-width: 0;
 	}
 
-	#positives,
-	#negatives {
-		width: 95%;
-	}
-
-	.drag-area {
-		display: flex;
-		flex-direction: column;
-		flex-wrap: wrap;
-		width: 100%;
-	}
-
-	.positive-consequences-grabber,
-	.negative-consequences-grabber {
-		position: initial;
-		margin-right: 0.5rem;
-		transform: scale(1.2);
-
-		&:hover {
-			cursor: grab;
-		}
-
-		&:active {
-			cursor: grabbing;
-		}
-	}
-
-	.multi-input {
-		@include centered-flex(row);
-		justify-content: left;
-		margin: 0.5rem 0;
-		& .auto-grow-positive-consequence,
-		& .auto-grow-negative-consequence {
-			height: 39px;
-			resize: none;
-			overflow-y: hidden;
-		}
-	}
-
-	.multi-input-delete-icon {
-		transform: scale(1.5);
-		margin-left: 0.5rem;
-
-		&:hover {
-			cursor: pointer;
-		}
+	#unlabelled-note {
+		color: var(--vscode-descriptionForeground);
+		margin: 0 0 1rem;
 	}
 
 	.invalid-input,

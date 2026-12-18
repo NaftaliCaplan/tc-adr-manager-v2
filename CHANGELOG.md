@@ -20,6 +20,9 @@
   * Fixed: ADRs without a `Chosen option:` line, or whose chosen option doesn't exactly match an option title, could not be saved from the editor. An existing ADR now only requires the fields its file already has
   * The "not shown in basic mode" note lists the right fields under their MADR 4.0 names and no longer overlaps the header
   * Sections the editor can't split into fields are now edited as text: a Considered Options section that isn't one plain list (e.g. options grouped under bold labels), and a Decision Outcome with no `Chosen option:` line. Saving replaces only that section's text. Picking an option for such an outcome adds a `Chosen option:` line above it
+  * The professional editor shows consequences as Good / Neutral / Bad lists. Consequence bullets without a label are kept as written, with a note saying so
+  * New Known Tech Debt section in the professional editor. An existing section keeps its own heading (e.g. `## Known tech debt / open items`); a new one is added as `## Known Tech Debt`
+  * New "Remove TC annotation" button: empties the Technical Credit fields, and saving then removes every `tc-*` key from the frontmatter
   * Removed the "non-conforming" screen: every ADR opens in the editor. If the frontmatter has YAML errors, a banner says so and its fields are read-only until it is fixed in the text editor
   * Removed dependencies: `antlr4`, `js-yaml`, `rollup-plugin-copy`; the extension bundle is ~40 KB smaller
   * Moved the five example ADRs (0001–0005) from `docs/decisions` to `src/test/fixtures/samples`; ADR 0008 supersedes ADR 0007

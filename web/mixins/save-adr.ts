@@ -2,6 +2,7 @@
 // Vue mixin which holds all the data used by the webview to save a new/edited ADR
 import { TcAnnotation } from "../../src/plugins/tc-types";
 import { ALL_REQUIRED } from "../../src/adr/selection";
+import { webviewTcHasContent } from "../../src/adr/webview-tc";
 
 export default {
 	data() {
@@ -28,9 +29,12 @@ export default {
 				chosenOption: "",
 				explanation: "",
 				positiveConsequences: [] as string[],
+				neutralConsequences: [] as string[],
 				negativeConsequences: [] as string[],
+				unlabelledConsequences: 0,
 				confirmation: "",
 			},
+			knownTechDebt: [] as string[],
 			// Sections the editor shows as text (see TemplateFreeformTextSection.vue).
 			consideredOptionsText: "",
 			optionsFreeform: false,
@@ -62,20 +66,7 @@ export default {
 		 * empty tc-* YAML keys.
 		 */
 		tcForSaving() {
-			const tc = this.tc;
-			if (!tc) {
-				return undefined;
-			}
-			const hasContent =
-				tc.benefit ||
-				tc.category ||
-				tc.conditions ||
-				tc.status ||
-				(tc.confidence && tc.confidence !== 3) ||  // non-default confidence counts
-				(tc.signals && tc.signals.tags && tc.signals.tags.length) ||
-				(tc.signals && tc.signals.note) ||
-				(tc.related && tc.related.length);
-			return hasContent ? tc : undefined;
+			return webviewTcHasContent(this.tc) ? this.tc : undefined;
 		},
 		/**
 		 * Names of the fields that have content but aren't shown in the basic editor. Saving from the
@@ -93,9 +84,13 @@ export default {
 				["Decision Drivers", any(this.decisionDrivers)],
 				["Option descriptions", this.consideredOptions.some((o) => o.description)],
 				["Pros and Cons", this.consideredOptions.some((o) => any(o.pros) || any(o.neutral) || any(o.cons))],
-				["Consequences", any(outcome.positiveConsequences) || any(outcome.negativeConsequences)],
+				[
+					"Consequences",
+					any(outcome.positiveConsequences) || any(outcome.neutralConsequences) || any(outcome.negativeConsequences),
+				],
 				["Confirmation", outcome.confirmation],
 				["More Information", this.technicalStory],
+				["Known Tech Debt", any(this.knownTechDebt)],
 				["Links", any(this.links)],
 			];
 			return hidden.filter(([, value]) => Boolean(value)).map(([name]) => name);
@@ -121,6 +116,7 @@ export default {
 				consideredOptionsText: this.consideredOptionsText,
 				optionsFreeform: this.optionsFreeform,
 				outcomeFreeform: this.outcomeFreeform,
+				knownTechDebt: this.knownTechDebt,
 				links: this.links,
 				tc: this.tc,
 				fullPath: this.fullPath,
@@ -164,6 +160,7 @@ export default {
 			tc?: Partial<TcAnnotation>;
 			fullPath: string;
 			consideredOptionsText?: string;
+			knownTechDebt?: string[];
 			optionsFreeform?: boolean;
 			outcomeFreeform?: boolean;
 			chosenIndex?: number;
@@ -189,6 +186,7 @@ export default {
 				confirmation: fields.decisionOutcome.confirmation ?? "",
 			};
 			this.links = fields.links;
+			this.knownTechDebt = fields.knownTechDebt ?? [];
 			this.tc = fields.tc ?? this.tc;
 			this.fullPath = fields.fullPath;
 			this.consideredOptionsText = fields.consideredOptionsText ?? "";
@@ -257,11 +255,13 @@ export default {
 							explanation: this.decisionOutcome.explanation,
 							consequences: {
 								good: this.decisionOutcome.positiveConsequences ?? [],
+								neutral: this.decisionOutcome.neutralConsequences ?? [],
 								bad: this.decisionOutcome.negativeConsequences ?? [],
 							},
 							confirmation: this.decisionOutcome.confirmation ?? "",
 						},
 						moreInformation: this.technicalStory ?? "",
+						knownTechDebt: this.knownTechDebt.filter((item: string) => item),
 						links: this.links.filter((link: string) => link),
 						tc: this.tcForSaving,
 					})
@@ -298,12 +298,14 @@ export default {
 							explanation: this.decisionOutcome.explanation,
 							consequences: {
 								good: this.decisionOutcome.positiveConsequences ?? [],
+								neutral: this.decisionOutcome.neutralConsequences ?? [],
 								bad: this.decisionOutcome.negativeConsequences ?? [],
 							},
 							confirmation: this.decisionOutcome.confirmation ?? "",
 						},
 						// technicalStory has no MADR 4.0 equivalent — store in moreInformation for round-trip
 						moreInformation: this.technicalStory ?? "",
+						knownTechDebt: this.knownTechDebt.filter((item: string) => item),
 						links: this.links,
 						tc: this.tcForSaving,
 						fullPath: this.fullPath,

@@ -73,13 +73,17 @@
 			:canPick="!optionsFreeform"
 			ref="decisionOutcome"
 			v-model:explanation="decisionOutcome.explanation"
-			v-model:positiveConsequences="decisionOutcome.positiveConsequences"
-			v-model:negativeConsequences="decisionOutcome.negativeConsequences"
 			v-model:confirmation="decisionOutcome.confirmation"
 			@validate="validate('explanation')"
 			@updateArray="validateAll"
 			:key="dataFetched"
 		></TemplateDecisionOutcomeProfessionalSection>
+		<hr />
+		<TemplateKnownTechDebtSection
+			v-model:knownTechDebt="knownTechDebt"
+			@update:knownTechDebt="sendInput"
+			:key="`debt-${dataFetched}`"
+		></TemplateKnownTechDebtSection>
 		<hr />
 		<TemplateLinksSection
 			:linksProp="links"
@@ -108,6 +112,7 @@
 	import TemplateConsideredOptionsProfessionalSection from "./TemplateConsideredOptionsProfessionalSection.vue";
 	import TemplateDecisionOutcomeProfessionalSection from "./TemplateDecisionOutcomeProfessionalSection.vue";
 	import TemplateLinksSection from "./TemplateLinksSection.vue";
+	import TemplateKnownTechDebtSection from "./TemplateKnownTechDebtSection.vue";
 	import TemplateTCAnnotationProfessionalSection from "./TemplateTCAnnotationProfessionalSection.vue";
 
 	export default defineComponent({
@@ -122,6 +127,7 @@
 			TemplateConsideredOptionsProfessionalSection,
 			TemplateDecisionOutcomeProfessionalSection,
 			TemplateLinksSection,
+			TemplateKnownTechDebtSection,
 			TemplateTCAnnotationProfessionalSection,
 		},
 		mixins: [vscode, adrData],

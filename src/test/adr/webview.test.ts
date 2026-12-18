@@ -6,6 +6,7 @@ import { Arg } from "../../adr/model";
 import { matchOption } from "../../adr/normalise";
 import { readAdr } from "../../adr/read";
 import { pickOption } from "../../adr/selection";
+import { clearWebviewTc, webviewTcHasContent } from "../../adr/webview-tc";
 import { fromWebview, isDetailed, mergeArgs, toWebview, WebviewAdr } from "../../adr/webview";
 import { writeAdr } from "../../adr/write";
 import { publicCorpus, variant, VARIANTS } from "../corpus/corpus";
@@ -276,6 +277,111 @@ describe("sections edited as text", () => {
 		expect(changedLines(text, result.text)).toEqual({ added: [`Chosen option: "${picked}"`], removed: [] });
 		const lines = result.text.split("\n");
 		expect(lines[lines.indexOf(`Chosen option: "${picked}"`) + 2]).toMatch(/^\*\*Storage\*\*/);
+	});
+});
+
+describe("Neutral consequences, Known Tech Debt and removing TC", () => {
+	const file = (id: string) => CORPUS.find((f) => f.id === id)!.lf;
+	const changedLines = (before: string, after: string) => {
+		const a = before.split("\n");
+		const b = after.split("\n");
+		return { added: b.filter((l) => !a.includes(l)), removed: a.filter((l) => !b.includes(l)) };
+	};
+
+	test("Neutral consequences are shown, and unlabelled ones counted", () => {
+		const shown = toWebview(readAdr(file("patterns/consequence-mix.md")).fields, "/x.md");
+		expect(shown.decisionOutcome.neutralConsequences).toEqual([
+			"the search index must be rebuilt after notes change outside the app",
+		]);
+		expect(shown.decisionOutcome.unlabelledConsequences).toBe(1);
+	});
+
+	test("editing a Neutral consequence changes only that bullet; the unlabelled one stays", () => {
+		const text = file("patterns/consequence-mix.md");
+		const result = saveThroughWebview(text, (w) => {
+			w.decisionOutcome.neutralConsequences = ["the search index is rebuilt in the background"];
+		});
+		expect(result.written).toEqual(["consequences"]);
+		expect(changedLines(text, result.text)).toEqual({
+			added: ["* Neutral, because the search index is rebuilt in the background"],
+			removed: ["* Neutral, because the search index must be rebuilt after notes change outside the app"],
+		});
+	});
+
+	test("a new Neutral consequence goes after the existing Neutral one", () => {
+		const text = file("patterns/consequence-mix.md");
+		const result = saveThroughWebview(text, (w) => {
+			w.decisionOutcome.neutralConsequences.push("notes keep their file names");
+		});
+		const lines = result.text.split("\n");
+		const i = lines.indexOf("* Neutral, because notes keep their file names");
+		expect(lines[i - 1]).toBe("* Neutral, because the search index must be rebuilt after notes change outside the app");
+	});
+
+	test("adding a Known Tech Debt item appends it to the existing section, whatever its heading", () => {
+		const text = file("patterns/known-tech-debt.md");
+		const result = saveThroughWebview(text, (w) => {
+			expect(w.knownTechDebt).toHaveLength(3);
+			w.knownTechDebt.push("Icons are still PNGs");
+		});
+		expect(result.written).toEqual(["knownTechDebt"]);
+		expect(changedLines(text, result.text)).toEqual({ added: ["* Icons are still PNGs"], removed: [] });
+	});
+
+	test("an ADR without the section gets a new ## Known Tech Debt after its nearest earlier section", () => {
+		// This file has More Information before Pros and Cons; the new section follows More Information.
+		const text = file("patterns/consequence-mix.md");
+		const result = saveThroughWebview(text, (w) => {
+			w.knownTechDebt = ["The index format has no version number"];
+		});
+		const headings = result.text.split("\n").filter((l) => l.startsWith("## "));
+		expect(headings.slice(-3)).toEqual([
+			"## More Information",
+			"## Known Tech Debt",
+			"## Pros and Cons of the Options",
+		]);
+		expect(result.text).toContain("## Known Tech Debt\n\n* The index format has no version number\n");
+	});
+
+	test("emptying Known Tech Debt removes the section", () => {
+		const text = file("patterns/known-tech-debt.md");
+		const result = saveThroughWebview(text, (w) => {
+			w.knownTechDebt = [];
+		});
+		expect(result.text).not.toContain("Known tech debt");
+		expect(result.text).toContain("## Follow-up: on-device feedback (2026-05-22)");
+	});
+
+	test("Remove TC empties the block, and saving deletes every tc-* key", () => {
+		const text = file("patterns/known-tech-debt.md");
+		expect(text).toMatch(/^tc-/m);
+		const result = saveThroughWebview(text, (w) => {
+			expect(webviewTcHasContent(w.tc)).toBe(true);
+			clearWebviewTc(w.tc!);
+			expect(webviewTcHasContent(w.tc)).toBe(false);
+		});
+		expect(result.written).toEqual(["tc"]);
+		expect(result.text).not.toMatch(/^tc-/m);
+		expect(changedLines(text, result.text).added).toEqual([]);
+	});
+});
+
+describe("webviewTcHasContent", () => {
+	const empty = { benefit: "", category: "", conditions: "", signals: { tags: [] as string[] }, confidence: 3 };
+	test("the default confidence alone isn't content", () => {
+		expect(webviewTcHasContent(empty)).toBe(false);
+		expect(webviewTcHasContent(undefined)).toBe(false);
+	});
+	test.each([
+		["benefit", { benefit: "x" }],
+		["category", { category: "modularity" }],
+		["another confidence", { confidence: 4 }],
+		["a signal", { signals: { tags: ["defect-reduction"] } }],
+		["a signals note", { signals: { tags: [], note: "watch it" } }],
+		["status", { status: "realised" }],
+		["related", { related: ["ADR-0002"] }],
+	])("%s is content", (_, change) => {
+		expect(webviewTcHasContent({ ...empty, ...change })).toBe(true);
 	});
 });
 

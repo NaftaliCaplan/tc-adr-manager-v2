@@ -2,10 +2,10 @@
  * Translation between the reader's fields and the shapes the webview editor uses.
  *
  * The webview still speaks the field names of the old model: people as one comma-separated
- * string, an option's arguments as separate pros / neutral / cons lists, consequences as
- * Good and Bad lists only, More Information as `technicalStory`, and the old TC object.
- * Those shapes hold less than an ADR does (argument order, qualifiers, plain and Neutral
- * consequences, names containing commas), so saving maps the editor's values back onto the
+ * string, an option's arguments and the consequences as separate Good / Neutral / Bad lists,
+ * More Information as `technicalStory`, and the old TC object.
+ * Those shapes hold less than an ADR does (argument order, qualifiers, unlabelled bullets,
+ * names containing commas), so saving maps the editor's values back onto the
  * baseline: whatever the editor can't show is carried over from it, unchanged. The webview
  * always sends `tc`; `undefined` is how it says "no TC content".
  *
@@ -15,18 +15,11 @@
 import type { AdrFields, Arg, ArgKind, ParsedAdr, TcFields } from "./model";
 import { matchOption, sameText } from "./normalise";
 import type { RequiredFields } from "./selection";
+import { DEFAULT_CONFIDENCE, WebviewTc, webviewTcHasContent } from "./webview-tc";
+
+export type { WebviewTc } from "./webview-tc";
 import { IncomingFields, IncomingOption, optionIdentity } from "./write";
 
-/** The old TC object the webview edits. */
-export interface WebviewTc {
-	benefit: string;
-	category: string;
-	conditions: string;
-	signals: { tags: string[]; note?: string };
-	confidence: number;
-	status?: string;
-	related?: string[];
-}
 
 export interface WebviewOption {
 	title: string;
@@ -59,9 +52,13 @@ export interface WebviewAdr {
 		chosenOption: string;
 		explanation: string;
 		positiveConsequences: string[];
+		neutralConsequences: string[];
 		negativeConsequences: string[];
+		/** Consequence bullets without a Good/Neutral/Bad label: not editable here, kept as written. */
+		unlabelledConsequences: number;
 		confirmation: string;
 	};
+	knownTechDebt: string[];
 	links: string[];
 	tc?: WebviewTc;
 	fullPath: string;
@@ -93,10 +90,11 @@ export interface WebviewSave {
 	decisionOutcome?: {
 		chosenOption?: string;
 		explanation?: string;
-		consequences?: { good?: string[]; bad?: string[] };
+		consequences?: { good?: string[]; neutral?: string[]; bad?: string[] };
 		confirmation?: string;
 	};
 	moreInformation?: string;
+	knownTechDebt?: string[];
 	links?: string[];
 	tc?: WebviewTc;
 }
@@ -128,24 +126,10 @@ export function toWebviewTc(tc: TcFields): WebviewTc {
 		category: tc.category,
 		conditions: tc.conditions,
 		signals: { tags: [...tc.signals], note: tc.signalsNote },
-		confidence: tc.confidence ?? 3,
+		confidence: tc.confidence ?? DEFAULT_CONFIDENCE,
 		status: tc.status || undefined,
 		related: [...tc.related],
 	};
-}
-
-/** The webview's own test for "this TC block has content" (confidence 3 is its default). */
-function webviewTcHasContent(tc: WebviewTc): boolean {
-	return Boolean(
-		tc.benefit ||
-			tc.category ||
-			tc.conditions ||
-			tc.status ||
-			(tc.confidence && tc.confidence !== 3) ||
-			tc.signals?.tags?.length ||
-			tc.signals?.note ||
-			tc.related?.length
-	);
 }
 
 export function toWebview(fields: AdrFields, fullPath: string, frontmatterProblems: string[] = []): WebviewAdr {
@@ -176,9 +160,12 @@ export function toWebview(fields: AdrFields, fullPath: string, frontmatterProble
 			chosenOption: outcome.chosenOption,
 			explanation: outcome.explanation,
 			positiveConsequences: textsOf(outcome.consequences, "good"),
+			neutralConsequences: textsOf(outcome.consequences, "neutral"),
 			negativeConsequences: textsOf(outcome.consequences, "bad"),
+			unlabelledConsequences: textsOf(outcome.consequences, "plain").length,
 			confirmation: outcome.confirmation,
 		},
+		knownTechDebt: [...fields.knownTechDebt],
 		links: [...fields.links],
 		tc: fields.tc ? toWebviewTc(fields.tc) : undefined,
 		fullPath,
@@ -250,7 +237,7 @@ function fromWebviewTc(sent: WebviewTc | undefined, baseline: TcFields | null): 
 		// Emptied in the editor: no TC. A baseline the editor itself shows as empty stays as it is.
 		return baseline && webviewTcHasContent(toWebviewTc(baseline)) ? null : baseline;
 	}
-	const unchangedDefault = baseline !== null && baseline.confidence === null && sent.confidence === 3;
+	const unchangedDefault = baseline !== null && baseline.confidence === null && sent.confidence === DEFAULT_CONFIDENCE;
 	return {
 		benefit: sent.benefit ?? "",
 		category: sent.category ?? "",
@@ -300,6 +287,7 @@ export function fromWebview(sent: WebviewSave, baseline: AdrFields): IncomingFie
 			confirmation: sent.decisionOutcome?.confirmation ?? outcome.confirmation,
 		},
 		moreInformation: sent.moreInformation ?? baseline.moreInformation,
+		knownTechDebt: filled(sent.knownTechDebt) ?? baseline.knownTechDebt,
 		links: filled(sent.links) ?? baseline.links,
 		tc: fromWebviewTc(sent.tc, baseline.tc),
 	};

@@ -3,21 +3,11 @@
  * without a browser. Keep in step with `saveAdr()` in web/mixins/save-adr.ts.
  */
 import type { WebviewAdr, WebviewSave } from "../adr/webview";
+import { webviewTcHasContent } from "../adr/webview-tc";
 
 /** What `saveAdr()` in web/mixins/save-adr.ts sends for the values the webview holds. */
 export function webviewSave(w: WebviewAdr): WebviewSave {
 	const split = (s: string) => (s ? s.split(",").map((x) => x.trim()).filter(Boolean) : []);
-	const tc = w.tc;
-	const tcHasContent =
-		tc &&
-		(tc.benefit ||
-			tc.category ||
-			tc.conditions ||
-			tc.status ||
-			(tc.confidence && tc.confidence !== 3) ||
-			tc.signals?.tags?.length ||
-			tc.signals?.note ||
-			tc.related?.length);
 	return JSON.parse(
 		JSON.stringify({
 			title: w.title,
@@ -33,12 +23,17 @@ export function webviewSave(w: WebviewAdr): WebviewSave {
 			decisionOutcome: {
 				chosenOption: w.decisionOutcome.chosenOption,
 				explanation: w.decisionOutcome.explanation,
-				consequences: { good: w.decisionOutcome.positiveConsequences, bad: w.decisionOutcome.negativeConsequences },
+				consequences: {
+					good: w.decisionOutcome.positiveConsequences,
+					neutral: w.decisionOutcome.neutralConsequences,
+					bad: w.decisionOutcome.negativeConsequences,
+				},
 				confirmation: w.decisionOutcome.confirmation,
 			},
 			moreInformation: w.technicalStory,
+			knownTechDebt: w.knownTechDebt,
 			links: w.links,
-			tc: tcHasContent ? tc : undefined,
+			tc: webviewTcHasContent(w.tc) ? w.tc : undefined,
 		})
 	);
 }
