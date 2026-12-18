@@ -17,6 +17,7 @@
 		></TemplateContextAndProblemStatementSection>
 		<hr />
 		<TemplateConsideredOptionsBasicSection
+			v-if="!optionsFreeform"
 			:consideredOptionsProp="consideredOptions"
 			ref="consideredOptions"
 			v-model:consideredOptions="consideredOptions"
@@ -29,10 +30,20 @@
 			@checkSelection="checkSelection"
 			:key="dataFetched"
 		></TemplateConsideredOptionsBasicSection>
+		<TemplateFreeformTextSection
+			v-else
+			heading="Considered Options"
+			:infoText="'List the options you considered. Markdown, as it appears in the file.'"
+			note="Considered Options isn't one plain list in this ADR (for example, options grouped under bold labels), so it is edited as text. Saving replaces only this section's text; Pros and Cons are kept as written."
+			v-model="consideredOptionsText"
+			:key="`freeform-${dataFetched}`"
+		></TemplateFreeformTextSection>
 		<hr />
 		<TemplateDecisionOutcomeBasicSection
 			:decisionOutcomeProp="decisionOutcome"
 			:required="required"
+			:freeform="outcomeFreeform"
+			:canPick="!optionsFreeform"
 			ref="decisionOutcome"
 			v-model:explanation="decisionOutcome.explanation"
 			@validate="validate('explanation')"
@@ -48,6 +59,7 @@
 <script lang="ts">
 	// Mixin defining all methods, variables etc. to hold the data of an ADR
 	import adrData from "../mixins/adr-data";
+	import TemplateFreeformTextSection from "./TemplateFreeformTextSection.vue";
 	import { renameOption } from "../../src/adr/selection";
 
 	import { defineComponent } from "vue";
@@ -61,6 +73,7 @@
 	export default defineComponent({
 		name: "MadrTemplateBasic",
 		components: {
+			TemplateFreeformTextSection,
 			TemplateTitleSection,
 			TemplateContextAndProblemStatementSection,
 			TemplateConsideredOptionsBasicSection,

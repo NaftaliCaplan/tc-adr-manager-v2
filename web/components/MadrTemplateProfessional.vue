@@ -40,6 +40,7 @@
 		></TemplateDecisionDriversSection>
 		<hr />
 		<TemplateConsideredOptionsProfessionalSection
+			v-if="!optionsFreeform"
 			:consideredOptionsProp="consideredOptions"
 			ref="consideredOptions"
 			v-model:consideredOptions="consideredOptions"
@@ -56,10 +57,20 @@
 			"
 			:key="dataFetched"
 		></TemplateConsideredOptionsProfessionalSection>
+		<TemplateFreeformTextSection
+			v-else
+			heading="Considered Options"
+			:infoText="'List the options you considered. Markdown, as it appears in the file.'"
+			note="Considered Options isn't one plain list in this ADR (for example, options grouped under bold labels), so it is edited as text. Saving replaces only this section's text; Pros and Cons are kept as written."
+			v-model="consideredOptionsText"
+			:key="`freeform-${dataFetched}`"
+		></TemplateFreeformTextSection>
 		<hr />
 		<TemplateDecisionOutcomeProfessionalSection
 			:decisionOutcomeProp="decisionOutcome"
 			:required="required"
+			:freeform="outcomeFreeform"
+			:canPick="!optionsFreeform"
 			ref="decisionOutcome"
 			v-model:explanation="decisionOutcome.explanation"
 			v-model:positiveConsequences="decisionOutcome.positiveConsequences"
@@ -85,6 +96,7 @@
 
 <script lang="ts">
 	import adrData from "../mixins/adr-data";
+	import TemplateFreeformTextSection from "./TemplateFreeformTextSection.vue";
 
 	import { defineComponent } from "vue";
 	import vscode from "../mixins/vscode-api-mixin";
@@ -101,6 +113,7 @@
 	export default defineComponent({
 		name: "MadrTemplateProfessional",
 		components: {
+			TemplateFreeformTextSection,
 			TemplateDateStatusDecidersSection,
 			TemplateTitleSection,
 			TemplateTechnicalStorySection,

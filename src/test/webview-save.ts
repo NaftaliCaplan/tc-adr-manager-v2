@@ -29,6 +29,7 @@ export function webviewSave(w: WebviewAdr): WebviewSave {
 			contextAndProblemStatement: w.contextAndProblemStatement,
 			decisionDrivers: w.decisionDrivers,
 			consideredOptions: w.consideredOptions.map((o) => ({ ...o, neutral: o.neutral ?? [] })),
+			consideredOptionsText: w.consideredOptionsText,
 			decisionOutcome: {
 				chosenOption: w.decisionOutcome.chosenOption,
 				explanation: w.decisionOutcome.explanation,

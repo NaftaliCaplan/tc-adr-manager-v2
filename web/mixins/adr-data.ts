@@ -30,6 +30,10 @@ export default {
 				negativeConsequences: [] as string[],
 				confirmation: "",
 			},
+			// Sections the editor shows as text (see TemplateFreeformTextSection.vue).
+			consideredOptionsText: "",
+			optionsFreeform: false,
+			outcomeFreeform: false,
 			links: [] as string[],
 			tc: {
 				benefit: "",
@@ -119,6 +123,9 @@ export default {
 				confirmation: adr.decisionOutcome.confirmation ?? "",
 			};
 			this.links = (adr.links ?? []).filter((link) => link !== "");
+			this.consideredOptionsText = adr.consideredOptionsText ?? "";
+			this.optionsFreeform = adr.optionsFreeform ?? false;
+			this.outcomeFreeform = adr.outcomeFreeform ?? false;
 			if (adr.tc) {
 				this.tc = {
 					benefit: adr.tc.benefit ?? "",
@@ -262,6 +269,9 @@ export default {
 				decisionDrivers: this.decisionDrivers,
 				consideredOptions: this.consideredOptions,
 				decisionOutcome: this.decisionOutcome,
+				consideredOptionsText: this.consideredOptionsText,
+				optionsFreeform: this.optionsFreeform,
+				outcomeFreeform: this.outcomeFreeform,
 				links: this.links,
 				tc: this.tc,
 				fullPath: this.fullPath,
@@ -285,6 +295,10 @@ export default {
 				this.sendInput();
 			},
 			deep: true,
+		},
+		// Free-form text isn't validated either.
+		consideredOptionsText() {
+			this.sendInput();
 		},
 	},
 	mounted() {

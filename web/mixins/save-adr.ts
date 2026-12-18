@@ -31,6 +31,10 @@ export default {
 				negativeConsequences: [] as string[],
 				confirmation: "",
 			},
+			// Sections the editor shows as text (see TemplateFreeformTextSection.vue).
+			consideredOptionsText: "",
+			optionsFreeform: false,
+			outcomeFreeform: false,
 			links: [] as string[],
 			tc: {
 				benefit: "",
@@ -114,6 +118,9 @@ export default {
 				decisionDrivers: this.decisionDrivers,
 				consideredOptions: this.consideredOptions,
 				decisionOutcome: this.decisionOutcome,
+				consideredOptionsText: this.consideredOptionsText,
+				optionsFreeform: this.optionsFreeform,
+				outcomeFreeform: this.outcomeFreeform,
 				links: this.links,
 				tc: this.tc,
 				fullPath: this.fullPath,
@@ -156,6 +163,9 @@ export default {
 			links: string[];
 			tc?: Partial<TcAnnotation>;
 			fullPath: string;
+			consideredOptionsText?: string;
+			optionsFreeform?: boolean;
+			outcomeFreeform?: boolean;
 			chosenIndex?: number;
 			required?: typeof ALL_REQUIRED;
 			frontmatterProblems?: string[];
@@ -181,6 +191,9 @@ export default {
 			this.links = fields.links;
 			this.tc = fields.tc ?? this.tc;
 			this.fullPath = fields.fullPath;
+			this.consideredOptionsText = fields.consideredOptionsText ?? "";
+			this.optionsFreeform = fields.optionsFreeform ?? false;
+			this.outcomeFreeform = fields.outcomeFreeform ?? false;
 			this.chosenIndex = fields.chosenIndex ?? -1;
 			this.required = { ...ALL_REQUIRED, ...(fields.required ?? {}) };
 			this.frontmatterProblems = fields.frontmatterProblems ?? [];
@@ -279,6 +292,7 @@ export default {
 							...o,
 							neutral: o.neutral ?? [],
 						})),
+						consideredOptionsText: this.consideredOptionsText,
 						decisionOutcome: {
 							chosenOption: this.decisionOutcome.chosenOption,
 							explanation: this.decisionOutcome.explanation,

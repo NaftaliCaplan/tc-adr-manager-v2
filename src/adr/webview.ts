@@ -49,6 +49,12 @@ export interface WebviewAdr {
 	contextAndProblemStatement: string;
 	decisionDrivers: string[];
 	consideredOptions: WebviewOption[];
+	/** The Considered Options section as text, when it isn't one plain list ("" otherwise). */
+	consideredOptionsText: string;
+	/** Considered Options is edited as text (grouped options, prose) instead of option cards. */
+	optionsFreeform: boolean;
+	/** The file has no `Chosen option:` line: the outcome is edited as one block of text. */
+	outcomeFreeform: boolean;
 	decisionOutcome: {
 		chosenOption: string;
 		explanation: string;
@@ -81,6 +87,7 @@ export interface WebviewSave {
 	contextAndProblemStatement?: string;
 	decisionDrivers?: string[];
 	consideredOptions?: WebviewOption[];
+	consideredOptionsText?: string;
 	chosenOption?: string;
 	explanation?: string;
 	decisionOutcome?: {
@@ -162,6 +169,9 @@ export function toWebview(fields: AdrFields, fullPath: string, frontmatterProble
 			neutral: textsOf(o.args, "neutral"),
 			cons: textsOf(o.args, "bad"),
 		})),
+		consideredOptionsText: fields.consideredOptionsText,
+		optionsFreeform: fields.consideredOptionsText !== "",
+		outcomeFreeform: outcome.chosenOption === "",
 		decisionOutcome: {
 			chosenOption: outcome.chosenOption,
 			explanation: outcome.explanation,
@@ -280,6 +290,7 @@ export function fromWebview(sent: WebviewSave, baseline: AdrFields): IncomingFie
 		contextAndProblemStatement: sent.contextAndProblemStatement ?? baseline.contextAndProblemStatement,
 		decisionDrivers: filled(sent.decisionDrivers) ?? baseline.decisionDrivers,
 		consideredOptions: options,
+		consideredOptionsText: sent.consideredOptionsText ?? baseline.consideredOptionsText,
 		decisionOutcome: {
 			chosenOption: sent.decisionOutcome?.chosenOption ?? sent.chosenOption ?? outcome.chosenOption,
 			explanation: sent.decisionOutcome?.explanation ?? sent.explanation ?? outcome.explanation,

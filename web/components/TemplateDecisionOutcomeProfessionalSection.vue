@@ -11,11 +11,13 @@
 				There must be one chosen option
 			</h3>
 			<h4 id="chosen-option-note" v-else-if="!decisionOutcome.chosenOption">
-				This ADR has no <code>Chosen option:</code> line. Click an option to add one.
+				This ADR has no <code>Chosen option:</code> line; its outcome is the text below.
+				<template v-if="canPick">Click an option above to add one.</template>
 			</h4>
+			<h4 id="chosen-option-note" v-else-if="freeform">Saving adds a <code>Chosen option:</code> line above this text.</h4>
 		</div>
-		<div id="explanation">
-			<h3>because</h3>
+		<div id="explanation" :class="{ freeform }">
+			<h3 v-if="!freeform">because</h3>
 			<div id="explanation-input-container">
 				<textarea
 					id="auto-grow-explanation"
@@ -157,6 +159,10 @@
 			};
 		},
 		props: {
+			/** The file has no `Chosen option:` line: the outcome is one block of text, shown as written. */
+			freeform: { type: Boolean, default: false },
+			/** Options can be clicked to choose one (not when Considered Options is edited as text). */
+			canPick: { type: Boolean, default: true },
 			/** Which fields must be filled (see RequiredFields in src/adr/selection.ts). */
 			required: {
 				type: Object as PropType<RequiredFields>,
@@ -360,6 +366,16 @@
 		margin-top: 1.5rem;
 		& h3 {
 			margin-right: 2rem;
+		}
+	}
+
+	#explanation.freeform {
+		margin-top: 0.5rem;
+
+		& #auto-grow-explanation {
+			min-height: 8rem;
+			font-family: var(--vscode-editor-font-family);
+			font-size: var(--vscode-editor-font-size);
 		}
 	}
 

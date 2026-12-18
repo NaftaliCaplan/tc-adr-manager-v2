@@ -225,3 +225,57 @@ describe("the chosen option when an ADR is opened", () => {
 		);
 	});
 });
+
+describe("sections edited as text", () => {
+	const file = (id: string) => CORPUS.find((f) => f.id === id)!.lf;
+	/** Lines of `after` that aren't in `before`, and the other way round. */
+	const changedLines = (before: string, after: string) => {
+		const a = before.split("\n");
+		const b = after.split("\n");
+		return { added: b.filter((l) => !a.includes(l)), removed: a.filter((l) => !b.includes(l)) };
+	};
+
+	test("grouped Considered Options are sent as text and only that text changes", () => {
+		const text = file("patterns/grouped-options.md");
+		const result = saveThroughWebview(text, (w) => {
+			expect(w.optionsFreeform).toBe(true);
+			expect(w.consideredOptionsText).toContain("**How to retry**");
+			w.consideredOptionsText = w.consideredOptionsText.replace("Resumable chunked upload", "Resumable chunked upload (tus)");
+		});
+		expect(result.written).toEqual(["consideredOptionsText"]);
+		expect(changedLines(text, result.text)).toEqual({
+			added: ["* Resumable chunked upload (tus)"],
+			removed: ["* Resumable chunked upload"],
+		});
+	});
+
+	test("a plain options list isn't free-form", () => {
+		const shown = toWebview(readAdr(file("repo/0001-tc-annotations-stored-in-yaml-frontmatter.md")).fields, "/x.md");
+		expect(shown).toMatchObject({ optionsFreeform: false, consideredOptionsText: "", outcomeFreeform: false });
+	});
+
+	test("an outcome without a Chosen option line is edited as its text", () => {
+		const text = file("patterns/bold-lead-in-outcome.md");
+		const result = saveThroughWebview(text, (w) => {
+			expect(w.outcomeFreeform).toBe(true);
+			expect(w.decisionOutcome.explanation).toMatch(/^\*\*Storage\*\*/);
+			w.decisionOutcome.explanation += "\n\nAdded paragraph.";
+		});
+		expect(result.written).toEqual(["explanation"]);
+		expect(changedLines(text, result.text)).toEqual({ added: ["Added paragraph."], removed: [] });
+	});
+
+	test("picking an option for a free-form outcome adds a Chosen option line above the text", () => {
+		const text = file("patterns/bold-lead-in-outcome.md");
+		let picked = "";
+		const result = saveThroughWebview(text, (w) => {
+			picked = w.consideredOptions[1].title;
+			w.decisionOutcome.chosenOption = picked;
+		});
+		expect(result.written).toEqual(["chosenOption"]);
+		expect(changedLines(text, result.text)).toEqual({ added: [`Chosen option: "${picked}"`], removed: [] });
+		const lines = result.text.split("\n");
+		expect(lines[lines.indexOf(`Chosen option: "${picked}"`) + 2]).toMatch(/^\*\*Storage\*\*/);
+	});
+});
+
