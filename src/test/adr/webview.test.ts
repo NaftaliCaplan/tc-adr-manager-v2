@@ -1,13 +1,13 @@
 /**
  * @jest-environment node
  */
-import { differingFields } from "../../adr/compare";
+import { copyField, differingFields } from "../../adr/compare";
 import { Arg } from "../../adr/model";
 import { matchOption } from "../../adr/normalise";
 import { readAdr } from "../../adr/read";
 import { pickOption } from "../../adr/selection";
 import { clearWebviewTc, webviewTcHasContent } from "../../adr/webview-tc";
-import { fromWebview, isDetailed, mergeArgs, toWebview, WebviewAdr } from "../../adr/webview";
+import { fromWebview, isDetailed, mergeArgs, shownAfterSave, toWebview, WebviewAdr, webviewEdits } from "../../adr/webview";
 import { writeAdr } from "../../adr/write";
 import { publicCorpus, variant, VARIANTS } from "../corpus/corpus";
 import { webviewSave } from "../webview-save";
@@ -28,6 +28,8 @@ describe("opening and saving in the webview without edits", () => {
 	test.each(CORPUS.flatMap((f) => VARIANTS.map((v) => [f.id, v, variant(f, v)] as const)))("%s (%s) changes nothing", (_, __, text) => {
 		const baseline = readAdr(text).fields;
 		expect(differingFields(baseline, fromWebview(webviewSave(toWebview(baseline, "/x.md")), baseline))).toEqual([]);
+		// So a change to the file reloads the editor silently, rather than showing the banner
+		expect(webviewEdits(webviewSave(toWebview(baseline, "/x.md")), baseline)).toEqual([]);
 		expect(saveThroughWebview(text).edits).toEqual([]);
 	});
 });
@@ -385,3 +387,114 @@ describe("webviewTcHasContent", () => {
 	});
 });
 
+describe("webviewEdits: whether the editor has unsaved edits", () => {
+	const text = CORPUS.find((f) => f.id === "patterns/known-tech-debt.md")!.lf;
+	const edits = (change: (w: WebviewAdr) => void) => {
+		const baseline = readAdr(text).fields;
+		const shown = toWebview(baseline, "/x.md");
+		change(shown);
+		return webviewEdits(webviewSave(shown), baseline);
+	};
+
+	test("names each edited field", () => {
+		expect(
+			edits((w) => {
+				w.status = "superseded";
+				w.knownTechDebt.push("one more item");
+			})
+		).toEqual(["status", "knownTechDebt"]);
+	});
+
+	test("ignores what a save would ignore: blank list items, re-typed people", () => {
+		expect(
+			edits((w) => {
+				w.knownTechDebt.push("  ");
+				w.decisionDrivers.push("");
+				w.deciders = w.deciders.split(",").map((p) => ` ${p.trim()} `).join(",");
+			})
+		).toEqual([]);
+	});
+
+	test("removing the TC annotation is an edit", () => {
+		expect(edits((w) => clearWebviewTc(w.tc!))).toEqual(["tc"]);
+	});
+
+	test("agrees with what saving writes", () => {
+		const baseline = readAdr(text).fields;
+		const shown = toWebview(baseline, "/x.md");
+		shown.contextAndProblemStatement += " More context.";
+		shown.decisionOutcome.negativeConsequences.push("Bad, but new");
+		const sent = webviewSave(shown);
+		expect(webviewEdits(sent, baseline)).toEqual(writeAdr(text, baseline, fromWebview(sent, baseline)).written);
+	});
+});
+
+describe("shownAfterSave: the editor after saving while the file changed outside it", () => {
+	const opened = CORPUS.find((f) => f.id === "patterns/known-tech-debt.md")!.lf;
+	const baseline = readAdr(opened).fields;
+	const outsideContext = "Changed in the text editor.";
+	// The text editor replaced the Context section's text after the ADR was opened.
+	const changedOutside = writeAdr(opened, baseline, { ...clone(baseline), contextAndProblemStatement: outsideContext } as never).text;
+
+	/** The editor edits `change`, and saves into the changed file (opened as `baseline`). */
+	function save(change: (w: WebviewAdr) => void) {
+		const shownBefore = toWebview(baseline, "/x.md");
+		change(shownBefore);
+		const sent = webviewSave(shownBefore);
+		const result = writeAdr(changedOutside, baseline, fromWebview(sent, baseline));
+		const saved = readAdr(result.text).fields;
+		const newBaseline = clone(saved);
+		result.conflicts.forEach((f) => copyField(newBaseline, f, baseline));
+		return { result, saved, newBaseline, shown: shownAfterSave(sent, baseline, saved, result.conflicts) };
+	}
+
+	test("the file's change shows after saving, and the next save doesn't write the old text back (F5 step 2)", () => {
+		const { result, newBaseline, shown } = save((w) => (w.status = "superseded"));
+		expect(result.written).toEqual(["status"]);
+		expect(shown!.contextAndProblemStatement).toBe(outsideContext);
+		expect(shown!.status).toBe("superseded");
+		const again = writeAdr(result.text, newBaseline, fromWebview(webviewSave(toWebview(shown!, "/x.md")), newBaseline));
+		expect(again.edits).toEqual([]);
+	});
+
+	test("a field skipped as a conflict keeps the editor's value, and still conflicts", () => {
+		const editorContext = "Changed in the ADR Manager.";
+		const { result, newBaseline, shown } = save((w) => {
+			w.status = "superseded";
+			w.contextAndProblemStatement = editorContext;
+		});
+		expect(result.conflicts).toEqual(["contextAndProblemStatement"]);
+		// The only change outside the editor was the conflicting field, so the editor already shows the right values.
+		expect(shown).toBeUndefined();
+		const stillShown = toWebview(baseline, "/x.md");
+		stillShown.status = "superseded";
+		stillShown.contextAndProblemStatement = editorContext;
+		const again = writeAdr(result.text, newBaseline, fromWebview(webviewSave(stillShown), newBaseline));
+		expect(again.conflicts).toEqual(["contextAndProblemStatement"]);
+		expect(again.edits).toEqual([]);
+	});
+
+	test("with a conflict, other fields changed outside the editor still show", () => {
+		const outsideBoth = writeAdr(
+			opened,
+			baseline,
+			{ ...clone(baseline), contextAndProblemStatement: outsideContext, decisionDrivers: ["a driver added outside"] } as never
+		).text;
+		const shownBefore = toWebview(baseline, "/x.md");
+		shownBefore.contextAndProblemStatement = "Changed in the ADR Manager.";
+		const sent = webviewSave(shownBefore);
+		const result = writeAdr(outsideBoth, baseline, fromWebview(sent, baseline));
+		const shown = shownAfterSave(sent, baseline, readAdr(result.text).fields, result.conflicts);
+		expect(shown!.contextAndProblemStatement).toBe("Changed in the ADR Manager.");
+		expect(shown!.decisionDrivers).toEqual(["a driver added outside"]);
+	});
+
+	test("nothing to refresh when the file wasn't changed outside the editor", () => {
+		const shownBefore = toWebview(baseline, "/x.md");
+		shownBefore.status = "superseded";
+		shownBefore.knownTechDebt.push("");
+		const sent = webviewSave(shownBefore);
+		const saved = readAdr(writeAdr(opened, baseline, fromWebview(sent, baseline)).text).fields;
+		expect(shownAfterSave(sent, baseline, saved, [])).toBeUndefined();
+	});
+});

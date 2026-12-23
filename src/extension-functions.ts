@@ -2,7 +2,7 @@
 import * as vscode from "vscode";
 import { copyField } from "./adr/compare";
 import { withEol } from "./adr/edits";
-import type { AdrFields } from "./adr/model";
+import type { AdrFields, ParsedAdr } from "./adr/model";
 import { readAdr } from "./adr/read";
 import { fromWebview, isDetailed, WebviewSave } from "./adr/webview";
 import { createAdr, writeAdr, WriteResult, WriteVerificationError } from "./adr/write";
@@ -350,6 +350,8 @@ export interface SaveOutcome {
 	uri: vscode.Uri;
 	/** What the editor should compare its next save against. */
 	baseline: AdrFields;
+	/** The ADR as saved. */
+	saved: ParsedAdr;
 	written: string[];
 	conflicts: string[];
 	unsupported: { field: string; reason: string }[];
@@ -404,11 +406,12 @@ export async function saveAdr(uri: vscode.Uri, sent: WebviewSave, baseline: AdrF
 	}
 
 	// Fields skipped as conflicts keep their old baseline, so they conflict again until reloaded.
-	const newBaseline = readAdr(doc.getText()).fields;
+	const saved = readAdr(doc.getText());
+	const newBaseline = JSON.parse(JSON.stringify(saved.fields)) as AdrFields;
 	result.conflicts.forEach((field) => copyField(newBaseline, field, baseline));
 
 	const renamed = result.written.includes("title") ? await renameForTitle(uri, newBaseline.title) : uri;
-	return { uri: renamed, baseline: newBaseline, written: result.written, conflicts: result.conflicts, unsupported: result.unsupported };
+	return { uri: renamed, baseline: newBaseline, saved, written: result.written, conflicts: result.conflicts, unsupported: result.unsupported };
 }
 
 /**

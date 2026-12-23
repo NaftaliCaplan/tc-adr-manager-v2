@@ -66,8 +66,8 @@ export default {
 				chosenOption: false,
 				explanation: false,
 			},
-			// key to re-render components upon receiving values of an existing ADR
-			dataFetched: false,
+			// Key that re-renders the sections each time an ADR's values arrive (opening or reloading it)
+			dataFetched: 0,
 		};
 	},
 	methods: {
@@ -155,7 +155,7 @@ export default {
 			const index =
 				adr.chosenIndex ?? this.consideredOptions.findIndex((o) => o.title === this.decisionOutcome.chosenOption);
 			this.applySelection({ index, chosen: this.decisionOutcome.chosenOption });
-			this.dataFetched = true;
+			this.dataFetched++;
 			this.validateAll();
 		},
 		/**

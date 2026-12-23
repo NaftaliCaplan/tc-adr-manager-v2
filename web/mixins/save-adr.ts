@@ -57,6 +57,10 @@ export default {
 			chosenIndex: -1,
 			required: { ...ALL_REQUIRED },
 			frontmatterProblems: [] as string[],
+			// Whether the ADR's file is as the editor was given it ("ok"), changed outside the
+			// editor while it has unsaved edits ("changed", naming `changedFields`), or gone ("missing").
+			fileState: "ok" as "ok" | "changed" | "missing",
+			changedFields: "",
 		};
 	},
 	computed: {
@@ -268,50 +272,46 @@ export default {
 				);
 			}
 		},
-		/**
-		 * Sends a message to the extension to create and save the ADR as a Markdown file
-		 * in the ADR directory.
-		 */
+		/** Sends the editor's values to the extension to be saved into the ADR's file. */
 		saveAdr() {
-			this.sendMessage(
-				"saveAdr",
-				JSON.stringify({
-					adr: {
-						yaml: this.yaml,
-						title: this.title,
-						oldTitle: this.oldTitle,
-						date: this.date,
-						status: this.status,
-						// Map webview legacy fields back to MADR 4.0 data model
-						decisionMakers: this.deciders ? this.deciders.split(",").map((s: string) => s.trim()).filter(Boolean) : [],
-						consulted: this.consulted ? this.consulted.split(",").map((s: string) => s.trim()).filter(Boolean) : [],
-						informed: this.informed ? this.informed.split(",").map((s: string) => s.trim()).filter(Boolean) : [],
-						contextAndProblemStatement: this.contextAndProblemStatement,
-						decisionDrivers: this.decisionDrivers,
-						consideredOptions: (this.consideredOptions ?? []).map((o: any) => ({
-							...o,
-							neutral: o.neutral ?? [],
-						})),
-						consideredOptionsText: this.consideredOptionsText,
-						decisionOutcome: {
-							chosenOption: this.decisionOutcome.chosenOption,
-							explanation: this.decisionOutcome.explanation,
-							consequences: {
-								good: this.decisionOutcome.positiveConsequences ?? [],
-								neutral: this.decisionOutcome.neutralConsequences ?? [],
-								bad: this.decisionOutcome.negativeConsequences ?? [],
-							},
-							confirmation: this.decisionOutcome.confirmation ?? "",
-						},
-						// technicalStory has no MADR 4.0 equivalent — store in moreInformation for round-trip
-						moreInformation: this.technicalStory ?? "",
-						knownTechDebt: this.knownTechDebt.filter((item: string) => item),
-						links: this.links,
-						tc: this.tcForSaving,
-						fullPath: this.fullPath,
+			this.sendMessage("saveAdr", JSON.stringify({ adr: this.savePayload() }));
+		},
+		/** The editor's values as the extension saves them (see WebviewSave in src/adr/webview.ts). */
+		savePayload() {
+			return {
+				yaml: this.yaml,
+				title: this.title,
+				oldTitle: this.oldTitle,
+				date: this.date,
+				status: this.status,
+				// Map webview legacy fields back to MADR 4.0 data model
+				decisionMakers: this.deciders ? this.deciders.split(",").map((s: string) => s.trim()).filter(Boolean) : [],
+				consulted: this.consulted ? this.consulted.split(",").map((s: string) => s.trim()).filter(Boolean) : [],
+				informed: this.informed ? this.informed.split(",").map((s: string) => s.trim()).filter(Boolean) : [],
+				contextAndProblemStatement: this.contextAndProblemStatement,
+				decisionDrivers: this.decisionDrivers,
+				consideredOptions: (this.consideredOptions ?? []).map((o: any) => ({
+					...o,
+					neutral: o.neutral ?? [],
+				})),
+				consideredOptionsText: this.consideredOptionsText,
+				decisionOutcome: {
+					chosenOption: this.decisionOutcome.chosenOption,
+					explanation: this.decisionOutcome.explanation,
+					consequences: {
+						good: this.decisionOutcome.positiveConsequences ?? [],
+						neutral: this.decisionOutcome.neutralConsequences ?? [],
+						bad: this.decisionOutcome.negativeConsequences ?? [],
 					},
-				})
-			);
+					confirmation: this.decisionOutcome.confirmation ?? "",
+				},
+				// technicalStory has no MADR 4.0 equivalent — store in moreInformation for round-trip
+				moreInformation: this.technicalStory ?? "",
+				knownTechDebt: this.knownTechDebt.filter((item: string) => item),
+				links: this.links,
+				tc: this.tcForSaving,
+				fullPath: this.fullPath,
+			};
 		},
 		/**
 		 * Sends a message to the extension to open the ADR in the text editor.
@@ -348,8 +348,15 @@ export default {
 					this.fullPath = message.newPath;
 					break;
 				}
-				case "updateFileStatus": {
-					this.sendMessage("updateFileStatus", { fullPath: this.fullPath });
+				// The ADR's file changed outside the editor: the extension asks for the editor's
+				// values, to reload silently if there are no unsaved edits.
+				case "fileChanged": {
+					this.sendMessage("currentEdits", JSON.stringify({ adr: this.savePayload() }));
+					break;
+				}
+				case "fileStatus": {
+					this.fileState = message.state;
+					this.changedFields = message.fields;
 					break;
 				}
 			}

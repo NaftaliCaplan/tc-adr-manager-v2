@@ -16,6 +16,12 @@
 				<h4>Professional</h4>
 			</div>
 		</div>
+		<FileStatusBanner
+			:state="fileState"
+			:fields="changedFields"
+			@reload="sendMessage('reloadAdr')"
+			@dismiss="fileState = 'ok'"
+		/>
 		<div class="banner warning" v-if="frontmatterProblems.length">
 			<i class="codicon codicon-warning"></i>
 			<span>
@@ -32,7 +38,7 @@
 			></MadrTemplateProfessional>
 		</div>
 		<div class="buttonGroup">
-			<button id="createButton" :disabled="!validated" @click="saveAdr">Save ADR</button>
+			<button id="createButton" :disabled="!validated || fileState === 'missing'" @click="saveAdr">Save ADR</button>
 		</div>
 	</div>
 </template>
@@ -42,6 +48,7 @@
 <script lang="ts">
 	import { defineComponent } from "vue";
 	import MadrTemplateProfessional from "../components/MadrTemplateProfessional.vue";
+	import FileStatusBanner from "../components/FileStatusBanner.vue";
 	import Toggle from "@vueform/toggle";
 	import vscode from "../mixins/vscode-api-mixin";
 	import saveAdr from "../mixins/save-adr";
@@ -49,6 +56,7 @@
 	export default defineComponent({
 		components: {
 			MadrTemplateProfessional,
+			FileStatusBanner,
 			Toggle,
 		},
 		mixins: [vscode, saveAdr],

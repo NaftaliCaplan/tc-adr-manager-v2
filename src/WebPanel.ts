@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { getNonce } from "./plugins/utils";
+import { newNonce, webviewHtml } from "./webview-html";
 import {
 	containsOnlyRootFolders,
 	createAdrFromWebview,
@@ -13,10 +13,16 @@ import {
 	saveAdr,
 	treatAsMultiRoot,
 } from "./extension-functions";
-import { FIELD_LABELS } from "./adr/compare";
-import type { AdrFields } from "./adr/model";
+import { differingFields, FIELD_LABELS } from "./adr/compare";
+import type { AdrFields, ParsedAdr } from "./adr/model";
 import { readAdr } from "./adr/read";
-import { AdrSummary, summarise, toWebview, WebviewSave } from "./adr/webview";
+import { AdrSummary, shownAfterSave, summarise, toWebview, webviewEdits, WebviewSave } from "./adr/webview";
+
+/** A save or "what are your edits?" reply from the editor: its values, and the ADR it shows. */
+type SentAdr = WebviewSave & { fullPath: string };
+
+/** Field names as the editor labels them, without repeats. */
+const fieldLabels = (fields: string[]) => [...new Set(fields.map((f) => FIELD_LABELS[f] ?? f))].join(", ");
 
 export class WebPanel {
 	/**
@@ -31,10 +37,13 @@ export class WebPanel {
 	private _disposables: vscode.Disposable[] = [];
 	private _pendingAdrMessage: object | undefined;
 	/**
-	 * For each ADR opened in the editor (by path): the fields it was given, which its next save
-	 * is compared against. Saving is only accepted for ADRs opened here.
+	 * The ADR the editor shows, and the fields it was given: its next save is compared against
+	 * them. Saving is only accepted for this ADR. Undefined when no ADR is open.
 	 */
-	private readonly _baselines = new Map<string, AdrFields>();
+	private _viewing: { uri: vscode.Uri; baseline: AdrFields } | undefined;
+	/** True while a save runs: its own file changes aren't reported as outside changes. */
+	private _saving = false;
+	private _fileCheckTimer: ReturnType<typeof setTimeout> | undefined;
 
 	/**
 	 * Creates or shows a panel that displays a webview with the specified view using a string key.
@@ -59,6 +68,11 @@ export class WebPanel {
 			{
 				enableScripts: true,
 				retainContextWhenHidden: true,
+				// The page may load only the extension's built webview files and assets.
+				localResourceRoots: [
+					vscode.Uri.joinPath(extensionUri, "dist", "web"),
+					vscode.Uri.joinPath(extensionUri, "assets"),
+				],
 			}
 		);
 
@@ -103,11 +117,15 @@ export class WebPanel {
 							this._panel.webview.postMessage(this._pendingAdrMessage);
 							this._pendingAdrMessage = undefined;
 						}
+						// A page that mounted after a mode switch has no banner yet: recheck the file.
+						this.scheduleFileCheck();
 						return;
 					}
 					case "view": {
-						const fileUri = vscode.Uri.file(e.data.fullPath);
-						await this.viewAdr(fileUri);
+						const fileUri = await this.trustedAdr(e.data?.fullPath);
+						if (fileUri) {
+							await this.viewAdr(fileUri);
+						}
 						return;
 					}
 					case "fetchAdrs": {
@@ -123,18 +141,25 @@ export class WebPanel {
 						return;
 					}
 					case "requestEdit": {
-						const fileUri = vscode.Uri.file(e.data.fullPath);
-						vscode.window.showTextDocument(await vscode.workspace.openTextDocument(fileUri));
+						const fileUri = await this.trustedAdr(e.data?.fullPath);
+						if (fileUri) {
+							vscode.window.showTextDocument(await vscode.workspace.openTextDocument(fileUri));
+						}
 						return;
 					}
 					case "requestDelete": {
+						const fileUri = await this.trustedAdr(e.data?.fullPath);
+						if (!fileUri) {
+							return;
+						}
+						const name = fileUri.path.substring(fileUri.path.lastIndexOf("/") + 1);
 						const selection = await vscode.window.showWarningMessage(
-							`Are you sure you want to delete the ADR "${e.data.title}"?`,
+							`Are you sure you want to delete the ADR "${name}"?`,
 							"Yes",
 							"Cancel"
 						);
 						if (selection === "Yes") {
-							await vscode.workspace.fs.delete(vscode.Uri.file(e.data.fullPath), {
+							await vscode.workspace.fs.delete(fileUri, {
 								useTrash: true,
 							});
 							vscode.window.showInformationMessage("ADR deleted.");
@@ -200,13 +225,13 @@ export class WebPanel {
 						vscode.commands.executeCommand("vscode-adr-manager.openViewAdrWebView", "", "view-basic");
 						return;
 					}
-					case "updateFileStatus": {
-						try {
-							const tryRead = await vscode.workspace.fs.readFile(vscode.Uri.file(e.data.fullPath));
-						} catch (FileSystemError) {
-							vscode.window.showErrorMessage("The ADR file has changed unexpectedly.");
-							vscode.commands.executeCommand("vscode-adr-manager.openMainWebView");
-						}
+					case "currentEdits": {
+						await this.onCurrentEdits(JSON.parse(e.data).adr);
+						return;
+					}
+					case "reloadAdr": {
+						await this.reloadViewed();
+						return;
 					}
 				}
 			},
@@ -218,34 +243,48 @@ export class WebPanel {
 	 * Saves the editor's values into the ADR it opened, then reports what couldn't be saved.
 	 * @param sent The values the webview sends, with the `fullPath` of the ADR it shows
 	 */
-	private async saveAdr(sent: WebviewSave & { fullPath: string }) {
-		const baseline = this._baselines.get(sent.fullPath);
-		if (!baseline) {
+	private async saveAdr(sent: SentAdr) {
+		const viewing = this._viewing;
+		if (!viewing || sent.fullPath !== viewing.uri.path) {
 			vscode.window.showErrorMessage("This ADR wasn't opened in the ADR Manager. Open it again, then save.");
 			return;
 		}
-		const uri = vscode.Uri.file(sent.fullPath);
-		const outcome = await saveAdr(uri, sent, baseline);
+		this._saving = true;
+		let outcome;
+		try {
+			outcome = await saveAdr(viewing.uri, sent, viewing.baseline);
+		} finally {
+			this._saving = false;
+		}
+		if (outcome) {
+			this._viewing = { uri: outcome.uri, baseline: outcome.baseline };
+		}
+		// Changes made elsewhere while the save ran were ignored; look for them now.
+		this.scheduleFileCheck();
 		if (!outcome) {
 			return;
 		}
-		this._baselines.delete(sent.fullPath);
-		this._baselines.set(outcome.uri.path, outcome.baseline);
 		vscode.commands.executeCommand("vscode-adr-manager.refreshTcDashboard");
 		this._panel.webview.postMessage({ command: "saveSuccessful", newPath: outcome.uri.path });
+		const shown = shownAfterSave(sent, viewing.baseline, outcome.saved.fields, outcome.conflicts);
+		if (shown) {
+			this._panel.webview.postMessage({
+				command: "fetchAdrValues",
+				adr: JSON.stringify(toWebview(shown, outcome.uri.path, outcome.saved.frontmatter.problems)),
+			});
+		}
 
-		const labels = (fields: string[]) => [...new Set(fields.map((f) => FIELD_LABELS[f] ?? f))].join(", ");
 		for (const { field, reason } of outcome.unsupported) {
 			vscode.window.showWarningMessage(`${FIELD_LABELS[field] ?? field} was not saved: ${reason}.`);
 		}
 		if (outcome.conflicts.length > 0) {
 			const answer = await vscode.window.showWarningMessage(
-				`Not saved, because the file was changed elsewhere since it was opened: ${labels(outcome.conflicts)}. ` +
+				`Not saved, because the file was changed elsewhere since it was opened: ${fieldLabels(outcome.conflicts)}. ` +
 					"Your other changes were saved. Reload to see the file's current version (your unsaved edits to those fields are discarded).",
 				"Reload from file"
 			);
 			if (answer === "Reload from file") {
-				await this.viewAdr(outcome.uri);
+				await this.reloadViewed();
 			}
 			return;
 		}
@@ -262,6 +301,119 @@ export class WebPanel {
 	}
 
 	/**
+	 * The file a webview message names, if the extension trusts it: one of the workspace's listed
+	 * ADRs, or the ADR open in the editor. Anything else is refused, so the webview can't open,
+	 * delete or write other files.
+	 */
+	private async trustedAdr(fullPath: unknown): Promise<vscode.Uri | undefined> {
+		if (typeof fullPath === "string") {
+			if (this._viewing && fullPath === this._viewing.uri.path) {
+				return this._viewing.uri;
+			}
+			const listed = (await getAllMDs()).find((md) => md.fullPath === fullPath);
+			if (listed) {
+				return vscode.Uri.file(listed.fullPath);
+			}
+		}
+		vscode.window.showErrorMessage("ADR Manager: that file isn't one of this workspace's ADRs, so it was left alone.");
+		return undefined;
+	}
+
+	// ---- the open ADR's file changing outside the editor ---------------------------------
+
+	/**
+	 * Checks the open ADR's file shortly after `uri` changed (all files if omitted). Bursts of
+	 * events (a save writes, renames and reloads) lead to one check.
+	 */
+	private scheduleFileCheck(uri?: vscode.Uri) {
+		if (!this._viewing || (uri && uri.toString() !== this._viewing.uri.toString())) {
+			return;
+		}
+		clearTimeout(this._fileCheckTimer);
+		this._fileCheckTimer = setTimeout(() => this.checkViewedFile(), 250);
+	}
+
+	/**
+	 * The open ADR as its file has it now (its open document, if any, so unsaved text-editor
+	 * edits count, as they do when saving); undefined if the file is gone.
+	 */
+	private async readViewed(): Promise<ParsedAdr | undefined> {
+		const uri = this._viewing?.uri;
+		if (!uri) {
+			return undefined;
+		}
+		try {
+			await vscode.workspace.fs.stat(uri);
+		} catch {
+			return undefined;
+		}
+		return readAdr((await vscode.workspace.openTextDocument(uri)).getText());
+	}
+
+	/**
+	 * Compares the open ADR's file with what the editor was given. If it differs, asks the
+	 * editor for its values (answered by `currentEdits`) to decide between reloading and a banner.
+	 */
+	private async checkViewedFile() {
+		if (!this._viewing || this._saving) {
+			return;
+		}
+		const current = await this.readViewed();
+		if (!current) {
+			this.postFileStatus("missing");
+		} else if (differingFields(current.fields, this._viewing.baseline).length === 0) {
+			this.postFileStatus("ok");
+		} else {
+			this._panel.webview.postMessage({ command: "fileChanged" });
+		}
+	}
+
+	/**
+	 * The editor's answer to `fileChanged`. Without unsaved edits it is reloaded silently;
+	 * with edits it shows a banner offering to reload (user decision 2026-12-18).
+	 */
+	private async onCurrentEdits(sent: SentAdr) {
+		const viewing = this._viewing;
+		if (!viewing || sent.fullPath !== viewing.uri.path || this._saving) {
+			return;
+		}
+		if (webviewEdits(sent, viewing.baseline).length === 0) {
+			await this.reloadViewed();
+			return;
+		}
+		const current = await this.readViewed();
+		if (!current) {
+			this.postFileStatus("missing");
+		} else {
+			this.postFileStatus("changed", differingFields(current.fields, viewing.baseline));
+		}
+	}
+
+	/** Shows the open ADR's file as it is now, discarding the editor's unsaved edits. */
+	private async reloadViewed() {
+		const uri = this._viewing?.uri;
+		if (!uri) {
+			return;
+		}
+		const parsed = await this.readViewed();
+		if (!parsed) {
+			this.postFileStatus("missing");
+			return;
+		}
+		this._viewing = { uri, baseline: parsed.fields };
+		this._panel.webview.postMessage({
+			command: "fetchAdrValues",
+			adr: JSON.stringify(toWebview(parsed.fields, uri.path, parsed.frontmatter.problems)),
+		});
+		this.postFileStatus("ok");
+	}
+
+	/** Tells the editor whether its ADR's file is as it was given ("ok"), changed, or missing. */
+	private postFileStatus(state: "ok" | "changed" | "missing", fields: string[] = []) {
+		this._panel.webview.postMessage({ command: "fileStatus", state, fields: fieldLabels(fields) });
+	}
+
+	/**
 	 * Opens the Basic MADR template and fills the fields with existing values of the specified ADR.
 	 * @param fileUri The URI of the ADR file to be viewed
 	 */
@@ -270,7 +422,7 @@ export class WebPanel {
 		const mdString = (await vscode.workspace.openTextDocument(fileUri)).getText();
 		const parsed = readAdr(mdString);
 		const fields = parsed.fields;
-		this._baselines.set(fileUri.path, fields);
+		this._viewing = { uri: fileUri, baseline: fields };
 
 		// Build the message BEFORE loading the webview so that if webviewReady arrives
 		// immediately after the HTML is set, _pendingAdrMessage is already populated.
@@ -290,6 +442,7 @@ export class WebPanel {
 	 */
 	public dispose() {
 		WebPanel.currentPanel = undefined;
+		clearTimeout(this._fileCheckTimer);
 
 		// Clean up resources
 		this._panel.dispose();
@@ -307,6 +460,9 @@ export class WebPanel {
 	 * @param page A string key for a specific web view page
 	 */
 	private _update(page: string) {
+		if (!page.startsWith("view-")) {
+			this._viewing = undefined;
+		}
 		const webview = this._panel.webview;
 		this._updatePanelTitle(page);
 		this._panel.webview.html = this._getHtmlForWebview(webview, page);
@@ -353,42 +509,14 @@ export class WebPanel {
 	 * 			ID "app" depending on the specified web view page.
 	 */
 	private _getHtmlForWebview(webview: vscode.Webview, page: string) {
-		// Local path to main script run in the webview
-		const SCRIPT_URI = vscode.Uri.joinPath(this._extensionUri, "dist/web", `${page}.js`);
-		// URI to load the script in the webview
-		const SCRIPT_WEB_URI = webview.asWebviewUri(SCRIPT_URI);
-
-		// Local path to css styles
-		const STYLE_URI = vscode.Uri.joinPath(this._extensionUri, "dist/web", `${page}.css`);
-		// URI to load styles into webview
-		const STYLE_WEB_URI = webview.asWebviewUri(STYLE_URI);
-
-		// Codicons web URI — loaded from assets/ so it works in packaged release
-		// (node_modules is excluded from .vsix when using --no-dependencies)
-		const CODICONS_WEB_URI = webview.asWebviewUri(
-			vscode.Uri.joinPath(this._extensionUri, "assets", "codicon.css")
-		);
-
-		// Use a NONCE to only allow specific scripts to be run
-		const NONCE = getNonce();
-
-		return `<!DOCTYPE html>
-			<html lang="en">
-			<head>
-				<meta charset="UTF-8">
-				<meta name="viewport" content="width=device-width, initial-scale=1.0">
-				<link href="${STYLE_WEB_URI}" rel="stylesheet">
-				<link href="${CODICONS_WEB_URI}" rel="stylesheet">
-
-			</head>
-			<body>
-				<div id="app"></div>
-				<script NONCE="${NONCE}">
-					const vscode = acquireVsCodeApi();
-				</script>
-				<script NONCE="${NONCE}" src="${SCRIPT_WEB_URI}"></script>
-			</body>
-			</html>`;
+		const asset = (...path: string[]) => webview.asWebviewUri(vscode.Uri.joinPath(this._extensionUri, ...path)).toString();
+		return webviewHtml({
+			cspSource: webview.cspSource,
+			nonce: newNonce(),
+			script: asset("dist/web", `${page}.js`),
+			// Codicons come from assets/ so they work in the packaged extension (node_modules isn't in the .vsix)
+			styles: [asset("dist/web", `${page}.css`), asset("assets", "codicon.css")],
+		});
 	}
 
 	/**
@@ -418,6 +546,7 @@ export class WebPanel {
 			async (e) => {
 				this.fetchAdrs();
 				this.sendWorkspaceFolders();
+				this.scheduleFileCheck(e);
 			},
 			null,
 			this._disposables
@@ -426,9 +555,7 @@ export class WebPanel {
 			async (e) => {
 				this.fetchAdrs();
 				this.sendWorkspaceFolders();
-				if (this._panel.title.startsWith("ADR Manager - View ADR", 0)) {
-					this._panel.webview.postMessage({ command: "updateFileStatus" });
-				}
+				this.scheduleFileCheck(e);
 			},
 			null,
 			this._disposables
@@ -437,8 +564,17 @@ export class WebPanel {
 			async (e) => {
 				this.fetchAdrs();
 				this.sendWorkspaceFolders();
-				if (this._panel.title.startsWith("ADR Manager - View ADR", 0)) {
-					this._panel.webview.postMessage({ command: "updateFileStatus" });
+				this.scheduleFileCheck(e);
+			},
+			null,
+			this._disposables
+		);
+		// An open document changes without the file watcher seeing it when the text editor reloads
+		// it from disk or undoes back to the saved text; typing (the document turns dirty) isn't checked.
+		vscode.workspace.onDidChangeTextDocument(
+			(e) => {
+				if (!e.document.isDirty) {
+					this.scheduleFileCheck(e.document.uri);
 				}
 			},
 			null,

@@ -23,6 +23,8 @@
   * The professional editor shows consequences as Good / Neutral / Bad lists. Consequence bullets without a label are kept as written, with a note saying so
   * New Known Tech Debt section in the professional editor. An existing section keeps its own heading (e.g. `## Known tech debt / open items`); a new one is added as `## Known Tech Debt`
   * New "Remove TC annotation" button: empties the Technical Credit fields, and saving then removes every `tc-*` key from the frontmatter
+  * When the open ADR's file changes outside the editor (text editor, git, another tool), the editor reloads it if you have no unsaved edits there; otherwise a banner offers Reload or Keep editing. If the file is deleted or renamed, a banner says so and saving is turned off
+  * Security: the editor page has a Content Security Policy (only the extension's own scripts, with a per-page cryptographic nonce, and its own styles and fonts) and may load only the extension's files. Files named in the editor's messages (open, open in text editor, delete, save) must be one of the workspace's ADRs or the ADR being edited; anything else is refused
   * Removed the "non-conforming" screen: every ADR opens in the editor. If the frontmatter has YAML errors, a banner says so and its fields are read-only until it is fixed in the text editor
   * Removed dependencies: `antlr4`, `js-yaml`, `rollup-plugin-copy`; the extension bundle is ~40 KB smaller
   * Moved the five example ADRs (0001–0005) from `docs/decisions` to `src/test/fixtures/samples`; ADR 0008 supersedes ADR 0007

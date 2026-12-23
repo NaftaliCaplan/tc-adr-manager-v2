@@ -13,12 +13,13 @@
  * changes nothing.
  */
 import type { AdrFields, Arg, ArgKind, ParsedAdr, TcFields } from "./model";
+import { copyField } from "./compare";
 import { matchOption, sameText } from "./normalise";
 import type { RequiredFields } from "./selection";
 import { DEFAULT_CONFIDENCE, WebviewTc, webviewTcHasContent } from "./webview-tc";
 
 export type { WebviewTc } from "./webview-tc";
-import { IncomingFields, IncomingOption, optionIdentity } from "./write";
+import { editedFields, IncomingFields, IncomingOption, optionIdentity } from "./write";
 
 
 export interface WebviewOption {
@@ -291,6 +292,30 @@ export function fromWebview(sent: WebviewSave, baseline: AdrFields): IncomingFie
 		links: filled(sent.links) ?? baseline.links,
 		tc: fromWebviewTc(sent.tc, baseline.tc),
 	};
+}
+
+/**
+ * The fields the editor has changed since it was given `baseline` (what saving `sent` would try
+ * to write). Empty means the editor has no unsaved edits.
+ */
+export function webviewEdits(sent: WebviewSave, baseline: AdrFields): string[] {
+	return editedFields(baseline, fromWebview(sent, baseline));
+}
+
+/**
+ * What the editor should show after saving `sent` (opened as `baseline`): the ADR as saved,
+ * which includes changes made to the file outside the editor, except the `conflicts` (fields
+ * not saved because both changed them), which keep the editor's values. Undefined if that is
+ * already what the editor shows.
+ *
+ * Without this, the editor would go on showing the old values of fields changed outside it,
+ * and its next save would write them back over those changes.
+ */
+export function shownAfterSave(sent: WebviewSave, baseline: AdrFields, saved: AdrFields, conflicts: string[]): AdrFields | undefined {
+	const incoming = fromWebview(sent, baseline);
+	const shown: AdrFields = JSON.parse(JSON.stringify(saved));
+	conflicts.forEach((field) => copyField(shown, field, incoming as AdrFields));
+	return editedFields(shown, incoming).length > 0 ? shown : undefined;
 }
 
 /** Options from the editor, each matched to its baseline option so hidden details carry over. */

@@ -110,6 +110,11 @@ export function writeAdr(source: string, baseline: AdrFields, incoming: Incoming
 	return new AdrWriter(source, baseline, withoutBlankItems(incoming)).run();
 }
 
+/** The fields a save of `incoming` would try to write: those the editor changed from `baseline`. */
+export function editedFields(baseline: AdrFields, incoming: IncomingFields): string[] {
+	return differingFields(baseline, withoutBlankItems(incoming) as AdrFields);
+}
+
 /**
  * Which baseline option each incoming option is (index, or -1 for a new option): the editor's
  * `from` hint, then the same title, then a rename in place (same position, old title gone).
@@ -230,7 +235,7 @@ class AdrWriter {
 	 * the value the editor started from. Records conflicts and the expected result.
 	 */
 	private decide(name: string, incoming: IncomingFields = this.incoming): boolean {
-		if (!differingFields(this.baseline, incoming as AdrFields).includes(name)) {
+		if (!editedFields(this.baseline, incoming).includes(name)) {
 			return false;
 		}
 		if (differingFields(this.baseline, this.cur.fields).includes(name)) {
