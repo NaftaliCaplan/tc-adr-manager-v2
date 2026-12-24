@@ -15,90 +15,12 @@
 import type { AdrFields, Arg, ArgKind, ParsedAdr, TcFields } from "./model";
 import { copyField } from "./compare";
 import { matchOption, sameText } from "./normalise";
-import type { RequiredFields } from "./selection";
+import { splitPeople, WebviewAdr, WebviewOption, WebviewSave } from "./editor-fields";
 import { DEFAULT_CONFIDENCE, WebviewTc, webviewTcHasContent } from "./webview-tc";
-
-export type { WebviewTc } from "./webview-tc";
 import { editedFields, IncomingFields, IncomingOption, optionIdentity } from "./write";
 
-
-export interface WebviewOption {
-	title: string;
-	description: string;
-	pros: string[];
-	neutral?: string[];
-	cons: string[];
-}
-
-/** What the webview's `fetchAdrValues` message carries. */
-export interface WebviewAdr {
-	yaml: string;
-	title: string;
-	date: string;
-	status: string;
-	deciders: string;
-	consulted: string;
-	informed: string;
-	technicalStory: string;
-	contextAndProblemStatement: string;
-	decisionDrivers: string[];
-	consideredOptions: WebviewOption[];
-	/** The Considered Options section as text, when it isn't one plain list ("" otherwise). */
-	consideredOptionsText: string;
-	/** Considered Options is edited as text (grouped options, prose) instead of option cards. */
-	optionsFreeform: boolean;
-	/** The file has no `Chosen option:` line: the outcome is edited as one block of text. */
-	outcomeFreeform: boolean;
-	decisionOutcome: {
-		chosenOption: string;
-		explanation: string;
-		positiveConsequences: string[];
-		neutralConsequences: string[];
-		negativeConsequences: string[];
-		/** Consequence bullets without a Good/Neutral/Bad label: not editable here, kept as written. */
-		unlabelledConsequences: number;
-		confirmation: string;
-	};
-	knownTechDebt: string[];
-	links: string[];
-	tc?: WebviewTc;
-	fullPath: string;
-	/** The option the `Chosen option:` line names (the reader's matching rule), or -1. */
-	chosenIndex: number;
-	/** Fields the editor requires before saving: the ones this file has. */
-	required: RequiredFields;
-	/** Why the frontmatter can't be edited (YAML errors); empty when it can. */
-	frontmatterProblems: string[];
-}
-
-/**
- * What the webview sends to save or create an ADR. Fields it leaves out keep their
- * baseline value; the basic create form sends `chosenOption` and `explanation` at the top level.
- */
-export interface WebviewSave {
-	title?: string;
-	date?: string;
-	status?: string;
-	decisionMakers?: string[];
-	consulted?: string[];
-	informed?: string[];
-	contextAndProblemStatement?: string;
-	decisionDrivers?: string[];
-	consideredOptions?: WebviewOption[];
-	consideredOptionsText?: string;
-	chosenOption?: string;
-	explanation?: string;
-	decisionOutcome?: {
-		chosenOption?: string;
-		explanation?: string;
-		consequences?: { good?: string[]; neutral?: string[]; bad?: string[] };
-		confirmation?: string;
-	};
-	moreInformation?: string;
-	knownTechDebt?: string[];
-	links?: string[];
-	tc?: WebviewTc;
-}
+export type { WebviewAdr, WebviewOption, WebviewSave } from "./editor-fields";
+export type { WebviewTc } from "./webview-tc";
 
 /** One line in the ADR list. */
 export interface AdrSummary {
@@ -114,11 +36,6 @@ export function summarise(parsed: ParsedAdr): AdrSummary {
 
 const textsOf = (args: Arg[], kind: ArgKind) => args.filter((a) => a.kind === kind).map((a) => a.text);
 const joinPeople = (people: string[]) => people.join(", ");
-const splitPeople = (people: string) =>
-	people
-		.split(",")
-		.map((p) => p.trim())
-		.filter(Boolean);
 const filled = (list: string[] | undefined) => list?.filter((x) => x.trim() !== "");
 
 export function toWebviewTc(tc: TcFields): WebviewTc {

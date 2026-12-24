@@ -50,6 +50,9 @@ export default fs.readdirSync(path.join(__dirname, "web", "pages")).map((input) 
 			}),
 			replace({
 				"process.env.NODE_ENV": production ? '"production"' : '"development"',
+				// Vue's compile-time flags: the components use the Options API; no devtools in the bundle.
+				__VUE_OPTIONS_API__: "true",
+				__VUE_PROD_DEVTOOLS__: "false",
 				preventAssignment: true,
 			}),
 			esbuild({

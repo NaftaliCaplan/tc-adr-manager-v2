@@ -366,7 +366,10 @@ export interface SaveOutcome {
 export async function saveAdr(uri: vscode.Uri, sent: WebviewSave, baseline: AdrFields): Promise<SaveOutcome | undefined> {
 	const doc = await vscode.workspace.openTextDocument(uri);
 	const name = uri.path.substring(uri.path.lastIndexOf("/") + 1);
-	if (doc.isDirty) {
+	// Unsaved text-editor changes are saved with the ADR (the user agrees to that below), even
+	// when the ADR Manager itself has nothing to write.
+	const wasDirty = doc.isDirty;
+	if (wasDirty) {
 		const answer = await vscode.window.showWarningMessage(
 			`"${name}" has unsaved changes in an editor. Save the ADR into it anyway? Those changes will be saved too.`,
 			{ modal: true },
@@ -402,6 +405,8 @@ export async function saveAdr(uri: vscode.Uri, sent: WebviewSave, baseline: AdrF
 			);
 			return undefined;
 		}
+	}
+	if (result.edits.length > 0 || wasDirty) {
 		await doc.save();
 	}
 

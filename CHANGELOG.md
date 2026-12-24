@@ -25,6 +25,10 @@
   * New "Remove TC annotation" button: empties the Technical Credit fields, and saving then removes every `tc-*` key from the frontmatter
   * When the open ADR's file changes outside the editor (text editor, git, another tool), the editor reloads it if you have no unsaved edits there; otherwise a banner offers Reload or Keep editing. If the file is deleted or renamed, a banner says so and saving is turned off
   * Security: the editor page has a Content Security Policy (only the extension's own scripts, with a per-page cryptographic nonce, and its own styles and fonts) and may load only the extension's files. Files named in the editor's messages (open, open in text editor, delete, save) must be one of the workspace's ADRs or the ADR being edited; anything else is refused
+  * The panel title shows the ADR number every time an ADR is opened (it was left out when one ADR was opened while another was shown)
+  * Opening a Markdown file that isn't an ADR no longer clears the diagnostics of every ADR
+  * When you agree to save into an ADR that has unsaved text-editor changes, the file is now saved even if the ADR Manager has nothing of its own to write (it was left unsaved)
+  * Fixed: creating an ADR from the basic editor dropped the values typed in the professional editor before switching (status, decision drivers, consequences and the rest)
   * Removed the "non-conforming" screen: every ADR opens in the editor. If the frontmatter has YAML errors, a banner says so and its fields are read-only until it is fixed in the text editor
   * Removed dependencies: `antlr4`, `js-yaml`, `rollup-plugin-copy`; the extension bundle is ~40 KB smaller
   * Moved the five example ADRs (0001–0005) from `docs/decisions` to `src/test/fixtures/samples`; ADR 0008 supersedes ADR 0007

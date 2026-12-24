@@ -192,8 +192,13 @@ async function createAdrDiagnostics(context: vscode.ExtensionContext) {
 	const diagnosticsHandler = async (doc: vscode.TextDocument) => {
 		const splitFilePath = cleanPathString(doc.fileName).split("/");
 		// only add diagnostics to ADR files
-		if (!isDiagnosticsEnabled() || !matchesMadrTitleFormat(splitFilePath[splitFilePath.length - 1])) {
+		if (!isDiagnosticsEnabled()) {
 			diagnosticCollection.clear();
+			return;
+		}
+		// Only this file's diagnostics go: other ADRs keep theirs.
+		if (!matchesMadrTitleFormat(splitFilePath[splitFilePath.length - 1])) {
+			diagnosticCollection.delete(doc.uri);
 			return;
 		}
 		const diagnostics = await getDiagnostics(doc);

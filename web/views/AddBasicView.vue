@@ -42,7 +42,6 @@
 	import { defineComponent } from "vue";
 	import MadrTemplateBasic from "../components/MadrTemplateBasic.vue";
 	import Toggle from "@vueform/toggle";
-	import vscode from "../mixins/vscode-api-mixin";
 	import saveAdr from "../mixins/save-adr";
 
 	export default defineComponent({
@@ -50,7 +49,7 @@
 			MadrTemplateBasic,
 			Toggle,
 		},
-		mixins: [vscode, saveAdr],
+		mixins: [saveAdr],
 		data() {
 			return {
 				toggle: false,

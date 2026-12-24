@@ -63,7 +63,6 @@
 	import { renameOption } from "../../src/adr/selection";
 
 	import { defineComponent } from "vue";
-	import vscode from "../mixins/vscode-api-mixin";
 	import TemplateTitleSection from "./TemplateTitleSection.vue";
 	import TemplateContextAndProblemStatementSection from "./TemplateContextAndProblemStatementSection.vue";
 	import TemplateConsideredOptionsBasicSection from "./TemplateConsideredOptionsBasicSection.vue";
@@ -80,7 +79,7 @@
 			TemplateDecisionOutcomeBasicSection,
 			TemplateTCAnnotationSection,
 		},
-		mixins: [vscode, adrData],
+		mixins: [adrData],
 		mounted() {
 			// add listeners to receive data from extension
 			window.addEventListener("message", (event) => {

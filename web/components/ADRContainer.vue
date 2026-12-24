@@ -4,7 +4,7 @@
 			<div class="adr-info">
 				<h3>{{ adr.adr.title ? getAdrNumber + ": " + adr.adr.title : "(No title)" }}</h3>
 				<h5>
-					<TT>{{ adr.relativePath }}</TT>
+					<span class="path">{{ adr.relativePath }}</span>
 				</h5>
 			</div>
 			<div class="button-group">
@@ -55,6 +55,9 @@
 	.adr-info {
 		& h3 {
 			margin-top: 10px;
+		}
+		& .path {
+			font-family: monospace;
 		}
 		& h5 {
 			margin-bottom: 10px;

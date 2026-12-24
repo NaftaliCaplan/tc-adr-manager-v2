@@ -103,7 +103,6 @@
 	import TemplateFreeformTextSection from "./TemplateFreeformTextSection.vue";
 
 	import { defineComponent } from "vue";
-	import vscode from "../mixins/vscode-api-mixin";
 	import TemplateDateStatusDecidersSection from "./TemplateDateStatusDecidersSection.vue";
 	import TemplateTitleSection from "./TemplateTitleSection.vue";
 	import TemplateTechnicalStorySection from "./TemplateTechnicalStorySection.vue";
@@ -130,7 +129,7 @@
 			TemplateKnownTechDebtSection,
 			TemplateTCAnnotationProfessionalSection,
 		},
-		mixins: [vscode, adrData],
+		mixins: [adrData],
 	});
 </script>
 

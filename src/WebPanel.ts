@@ -490,11 +490,7 @@ export class WebPanel {
 			case "view-basic":
 			case "view-professional": {
 				if (adrNumber) {
-					if (!this._panel.title.startsWith("ADR Manager - View ADR", 0)) {
-						this._panel.title = `ADR Manager - View ADR ${"#" + adrNumber}`;
-					} else {
-						this._panel.title = "ADR Manager - View ADR";
-					}
+					this._panel.title = `ADR Manager - View ADR #${adrNumber}`;
 				}
 				return;
 			}

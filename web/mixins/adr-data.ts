@@ -1,64 +1,20 @@
-//@ts-nocheck
-// Vue mixin which holds all the data used by a MADR template component
-import { ALL_REQUIRED, deleteOption as dropOption, moveOption, pickOption, renameOption } from "../../src/adr/selection";
-import { TcAnnotation } from "../../src/plugins/tc-types";
+// Vue mixin which holds the ADR values a MADR template component edits (see src/adr/editor-fields.ts)
+import { defineComponent } from "vue";
+import { deleteOption as dropOption, moveOption, pickOption, renameOption } from "../../src/adr/selection";
+import { EditorFields, editorFields, WebviewAdr } from "../../src/adr/editor-fields";
+import vscode from "./vscode-api-mixin";
 
-export default {
+export default defineComponent({
+	mixins: [vscode],
 	data() {
+		// The chosen option's index is `selectedIndex` here (the option sections bind to it).
+		const { chosenIndex: _, ...fields } = editorFields({});
 		return {
-			yaml: "",
-			title: "",
-			date: "",
-			status: "",
-			deciders: "",
-			consulted: "",
-			informed: "",
-			technicalStory: "",
-			contextAndProblemStatement: "",
-			decisionDrivers: [] as string[],
-			consideredOptions: [] as {
-				title: string;
-				description: string;
-				pros: string[];
-				neutral: string[];
-				cons: string[];
-			}[],
-			decisionOutcome: {
-				chosenOption: "",
-				explanation: "",
-				positiveConsequences: [] as string[],
-				neutralConsequences: [] as string[],
-				negativeConsequences: [] as string[],
-				unlabelledConsequences: 0,
-				confirmation: "",
-			},
-			knownTechDebt: [] as string[],
-			// Sections the editor shows as text (see TemplateFreeformTextSection.vue).
-			consideredOptionsText: "",
-			optionsFreeform: false,
-			outcomeFreeform: false,
-			links: [] as string[],
-			tc: {
-				benefit: "",
-				category: "",
-				conditions: "",
-				signals: {
-					tags: [] as string[],
-					note: "",
-				},
-				confidence: 3,
-				status: "",
-				related: [] as string[],
-			} as Partial<TcAnnotation>,
-			fullPath: "",
+			...fields,
 			selectedIndex: -1,
 			// Title of the chosen option when it was last selected, so an inline rename can tell
 			// whether the chosen text was that title (see renameOption).
 			selectedTitle: "",
-			// Fields that must be filled before saving: all for a new ADR, the file's own for an existing one.
-			required: { ...ALL_REQUIRED },
-			// Why the frontmatter is read-only (YAML errors); empty when it can be edited.
-			frontmatterProblems: [] as string[],
 			valid: {
 				title: false,
 				contextAndProblemStatement: false,
@@ -70,91 +26,24 @@ export default {
 			dataFetched: 0,
 		};
 	},
+	computed: {
+		/**
+		 * The values the view saves. Built from every field, so any change (including ones a
+		 * section makes in place, such as an option's pros) re-sends them (see the watcher).
+		 */
+		currentFields(): EditorFields {
+			return { ...editorFields(this), chosenIndex: this.selectedIndex };
+		},
+	},
 	methods: {
 		/**
-		 * Fills the fields with the existing values of the ADR.
+		 * Fills the fields with the values of an ADR (opening or reloading it, or switching editor mode).
 		 */
-		fillFields(adr: {
-			yaml: string;
-			title: string;
-			date: string;
-			status: string;
-			deciders: string;
-			technicalStory: string;
-			contextAndProblemStatement: string;
-			decisionDrivers: string[];
-			consideredOptions: {
-				title: string;
-				description: string;
-				pros: string[];
-				cons: string[];
-			}[];
-			decisionOutcome: {
-				chosenOption: string;
-				explanation: string;
-				positiveConsequences: string[];
-				negativeConsequences: string[];
-			};
-			links: string[];
-			tc?: Partial<TcAnnotation>;
-			fullPath: string;
-		}) {
-			this.yaml = adr.yaml;
-			this.title = adr.title;
-			this.date = adr.date;
-			this.status = adr.status;
-			this.deciders = adr.deciders ?? "";
-			this.consulted = adr.consulted ?? "";
-			this.informed = adr.informed ?? "";
-			this.technicalStory = adr.technicalStory ?? "";
-			this.contextAndProblemStatement = adr.contextAndProblemStatement;
-			this.decisionDrivers = (adr.decisionDrivers ?? []).filter((driver) => driver !== "");
-			this.consideredOptions = (adr.consideredOptions ?? []).map((option) => {
-				return {
-					title: option.title,
-					description: option.description,
-					pros: (option.pros ?? []).filter((pro) => pro !== ""),
-					neutral: (option.neutral ?? []).filter((n) => n !== ""),
-					cons: (option.cons ?? []).filter((con) => con !== ""),
-				};
-			});
-			this.decisionOutcome = {
-				chosenOption: adr.decisionOutcome.chosenOption,
-				explanation: adr.decisionOutcome.explanation,
-				positiveConsequences: (adr.decisionOutcome.positiveConsequences ?? []).filter((positive) => positive !== ""),
-				neutralConsequences: (adr.decisionOutcome.neutralConsequences ?? []).filter((neutral) => neutral !== ""),
-				negativeConsequences: (adr.decisionOutcome.negativeConsequences ?? []).filter((negative) => negative !== ""),
-				unlabelledConsequences: adr.decisionOutcome.unlabelledConsequences ?? 0,
-				confirmation: adr.decisionOutcome.confirmation ?? "",
-			};
-			this.knownTechDebt = adr.knownTechDebt ?? [];
-			this.links = (adr.links ?? []).filter((link) => link !== "");
-			this.consideredOptionsText = adr.consideredOptionsText ?? "";
-			this.optionsFreeform = adr.optionsFreeform ?? false;
-			this.outcomeFreeform = adr.outcomeFreeform ?? false;
-			if (adr.tc) {
-				this.tc = {
-					benefit: adr.tc.benefit ?? "",
-					category: adr.tc.category ?? "",
-					conditions: adr.tc.conditions ?? "",
-					signals: {
-						tags: adr.tc.signals?.tags ?? [],
-						note: adr.tc.signals?.note ?? "",
-					},
-					confidence: adr.tc.confidence ?? 3,
-					status: adr.tc.status ?? "",
-					related: adr.tc.related ?? [],
-				};
-			}
-			this.fullPath = adr.fullPath;
-			this.required = { ...ALL_REQUIRED, ...(adr.required ?? {}) };
-			this.frontmatterProblems = adr.frontmatterProblems ?? [];
-			// Opening an ADR never changes what its `Chosen option:` line says: the extension tells us
-			// which option it names (the reader's matching rule), and the text stays as written.
-			// Switching between editor modes passes chosenIndex back; a new ADR's chosen text is a title.
-			const index =
-				adr.chosenIndex ?? this.consideredOptions.findIndex((o) => o.title === this.decisionOutcome.chosenOption);
-			this.applySelection({ index, chosen: this.decisionOutcome.chosenOption });
+		fillFields(adr: Partial<WebviewAdr>) {
+			const { chosenIndex, ...fields } = editorFields(adr);
+			Object.assign(this, fields);
+			// Opening an ADR never changes what its `Chosen option:` line says (see editorFields).
+			this.applySelection({ index: chosenIndex, chosen: this.decisionOutcome.chosenOption });
 			this.dataFetched++;
 			this.validateAll();
 		},
@@ -262,30 +151,7 @@ export default {
 		 * will be enabled.
 		 */
 		sendInput() {
-			this.$emit("sendInput", {
-				yaml: this.yaml,
-				title: this.title,
-				date: this.date,
-				status: this.status,
-				deciders: this.deciders,
-				consulted: this.consulted,
-				informed: this.informed,
-				technicalStory: this.technicalStory,
-				contextAndProblemStatement: this.contextAndProblemStatement,
-				decisionDrivers: this.decisionDrivers,
-				consideredOptions: this.consideredOptions,
-				decisionOutcome: this.decisionOutcome,
-				consideredOptionsText: this.consideredOptionsText,
-				optionsFreeform: this.optionsFreeform,
-				outcomeFreeform: this.outcomeFreeform,
-				knownTechDebt: this.knownTechDebt,
-				links: this.links,
-				tc: this.tc,
-				fullPath: this.fullPath,
-				chosenIndex: this.selectedIndex,
-				required: this.required,
-				frontmatterProblems: this.frontmatterProblems,
-			});
+			this.$emit("sendInput", this.currentFields);
 			if (Object.values(this.valid).every((value) => value)) {
 				this.$emit("validated");
 			} else {
@@ -294,17 +160,9 @@ export default {
 		},
 	},
 	watch: {
-		// TC annotation fields are optional and not part of validation, so changes to them
-		// would not trigger sendInput() via validate(). Watch the object directly so edits
-		// propagate to the view component (and ultimately to storage).
-		tc: {
-			handler() {
-				this.sendInput();
-			},
-			deep: true,
-		},
-		// Free-form text isn't validated either.
-		consideredOptionsText() {
+		// Validation sends the values too, but not every field is validated (TC, free-form text,
+		// in-place list edits).
+		currentFields() {
 			this.sendInput();
 		},
 	},
@@ -335,4 +193,4 @@ export default {
 			}
 		});
 	},
-};
+});

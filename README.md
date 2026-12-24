@@ -247,8 +247,11 @@ As of now, this extension contributes the following settings:
 Known limitations as of this release:
 
 - **MADR 2.x and Nygard ADRs**: these open and their MADR 4.0-shaped sections can be edited, but the MADR 2.x metadata bullets (`* Status:`, `* Deciders:`) are not yet read as fields, and Nygard-style ADRs are not yet mapped. Full support and an "Upgrade to MADR 4.0" command are planned.
-- **Not yet editable in the webview**: Neutral consequences, `## Known Tech Debt` items and free-form Considered Options / Decision Outcome sections (bold group labels, no `Chosen option:` line) are kept exactly as written on save, but can only be changed in the text editor for now.
-- **TC taxonomy enforcement** — TC annotation values outside the documented taxonomy (e.g. an unknown `tc-category` value) are passed through without rejection at parse time but will surface validation warnings in the editor.
-- **ADR Directory scope** — The TC Dashboard and ADR list only include ADRs in the configured ADR Directory. ADRs stored elsewhere in the workspace are not included.
-- **Consulted / Informed not editable in basic mode** — These MADR 4.0 frontmatter fields are only visible and editable in professional mode. They are preserved when switching to basic mode and restored when switching back to professional.
-- **Neutral arguments** — Neutral option arguments (`Neutral, because`) are stored and serialised correctly but the professional editor Pros/Cons section does not currently have a drag-to-reorder handle for neutral items.
+- **Edited as text, not as fields**: a Considered Options section that isn't one plain list (e.g. bold group labels), and a Decision Outcome without a `Chosen option:` line, are edited as text boxes. Picking an option in such an ADR adds a `Chosen option:` line.
+- **Consequence bullets without a label** (no `Good`, `Neutral` or `Bad, because`) are kept as written, but can only be changed in the text editor.
+- **Known Tech Debt** items can be edited in the professional editor only, and there is no "resolved" marker yet.
+- **TC taxonomy is not checked yet**: TC values outside the documented taxonomy (e.g. an unknown `tc-category`) are kept as written, with no warning. Editor diagnostics for TC values are planned.
+- **Frontmatter with YAML errors** is read-only in the ADR Manager until it is fixed in the text editor; the rest of the ADR can still be edited.
+- **ADR Directory scope**: the TC Dashboard and ADR list only include ADRs in the configured ADR Directory. ADRs stored elsewhere in the workspace are not included.
+- **Consulted / Informed not editable in basic mode**: these MADR 4.0 frontmatter fields are only visible and editable in professional mode. They are kept when saving from basic mode.
+- **Text-editor typing isn't followed live**: the ADR Manager picks up changes to the open ADR's file when the file is saved (or changed by another tool), not while it is being typed.

@@ -50,7 +50,6 @@
 	import MadrTemplateProfessional from "../components/MadrTemplateProfessional.vue";
 	import FileStatusBanner from "../components/FileStatusBanner.vue";
 	import Toggle from "@vueform/toggle";
-	import vscode from "../mixins/vscode-api-mixin";
 	import saveAdr from "../mixins/save-adr";
 
 	export default defineComponent({
@@ -59,7 +58,7 @@
 			FileStatusBanner,
 			Toggle,
 		},
-		mixins: [vscode, saveAdr],
+		mixins: [saveAdr],
 		data() {
 			return {
 				toggle: true,
