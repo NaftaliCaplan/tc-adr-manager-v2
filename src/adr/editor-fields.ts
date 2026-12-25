@@ -7,6 +7,7 @@
  *
  * Pure and dependency-free: the webview bundle imports it.
  */
+import { splitPeople } from "./normalise";
 import { ALL_REQUIRED, RequiredFields } from "./selection";
 import { DEFAULT_CONFIDENCE, WebviewTc, webviewTcHasContent } from "./webview-tc";
 
@@ -101,12 +102,7 @@ export interface EditorFields extends Omit<WebviewAdr, "consideredOptions" | "tc
 }
 
 /** People as the editor shows them, one comma-separated string, back to a list. */
-export function splitPeople(people: string): string[] {
-	return people
-		.split(",")
-		.map((p) => p.trim())
-		.filter(Boolean);
-}
+export { splitPeople };
 
 export function emptyTc(): WebviewTc {
 	return { benefit: "", category: "", conditions: "", signals: { tags: [], note: "" }, confidence: DEFAULT_CONFIDENCE, status: "", related: [] };

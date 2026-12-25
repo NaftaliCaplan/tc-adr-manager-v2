@@ -106,3 +106,11 @@ export function matchOption(name: string, titles: string[]): number {
 	}
 	return -1;
 }
+
+/** People written as one comma-separated string (the editor's field, a MADR 2 `* Deciders:` bullet) as a list. */
+export function splitPeople(people: string): string[] {
+	return people
+		.split(",")
+		.map((p) => p.trim())
+		.filter(Boolean);
+}

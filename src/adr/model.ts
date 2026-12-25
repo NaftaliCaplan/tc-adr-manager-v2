@@ -52,6 +52,8 @@ export interface AdrFields {
 		chosenOption: string;
 		explanation: string;
 		consequences: Arg[];
+		/** Text of a Consequences section that isn't a list (Nygard prose); "" otherwise. Read only for now. */
+		consequencesText: string;
 		confirmation: string;
 	};
 	moreInformation: string;
@@ -76,6 +78,9 @@ export type Slot =
  * and `, because` between the name and the explanation), `outcome.explanation`,
  * `outcome.consequences`, `outcome.confirmation`, `options.<i>.heading`, `options.<i>.description`,
  * `options.<i>.args`, `moreInformation`, `knownTechDebt`, `links`, `yaml.<key>`.
+ * Older formats add `outcome.consequences.good|neutral|bad` (MADR 2's Positive/Neutral/Negative
+ * Consequences lists), `outcome.consequencesText`, `meta.<field>` (the value of a MADR 2
+ * `* Status:` bullet or of Nygard's Status section and `Date:` line) and `technicalStory` (MADR 2's `Technical Story:` paragraph).
  */
 export type Slots = Record<string, Slot>;
 
@@ -85,7 +90,11 @@ export type Role =
 	| "options"
 	| "outcome"
 	| "consequences"
+	| "positiveConsequences"
+	| "neutralConsequences"
+	| "negativeConsequences"
 	| "confirmation"
+	| "status"
 	| "prosCons"
 	| "option"
 	| "moreInformation"
@@ -106,12 +115,27 @@ export interface ReadWarning {
 	line?: number;
 }
 
-export type AdrFormat = "madr4" | "madr2" | "nygard";
+/** Which format a file is written in, as shown to the user. The writer goes by `AdrTraits`. */
+export type AdrFormat = "madr4" | "madr3" | "madr2" | "nygard";
+
+/**
+ * How a file keeps the things older formats did differently. Independent of each other,
+ * because real files mix them (Jekyll frontmatter with MADR 2 Positive/Negative sections).
+ */
+export interface AdrTraits {
+	/** `frontmatter` (MADR 3/4), `bullets` (MADR 2's `* Status:` list under the title) or `sections` (Nygard). */
+	metadata: "frontmatter" | "bullets" | "sections";
+	/** `prefixed`: one `### Consequences` list of `Good, because …`; `split`: MADR 2's Positive/Negative sections. */
+	consequences: "prefixed" | "split";
+	/** The frontmatter key for decision makers: MADR 3 called it `deciders`. */
+	decidersKey: "decision-makers" | "deciders";
+}
 
 export interface ParsedAdr {
 	doc: ScannedDoc;
 	frontmatter: Frontmatter;
 	format: AdrFormat;
+	traits: AdrTraits;
 	fields: AdrFields;
 	slots: Slots;
 	sections: SectionInfo[];

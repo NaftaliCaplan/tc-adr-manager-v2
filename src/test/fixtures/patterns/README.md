@@ -13,5 +13,8 @@ private ADRs that are tested locally only (see `src/test/corpus/README.md`).
 | `yaml-styles.md` | Flow and block lists, apostrophes and quotes in values, unknown keys, scalar `tc-signals`, extra taxonomy values |
 | `code-fence-and-comments.md` | `##` lines inside a code fence and an HTML comment, a `###` subsection under an unknown section |
 | `madr2-metadata-bullets.md` | MADR 2.x `* Status:` metadata bullets, Positive/Negative consequences, `## Links` |
+| `madr2-technical-story.md` | MADR 2.x `Technical Story:` line, a wrapped `* Deciders:` bullet, Negative Consequences before Positive |
+| `madr3-deciders.md` | MADR 3.0 frontmatter with `deciders:` (MADR 4 renamed it `decision-makers:`) |
 | `nygard.md` | Michael Nygard format (`## Status`, `## Context`, `## Decision`, `## Consequences`) |
+| `nygard-superseded.md` | Nygard with a numbered title, no `Date:` line, a "Superseded by" status and bulleted consequences |
 | `grouped-options.md` | Considered Options grouped under bold labels with nested bullets |

@@ -138,7 +138,104 @@ describe("readAdr: pattern fixtures", () => {
 
 	test("formats are detected", () => {
 		expect(fixture("patterns", "madr2-metadata-bullets.md").format).toBe("madr2");
+		expect(fixture("patterns", "madr3-deciders.md").format).toBe("madr3");
 		expect(fixture("patterns", "nygard.md").format).toBe("nygard");
+		expect(fixture("patterns", "consequence-mix.md").format).toBe("madr4");
+	});
+});
+
+describe("readAdr: older formats", () => {
+	const people = (r: ParsedAdr) => [r.fields.decisionMakers, r.fields.consulted, r.fields.informed];
+
+	test("MADR 2: metadata bullets, a wrapped Deciders bullet and Technical Story", () => {
+		const r = fixture("patterns", "madr2-technical-story.md");
+		expect(r.traits).toEqual({ metadata: "bullets", consequences: "split", decidersKey: "decision-makers" });
+		expect(r.fields.status).toBe("proposed");
+		expect(r.fields.date).toBe("2024-03-18");
+		expect(people(r)).toEqual([["Priya Natarajan", "Tomás Ortega", "Lee Wong", "Dana Okafor"], [], []]);
+		expect(spanText(r, r.slots["meta.status"])).toBe("proposed");
+		expect(spanText(r, r.slots["meta.decisionMakers"])).toBe("Priya Natarajan, Tomás Ortega, Lee Wong,\n  Dana Okafor");
+		expect(spanText(r, r.slots.technicalStory)).toMatch(/^Technical Story: Opening a large folder/);
+		expect(unrecognised(r)).toEqual([]);
+		expect(r.warnings).toEqual([]);
+	});
+
+	test("MADR 2: Positive/Negative Consequences are good and bad, in file order, with no prefix", () => {
+		const r = fixture("patterns", "madr2-technical-story.md");
+		expect(r.fields.decisionOutcome.consequences).toEqual([
+			{ kind: "bad", text: "The cache grows until it is pruned." },
+			{ kind: "good", text: "Large folders open in under a second after the first visit." },
+			{ kind: "good", text: "Moving a file does not invalidate its thumbnail." },
+		]);
+		expect(r.slots["outcome.consequences.bad"].kind).toBe("list");
+		expect(r.slots["outcome.consequences.good"].kind).toBe("list");
+		expect(r.slots["outcome.consequences"]).toBeUndefined();
+	});
+
+	test("MADR 2: other bullets and repeated labels in the metadata list are left alone", () => {
+		const r = adr("# T", "", "* Status: accepted", "* Tags: storage", "* Status: rejected", "* Neutral, because x");
+		expect(r.fields.status).toBe("accepted");
+		expect(Object.keys(r.slots).filter((k) => k.startsWith("meta."))).toEqual(["meta.status"]);
+	});
+
+	test("mixed: Jekyll frontmatter with Positive/Negative Consequences keeps metadata in the frontmatter", () => {
+		const r = fixture("legacy-tests", "jabref-03-use-plain-junit5-for-advanced-test-assertions.md");
+		expect(r.traits).toEqual({ metadata: "frontmatter", consequences: "split", decidersKey: "decision-makers" });
+		expect(r.format).toBe("madr2");
+		expect(kinds(r.fields.decisionOutcome.consequences)).toContain("good");
+	});
+
+	test("a Consequences section wins over Positive/Negative sections beside it", () => {
+		const r = adr("# T", "", "## Decision Outcome", "", "x", "", "### Positive Consequences", "", "* a", "", "### Consequences", "", "* Good, because b");
+		expect(r.traits.consequences).toBe("prefixed");
+		expect(r.fields.decisionOutcome.consequences).toEqual([{ kind: "good", text: "b" }]);
+		expect(unrecognised(r)).toEqual(["Positive Consequences"]);
+		expect(r.warnings.map((w) => w.message)).toEqual(['"Positive Consequences" ignored: this ADR has a Consequences section']);
+	});
+
+	test("MADR 3: `deciders` in the frontmatter are the decision makers", () => {
+		const r = fixture("patterns", "madr3-deciders.md");
+		expect(r.traits).toEqual({ metadata: "frontmatter", consequences: "prefixed", decidersKey: "deciders" });
+		// A single YAML value is never split on commas (same rule as `decision-makers`).
+		expect(people(r)).toEqual([["Morgan Lee, Avi Shah"], ["Platform team"], ["Support", "Docs"]]);
+		expect(r.warnings).toEqual([]);
+	});
+
+	test("both `decision-makers` and `deciders`: `decision-makers` is used, with a warning", () => {
+		const r = adr("---", "decision-makers: [Ana]", "deciders: [Ben]", "---", "# T");
+		expect(r.traits.decidersKey).toBe("decision-makers");
+		expect(r.fields.decisionMakers).toEqual(["Ana"]);
+		expect(r.warnings.map((w) => w.message)).toEqual(["The frontmatter has both `decision-makers` and `deciders`; `deciders` is ignored"]);
+	});
+
+	test("Nygard: numbered title, Date line, Status, Context, Decision and prose Consequences", () => {
+		const r = fixture("patterns", "nygard.md");
+		expect(r.traits.metadata).toBe("sections");
+		expect(r.fields.title).toBe("Use a Single Repository for App and Server");
+		expect(spanText(r, r.slots.title)).toBe("Use a Single Repository for App and Server");
+		expect(r.fields.date).toBe("2025-09-12");
+		expect(r.fields.status).toBe("Accepted");
+		expect(r.fields.contextAndProblemStatement).toMatch(/^The app and the server change together/);
+		expect(r).toMatchObject({ outcomeShape: "freeform", chosenOptionSource: "none" });
+		expect(r.fields.decisionOutcome.explanation).toMatch(/^We will move the server/);
+		expect(r.fields.decisionOutcome.consequences).toEqual([]);
+		expect(r.fields.decisionOutcome.consequencesText).toMatch(/^Features land in one pull request\./);
+		expect(unrecognised(r)).toEqual([]);
+		expect(r.warnings).toEqual([]);
+	});
+
+	test("Nygard: a Superseded status, no Date line and bulleted Consequences", () => {
+		const r = fixture("patterns", "nygard-superseded.md");
+		expect(r.fields.title).toBe("Poll the Payment Provider for Status");
+		expect(r.fields.status).toBe("Superseded by [9. Use Payment Webhooks](0009-use-payment-webhooks.md)");
+		expect(r.fields.date).toBe("");
+		expect(kinds(r.fields.decisionOutcome.consequences)).toEqual(["plain", "plain"]);
+	});
+
+	test("MADR 4: prose Consequences are read as text and still warned about", () => {
+		const r = adr("# T", "", "## Decision Outcome", "", "x", "", "### Consequences", "", "It gets faster.");
+		expect(r.fields.decisionOutcome.consequencesText).toBe("It gets faster.");
+		expect(r.warnings.map((w) => w.message)).toEqual(["Consequences is not a bulleted list, so it can't be edited as one"]);
 	});
 });
 

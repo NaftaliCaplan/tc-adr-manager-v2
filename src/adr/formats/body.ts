@@ -1,5 +1,8 @@
 /**
- * Reads the Markdown body of a MADR 4.0 ADR into fields and slots.
+ * Reads the Markdown body of an ADR into fields and slots. One reader serves every format:
+ * MADR 2/3/4 share most sections, so the differences are the role table (`madr` or `nygard`),
+ * MADR 2's metadata bullets and Positive/Negative Consequences, and Nygard's Status section,
+ * `Date:` line and numbered title.
  *
  * Tolerant by design: nothing is rejected. A section that doesn't have the expected shape
  * gets a warning and an empty field, and its text stays exactly as written. Headings that
@@ -7,8 +10,8 @@
  */
 import { pos, Position } from "../edits";
 import type { Arg, OptionFields, ReadWarning, Role, SectionInfo, Slot, Slots } from "../model";
-import { itemText, matchOption, parseArg } from "../normalise";
-import { outcomeRole, sectionRole } from "../roles";
+import { itemText, matchOption, parseArg, splitPeople } from "../normalise";
+import { nygardRole, outcomeRole, sectionRole } from "../roles";
 import type { Block, ScannedDoc, Section } from "../scan";
 
 export interface BodyFields {
@@ -17,11 +20,29 @@ export interface BodyFields {
 	decisionDrivers: string[];
 	consideredOptions: OptionFields[];
 	consideredOptionsText: string;
-	decisionOutcome: { chosenOption: string; explanation: string; consequences: Arg[]; confirmation: string };
+	decisionOutcome: {
+		chosenOption: string;
+		explanation: string;
+		consequences: Arg[];
+		consequencesText: string;
+		confirmation: string;
+	};
 	moreInformation: string;
 	knownTechDebt: string[];
 	links: string[];
 }
+
+/** Metadata found in the body (MADR 2 bullets, Nygard sections); only the keys that were written. */
+export interface BodyMetadata {
+	status?: string;
+	date?: string;
+	decisionMakers?: string[];
+	consulted?: string[];
+	informed?: string[];
+}
+
+/** `madr`: MADR 2.x to 4.0. `nygard`: Michael Nygard's Status / Context / Decision / Consequences. */
+export type Dialect = "madr" | "nygard";
 
 export interface BodyResult {
 	fields: BodyFields;
@@ -30,6 +51,10 @@ export interface BodyResult {
 	chosenOptionSource: "explicit" | "none";
 	optionsShape: "list" | "freeform";
 	outcomeShape: "standard" | "freeform";
+	metadata: BodyMetadata;
+	/** Where `metadata` came from; null when the body holds none (it's in the frontmatter, if anywhere). */
+	metadataIn: "bullets" | "sections" | null;
+	consequencesStyle: "prefixed" | "split";
 	warnings: ReadWarning[];
 }
 
@@ -51,15 +76,34 @@ const AFTER_NAME = /^([ \t]*,[ \t]*because\b[ \t]*|[ \t]*[—–][ \t]*|[ \t]+-[
 /** Where an unquoted chosen option's name ends. */
 export const UNQUOTED_END = /,[ \t]*because\b|[ \t][—–-][ \t]|\.([ \t]|$)/i;
 const LINK = /\[[^\]]*\]\([^)]*\)|https?:\/\//;
+/** A MADR 2 metadata bullet's label, as in `* Status: accepted`. */
+const META_ITEM = /^(status|deciders|decision[- ]makers|date|consulted|informed)[ \t]*:[ \t]*/i;
+const META_FIELD: Record<string, keyof BodyMetadata> = {
+	status: "status",
+	deciders: "decisionMakers",
+	"decision-makers": "decisionMakers",
+	"decision makers": "decisionMakers",
+	date: "date",
+	consulted: "consulted",
+	informed: "informed",
+};
+const TECHNICAL_STORY = /^technical story[ \t]*:/i;
+const NYGARD_DATE = /^date[ \t]*:[ \t]*/i;
+const NYGARD_NUMBER = /^\d+\.[ \t]+/;
+const SPLIT_KIND: Partial<Record<Role, Arg["kind"]>> = {
+	positiveConsequences: "good",
+	neutralConsequences: "neutral",
+	negativeConsequences: "bad",
+};
 
-export function readMadr4Body(doc: ScannedDoc): BodyResult {
+export function readBody(doc: ScannedDoc, dialect: Dialect): BodyResult {
 	const fields: BodyFields = {
 		title: "",
 		contextAndProblemStatement: "",
 		decisionDrivers: [],
 		consideredOptions: [],
 		consideredOptionsText: "",
-		decisionOutcome: { chosenOption: "", explanation: "", consequences: [], confirmation: "" },
+		decisionOutcome: { chosenOption: "", explanation: "", consequences: [], consequencesText: "", confirmation: "" },
 		moreInformation: "",
 		knownTechDebt: [],
 		links: [],
@@ -67,6 +111,9 @@ export function readMadr4Body(doc: ScannedDoc): BodyResult {
 	const slots: Slots = {};
 	const sections: SectionInfo[] = [];
 	const warnings: ReadWarning[] = [];
+	const metadata: BodyMetadata = {};
+	let metadataIn: BodyResult["metadataIn"] = dialect === "nygard" ? "sections" : null;
+	let consequencesStyle: BodyResult["consequencesStyle"] = "prefixed";
 	let chosenOptionSource: BodyResult["chosenOptionSource"] = "none";
 	let optionsShape: BodyResult["optionsShape"] = "list";
 	let outcomeShape: BodyResult["outcomeShape"] = "standard";
@@ -109,10 +156,12 @@ export function readMadr4Body(doc: ScannedDoc): BodyResult {
 	const h1 = doc.sections.find((s) => s.level === 1);
 	let body: Section[] = doc.sections.filter((s) => s.level === 2);
 	if (h1) {
-		fields.title = h1.title;
+		// Nygard numbers titles (`# 3. Use …`); the number belongs to the file name, not the title.
+		const number = dialect === "nygard" ? NYGARD_NUMBER.exec(h1.title)?.[0] ?? "" : "";
+		fields.title = h1.title.slice(number.length);
 		const text = doc.lines[h1.heading].text;
-		const start = h1.title ? text.indexOf(h1.title, 1) : text.length;
-		slots.title = { kind: "span", start: pos(h1.heading, start), end: pos(h1.heading, start + h1.title.length) };
+		const start = (h1.title ? text.indexOf(h1.title, 1) : text.length) + number.length;
+		slots.title = { kind: "span", start: pos(h1.heading, start), end: pos(h1.heading, start + fields.title.length) };
 		body = h1.children;
 		for (const other of doc.sections.filter((s) => s !== h1)) {
 			note(other, null);
@@ -122,10 +171,13 @@ export function readMadr4Body(doc: ScannedDoc): BodyResult {
 		warnings.push({ message: "The ADR has no title (a line starting with '# ')" });
 	}
 
+	readTitleBlocks(h1 ? h1.blocks : doc.preamble);
+
 	// Classify the `##` sections; the first of each role wins.
+	const roleOf = dialect === "nygard" ? nygardRole : sectionRole;
 	const byRole = new Map<Role, Section>();
 	for (const section of body) {
-		let role = section.level === 2 ? sectionRole(section.title) : null;
+		let role = section.level === 2 ? roleOf(section.title) : null;
 		if (role && byRole.has(role)) {
 			warnings.push({ message: `Second "${section.title}" section ignored`, line: section.heading });
 			role = null;
@@ -156,10 +208,12 @@ export function readMadr4Body(doc: ScannedDoc): BodyResult {
 
 	// Sections are read in a fixed order so options are known before they're referenced.
 	for (const role of [
+		"status",
 		"context",
 		"drivers",
 		"options",
 		"outcome",
+		"consequences",
 		"prosCons",
 		"moreInformation",
 		"knownTechDebt",
@@ -175,6 +229,19 @@ export function readMadr4Body(doc: ScannedDoc): BodyResult {
 		}
 
 		switch (role) {
+			case "status": {
+				// Nygard: the first paragraph is the status; later ones (`Supersedes …`) stay as written.
+				const first = section.blocks.find((b) => b.kind === "paragraph");
+				const p = first && prose([first]);
+				if (p) {
+					slots["meta.status"] = p.slot;
+					metadata.status = p.text;
+				}
+				break;
+			}
+			case "consequences":
+				readConsequences(section);
+				break;
 			case "context": {
 				const p = prose(section.blocks);
 				if (p) {
@@ -284,22 +351,32 @@ export function readMadr4Body(doc: ScannedDoc): BodyResult {
 		}
 
 		const seen = new Set<Role>();
+		const prefixed = section.children.some((c) => c.level === 3 && outcomeRole(c.title) === "consequences");
 		for (const child of section.children) {
 			let role = child.level === 3 ? outcomeRole(child.title) : null;
+			const kind = role && SPLIT_KIND[role];
 			if (role && seen.has(role)) {
 				warnings.push({ message: `Second "${child.title}" section ignored`, line: child.heading });
+				role = null;
+			} else if (kind && prefixed) {
+				warnings.push({ message: `"${child.title}" ignored: this ADR has a Consequences section`, line: child.heading });
 				role = null;
 			}
 			note(child, role);
 			child.children.forEach((c) => note(c, null));
 			if (role === "consequences") {
 				seen.add(role);
+				readConsequences(child);
+			} else if (role && kind) {
+				// MADR 2: the section says whether a consequence is good or bad; the bullets carry no prefix.
+				seen.add(role);
+				consequencesStyle = "split";
 				const list = child.blocks.find(isList);
 				if (list) {
-					slots["outcome.consequences"] = listSlot(list);
-					fields.decisionOutcome.consequences = list.items.map((i) => parseArg(itemText(i.text)));
+					slots[`outcome.consequences.${kind}`] = listSlot(list);
+					fields.decisionOutcome.consequences.push(...list.items.map((i) => ({ kind, text: itemText(i.text) })));
 				} else if (child.blocks.some(isContent)) {
-					warnings.push({ message: "Consequences is not a bulleted list, so it can't be edited as one", line: child.heading });
+					warnings.push({ message: `${child.title} is not a bulleted list, so it can't be edited as one`, line: child.heading });
 				}
 			} else if (role === "confirmation") {
 				seen.add(role);
@@ -309,6 +386,65 @@ export function readMadr4Body(doc: ScannedDoc): BodyResult {
 					fields.decisionOutcome.confirmation = p.text;
 				}
 			}
+		}
+	}
+
+	/** A Consequences section: `### Consequences` (MADR 3/4) or Nygard's `## Consequences`. */
+	function readConsequences(section: Section) {
+		const list = section.blocks.find(isList);
+		if (list) {
+			slots["outcome.consequences"] = listSlot(list);
+			fields.decisionOutcome.consequences = list.items.map((i) => parseArg(itemText(i.text)));
+			return;
+		}
+		const p = prose(section.blocks);
+		if (p) {
+			slots["outcome.consequencesText"] = p.slot;
+			fields.decisionOutcome.consequencesText = p.text;
+			if (dialect === "madr") {
+				warnings.push({ message: "Consequences is not a bulleted list, so it can't be edited as one", line: section.heading });
+			}
+		}
+	}
+
+	/** Between the title and the first `##`: MADR 2's metadata bullets and Technical Story, Nygard's `Date:` line. */
+	function readTitleBlocks(blocks: Block[]) {
+		if (dialect === "nygard") {
+			const date = blocks.find((b) => b.kind === "paragraph" && NYGARD_DATE.test(doc.lines[b.start].text));
+			if (date) {
+				const text = doc.lines[date.start].text;
+				const start = pos(date.start, NYGARD_DATE.exec(text)![0].length);
+				slots["meta.date"] = { kind: "span", start, end: lineEnd(date.start) };
+				metadata.date = text.slice(start.character).trim();
+			}
+			return;
+		}
+		const list = blocks.find((b): b is ListBlock => isList(b) && b.items.some((i) => META_ITEM.test(i.text)));
+		if (list) {
+			metadataIn = "bullets";
+			for (const item of list.items) {
+				const label = META_ITEM.exec(item.text);
+				const field = label && META_FIELD[label[1].toLowerCase()];
+				if (!field || field in metadata) {
+					continue; // Other bullets (`* Tags: …`) and repeats stay as written.
+				}
+				const value = itemText(item.text).slice(label[0].length).trim();
+				slots[`meta.${field}`] = {
+					kind: "span",
+					start: pos(item.start, item.contentIndent + label[0].length),
+					end: lineEnd(item.end - 1),
+				};
+				if (field === "status" || field === "date") {
+					metadata[field] = value;
+				} else {
+					metadata[field] = splitPeople(value);
+				}
+			}
+		}
+		const story = blocks.find((b) => b.kind === "paragraph" && TECHNICAL_STORY.test(doc.lines[b.start].text.trim()));
+		const p = story && prose([story]);
+		if (p) {
+			slots.technicalStory = p.slot;
 		}
 	}
 
@@ -354,5 +490,16 @@ export function readMadr4Body(doc: ScannedDoc): BodyResult {
 	}
 
 	sections.sort((a, b) => a.heading - b.heading);
-	return { fields, slots, sections, chosenOptionSource, optionsShape, outcomeShape, warnings };
+	return {
+		fields,
+		slots,
+		sections,
+		chosenOptionSource,
+		optionsShape,
+		outcomeShape,
+		metadata,
+		metadataIn,
+		consequencesStyle,
+		warnings,
+	};
 }

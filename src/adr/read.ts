@@ -3,10 +3,10 @@
  * can't map to a field stays in the file untouched and is reported as a warning or as an
  * unrecognised section.
  */
-import { detectFormat } from "./formats/detect";
-import { readMadr4Body } from "./formats/madr4";
+import { readBody } from "./formats/body";
+import { formatOf, isNygard } from "./formats/detect";
 import { readFrontmatter } from "./frontmatter";
-import type { ParsedAdr, Slots, TcFields } from "./model";
+import type { AdrTraits, ParsedAdr, Slots, TcFields } from "./model";
 import { scan } from "./scan";
 
 const text = (v: unknown): string =>
@@ -24,14 +24,23 @@ const number = (v: unknown): number | null => {
 export function readAdr(source: string): ParsedAdr {
 	const doc = scan(source);
 	const frontmatter = readFrontmatter(doc);
-	const body = readMadr4Body(doc);
+	const nygard = isNygard(doc);
+	const body = readBody(doc, nygard ? "nygard" : "madr");
 	const data = frontmatter.data;
+	const traits: AdrTraits = {
+		metadata: body.metadataIn ?? "frontmatter",
+		consequences: body.consequencesStyle,
+		decidersKey: "decision-makers" in data || !("deciders" in data) ? "decision-makers" : "deciders",
+	};
 
 	const slots: Slots = { ...body.slots };
 	for (const entry of frontmatter.entries) {
 		slots[`yaml.${entry.key}`] = { kind: "yaml", key: entry.key };
 	}
 	const warnings = [...body.warnings];
+	if ("decision-makers" in data && "deciders" in data) {
+		warnings.push({ message: "The frontmatter has both `decision-makers` and `deciders`; `deciders` is ignored", line: 0 });
+	}
 	if (!frontmatter.editable) {
 		warnings.unshift({ message: `The YAML frontmatter can't be edited safely: ${frontmatter.problems.join("; ")}`, line: 0 });
 	}
@@ -52,14 +61,26 @@ export function readAdr(source: string): ParsedAdr {
 	return {
 		doc,
 		frontmatter,
-		format: detectFormat(doc),
+		format: formatOf(nygard, traits),
+		traits,
 		fields: {
 			...body.fields,
-			status: text(data.status),
-			date: text(data.date),
-			decisionMakers: list(data["decision-makers"]),
-			consulted: list(data.consulted),
-			informed: list(data.informed),
+			// Metadata comes from one place: the body (MADR 2 bullets, Nygard) or the frontmatter.
+			...(traits.metadata === "frontmatter"
+				? {
+						status: text(data.status),
+						date: text(data.date),
+						decisionMakers: list(data[traits.decidersKey]),
+						consulted: list(data.consulted),
+						informed: list(data.informed),
+				  }
+				: {
+						status: body.metadata.status ?? "",
+						date: body.metadata.date ?? "",
+						decisionMakers: body.metadata.decisionMakers ?? [],
+						consulted: body.metadata.consulted ?? [],
+						informed: body.metadata.informed ?? [],
+				  }),
 			tc,
 		},
 		slots,

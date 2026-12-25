@@ -58,7 +58,8 @@ describe("single-field edits on every corpus file", () => {
 		const allowed = (field: string) =>
 			parsed.format === "nygard" ||
 			(field === "consideredOptions" && parsed.optionsShape === "freeform") ||
-			(["status", "date", "decisionMakers", "consulted", "informed"].includes(field) && parsed.format === "madr2");
+			(["status", "date", "decisionMakers", "consulted", "informed"].includes(field) && parsed.traits.metadata === "bullets") ||
+			(field === "consequences" && parsed.traits.consequences === "split");
 		expect(result.unsupported.filter((u) => !allowed(u.field))).toEqual([]);
 		const handled = [...result.written, ...result.unsupported.map((u) => u.field)];
 		expect(differingFields(parsed.fields, incoming as AdrFields).filter((f) => !handled.includes(f))).toEqual([]);
@@ -108,7 +109,11 @@ describe("pairs of edits on every corpus file", () => {
 });
 
 describe("locality on every corpus file", () => {
-	const withList = (slot: string) => CORPUS.filter((f) => readAdr(f.lf).slots[slot]?.kind === "list").map((f) => [f.id, f.lf] as const);
+	const withList = (slot: string) =>
+		CORPUS.filter((f) => {
+			const parsed = readAdr(f.lf);
+			return parsed.format !== "nygard" && parsed.slots[slot]?.kind === "list";
+		}).map((f) => [f.id, f.lf] as const);
 
 	test.each(withList("drivers"))("%s: adding a driver adds one line", (_, text) => {
 		const r = edit(text, (f) => f.decisionDrivers.push("A new driver"));
@@ -429,7 +434,21 @@ describe("conflicts and unsupported formats", () => {
 		expect(r.unsupported.map((u) => u.field)).toEqual(["title"]);
 	});
 
-	test("MADR 2 metadata waits for Phase 3; the body can be edited", () => {
+	test("a MADR 3 file's decision makers are written to its `deciders` key", () => {
+		const madr3 = lines("---", "status: accepted", "deciders: [Ana]", "---", "", "# T");
+		const r = edit(madr3, (f) => f.decisionMakers.push("Ben"));
+		expect(r.written).toEqual(["decisionMakers"]);
+		expect(r.text).toBe(lines("---", "status: accepted", "deciders: [Ana, Ben]", "---", "", "# T"));
+	});
+
+	test("Positive/Negative Consequences are not edited yet (step 3b)", () => {
+		const split = lines("# T", "", "## Decision Outcome", "", "x", "", "### Positive Consequences", "", "* fast");
+		const r = edit(split, (f) => f.decisionOutcome.consequences.push({ kind: "bad", text: "slow" }));
+		expect(r.edits).toEqual([]);
+		expect(r.unsupported.map((u) => u.field)).toEqual(["consequences"]);
+	});
+
+	test("MADR 2 metadata bullets are not edited yet (step 3b); the body can be edited", () => {
 		const madr2 = lines("# Title", "", "* Status: proposed", "", "## Context and Problem Statement", "", "x");
 		const r = edit(madr2, (f) => {
 			f.status = "accepted";

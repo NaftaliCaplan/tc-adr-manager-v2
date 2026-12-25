@@ -20,7 +20,7 @@ import type { AdrFields, Arg, OptionFields, ParsedAdr, Role, Slot, TcFields } fr
 import { comparable, itemText, matchOption, sameText } from "./normalise";
 import { readAdr } from "./read";
 import type { Block, Section } from "./scan";
-import { QUOTES, UNQUOTED_END } from "./formats/madr4";
+import { QUOTES, UNQUOTED_END } from "./formats/body";
 
 /** An option from the editor; `from` is its index in the baseline when the editor knows it. */
 export interface IncomingOption extends OptionFields {
@@ -290,7 +290,8 @@ class AdrWriter {
 		const metadata: [string, string, () => FrontmatterValue | null][] = [
 			["status", "status", () => text(this.incoming.status)],
 			["date", "date", () => text(this.incoming.date)],
-			["decisionMakers", "decision-makers", () => list("decision-makers", this.incoming.decisionMakers)],
+			// MADR 3 files say `deciders`; edits go to the key the file already uses.
+			["decisionMakers", this.cur.traits.decidersKey, () => list(this.cur.traits.decidersKey, this.incoming.decisionMakers)],
 			["consulted", "consulted", () => list("consulted", this.incoming.consulted)],
 			["informed", "informed", () => list("informed", this.incoming.informed)],
 		];
@@ -298,8 +299,8 @@ class AdrWriter {
 			if (!this.decide(name)) {
 				continue;
 			}
-			if (this.cur.format === "madr2") {
-				this.unsupport(name, "MADR 2 ADRs keep metadata in `* Status:` bullets, which can be edited from Phase 3");
+			if (this.cur.traits.metadata === "bullets") {
+				this.unsupport(name, "This ADR keeps its metadata in `* Status:` bullets, which can't be edited yet");
 				continue;
 			}
 			changes[key] = value();
@@ -559,9 +560,13 @@ class AdrWriter {
 		}
 
 		if (this.decide("consequences")) {
-			this.writeList("outcome.consequences", inc.consequences.map(renderArg), "outcome", (body) =>
-				this.addSubsection("consequences", body)
-			);
+			if (this.cur.traits.consequences === "split") {
+				this.unsupport("consequences", "Positive/Negative Consequences sections can't be edited yet");
+			} else {
+				this.writeList("outcome.consequences", inc.consequences.map(renderArg), "outcome", (body) =>
+					this.addSubsection("consequences", body)
+				);
+			}
 		}
 		if (this.decide("confirmation")) {
 			this.writeProse("outcome.confirmation", inc.confirmation, "outcome", () =>

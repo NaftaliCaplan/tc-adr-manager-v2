@@ -1,25 +1,29 @@
 /**
- * Which ADR format a file is written in. Step 3 reads every format with the MADR 4 rules
- * (MADR 2 and Nygard share most headings); Phase 3 adds their own metadata and editing rules.
+ * Which format a file is written in. `isNygard` picks the reader's role table before reading;
+ * `formatOf` names the format afterwards from what the reader found (`AdrTraits`), which is
+ * what the writer goes by.
  */
-import type { AdrFormat } from "../model";
-import type { ScannedDoc, Section } from "../scan";
+import type { AdrFormat, AdrTraits } from "../model";
+import type { ScannedDoc } from "../scan";
 
-export function detectFormat(doc: ScannedDoc): AdrFormat {
+/** Nygard: `## Status` and `## Decision` sections, and no MADR `## Considered Options`. */
+export function isNygard(doc: ScannedDoc): boolean {
 	const h1 = doc.sections.find((s) => s.level === 1);
 	const top = h1 ? h1.children : doc.sections;
 	const h2 = top.filter((s) => s.level === 2).map((s) => s.title.trim().toLowerCase());
-	if (h2.includes("status") && h2.includes("decision") && !h2.some((t) => t.startsWith("considered options"))) {
+	return h2.includes("status") && h2.includes("decision") && !h2.some((t) => t.startsWith("considered options"));
+}
+
+/**
+ * The format's name, for the user. Mixed files are named after their oldest trait: Jekyll
+ * frontmatter with Positive/Negative Consequences is MADR 2.
+ */
+export function formatOf(nygard: boolean, traits: AdrTraits): AdrFormat {
+	if (nygard) {
 		return "nygard";
 	}
-	// MADR 2.x keeps metadata as `* Status: …` bullets under the title instead of frontmatter.
-	const titleBlocks = h1 ? h1.blocks : doc.preamble;
-	const metadataBullets = titleBlocks.some(
-		(b) => b.kind === "list" && b.items.some((i) => /^(status|deciders|date)[ \t]*:/i.test(i.text))
-	);
-	const all: Section[] = [];
-	const walk = (s: Section) => (all.push(s), s.children.forEach(walk));
-	doc.sections.forEach(walk);
-	const positiveNegative = all.some((s) => s.level === 3 && /^(positive|negative) consequences\b/i.test(s.title));
-	return metadataBullets || positiveNegative ? "madr2" : "madr4";
+	if (traits.metadata === "bullets" || traits.consequences === "split") {
+		return "madr2";
+	}
+	return traits.decidersKey === "deciders" ? "madr3" : "madr4";
 }
