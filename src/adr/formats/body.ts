@@ -389,7 +389,10 @@ export function readBody(doc: ScannedDoc, dialect: Dialect): BodyResult {
 		}
 	}
 
-	/** A Consequences section: `### Consequences` (MADR 3/4) or Nygard's `## Consequences`. */
+	/**
+	 * A Consequences section: `### Consequences` (MADR 3/4) or Nygard's `## Consequences`. Written as
+	 * a list, or as prose, which is a field of its own (edited as text), so prose is not a warning.
+	 */
 	function readConsequences(section: Section) {
 		const list = section.blocks.find(isList);
 		if (list) {
@@ -401,9 +404,6 @@ export function readBody(doc: ScannedDoc, dialect: Dialect): BodyResult {
 		if (p) {
 			slots["outcome.consequencesText"] = p.slot;
 			fields.decisionOutcome.consequencesText = p.text;
-			if (dialect === "madr") {
-				warnings.push({ message: "Consequences is not a bulleted list, so it can't be edited as one", line: section.heading });
-			}
 		}
 	}
 

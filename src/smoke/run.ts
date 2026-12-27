@@ -1,7 +1,8 @@
 /**
  * Smoke test: launches real VS Code with the built extension on a throwaway copy of the
  * public ADR corpus, lets `suite.ts` open every ADR, then checks that no file on disk was
- * changed, created or deleted. Opening an ADR must never write to it.
+ * changed, created or deleted. Opening an ADR must never write to it. The save checks
+ * (`save.ts`) write only into their own folder, `SAVE_DIR`, which is left out of that check.
  *
  * Usage (after `npm run package`): npm run test:smoke [-- <vscode version>...]
  * Defaults to the oldest supported version (package.json `engines`) and current stable.
@@ -11,6 +12,7 @@ import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
 import { downloadAndUnzipVSCode, runTests } from "@vscode/test-electron";
+import { SAVE_DIR } from "./paths";
 
 const ROOT = path.resolve(__dirname, "..");
 const DEFAULT_VERSIONS = ["1.67.0", "stable"];
@@ -135,7 +137,9 @@ async function smoke(version: string): Promise<void> {
 				`--user-data-dir=${path.join(tmp, "user-data")}`,
 			],
 		});
-		const problems = compare(before, fingerprint(workspace));
+		const after = fingerprint(workspace);
+		[...after.keys()].filter((file) => file.split(path.sep)[0] === SAVE_DIR).forEach((file) => after.delete(file));
+		const problems = compare(before, after);
 		if (problems.length > 0) {
 			throw new Error(`VS Code ${version}: opening ADRs modified the workspace:\n  ${problems.join("\n  ")}`);
 		}

@@ -129,3 +129,6 @@ don't appear in the editor.
 - A missing section is added in the order listed above.
 - If the file changed since the editor opened it, the extension skips any field you both changed
   and reports it, instead of overwriting.
+- An older-format ADR is saved in its own format: MADR 2 `* Status:` bullets and Positive/Negative
+  Consequences sections stay as they are, and MADR 3's `deciders` key keeps its name. Nygard
+  ADRs are read-only. "Upgrade to MADR 4.0" converts a file only when you run it.

@@ -10,13 +10,16 @@
  * - Missing sections are inserted in MADR order; a section whose last content is removed is
  *   removed with its heading. Renaming, adding or removing an option keeps its Pros and Cons
  *   heading and the `Chosen option:` line in step (user decisions, 2026-12-13).
+ * - Older formats are written in their own style, chosen by the file's traits (ADR-0009): MADR 2
+ *   metadata bullets, Positive/Neutral/Negative Consequences sections, MADR 3's `deciders` key.
+ *   Nygard ADRs are read-only. A field the file's style can't express is reported, not forced.
  * - The result is read back and compared with what was intended; any difference throws
  *   `WriteVerificationError` instead of returning text that would lose data.
  */
 import { copyField, differingFields, sameArgs, sameList } from "./compare";
 import { applyEdits, insert, pos, Position, replace, TextEdit } from "./edits";
 import { FrontmatterChanges, frontmatterEdits, FrontmatterReadOnlyError, FrontmatterValue } from "./frontmatter";
-import type { AdrFields, Arg, OptionFields, ParsedAdr, Role, Slot, TcFields } from "./model";
+import type { AdrFields, Arg, ArgKind, OptionFields, ParsedAdr, Role, Slot, TcFields } from "./model";
 import { comparable, itemText, matchOption, sameText } from "./normalise";
 import { readAdr } from "./read";
 import type { Block, Section } from "./scan";
@@ -70,6 +73,22 @@ const HEADING: Partial<Record<Role, string>> = {
 	consequences: "Consequences",
 	confirmation: "Confirmation",
 };
+/** MADR 2 metadata bullets, in the order new ones are placed, with the label a new bullet gets. */
+type MetaField = "status" | "decisionMakers" | "date" | "consulted" | "informed";
+const META_ORDER: MetaField[] = ["status", "decisionMakers", "date", "consulted", "informed"];
+const META_LABEL: Record<MetaField, string> = {
+	status: "Status",
+	decisionMakers: "Deciders",
+	date: "Date",
+	consulted: "Consulted",
+	informed: "Informed",
+};
+/** MADR 2's Positive/Neutral/Negative Consequences sections, in order. */
+const SPLIT: { kind: Exclude<ArgKind, "plain">; role: Role; heading: string }[] = [
+	{ kind: "good", role: "positiveConsequences", heading: "Positive Consequences" },
+	{ kind: "neutral", role: "neutralConsequences", heading: "Neutral Consequences" },
+	{ kind: "bad", role: "negativeConsequences", heading: "Negative Consequences" },
+];
 const LIST_START = /^([*+-]|\d{1,9}[.)])[ \t]/;
 const isBlank = (text: string) => /^[ \t]*$/.test(text);
 const isContent = (b: Block) => b.kind !== "blank" && b.kind !== "comment";
@@ -266,6 +285,12 @@ class AdrWriter {
 				args: expected.consideredOptions[i]?.args ?? o.args,
 			}));
 		}
+		if (this.cur.traits.consequences === "split") {
+			// In MADR 2 the sections set the order between kinds, so only the order within a kind counts.
+			const grouped = (args: Arg[]) => SPLIT.flatMap(({ kind }) => args.filter((a) => a.kind === kind));
+			expected.decisionOutcome.consequences = grouped(expected.decisionOutcome.consequences);
+			after.decisionOutcome.consequences = grouped(after.decisionOutcome.consequences);
+		}
 		const mismatched = differingFields(expected, after);
 		if (mismatched.length > 0) {
 			throw new WriteVerificationError(mismatched);
@@ -295,16 +320,25 @@ class AdrWriter {
 			["consulted", "consulted", () => list("consulted", this.incoming.consulted)],
 			["informed", "informed", () => list("informed", this.incoming.informed)],
 		];
+		const bullets = new Map<MetaField, string>();
 		for (const [name, key, value] of metadata) {
 			if (!this.decide(name)) {
 				continue;
 			}
 			if (this.cur.traits.metadata === "bullets") {
-				this.unsupport(name, "This ADR keeps its metadata in `* Status:` bullets, which can't be edited yet");
+				const bullet = this.bulletValue(name as MetaField);
+				if (bullet === null) {
+					this.unsupport(name, "A name contains a comma, but names in a metadata bullet are separated by commas");
+				} else {
+					bullets.set(name as MetaField, bullet);
+				}
 				continue;
 			}
 			changes[key] = value();
 			names.push(name);
+		}
+		if (bullets.size > 0) {
+			this.writeMetadataBullets(bullets);
 		}
 		if (this.decide("tc")) {
 			names.push("tc");
@@ -346,6 +380,69 @@ class AdrWriter {
 			}
 			const reason = e.message;
 			names.forEach((name) => this.unsupport(name, reason));
+		}
+	}
+
+	// ---- MADR 2 metadata bullets ----------------------------------------------------------
+
+	/** A metadata field as bullet text ("" clears it); null when names can't be told apart once joined. */
+	private bulletValue(name: MetaField): string | null {
+		if (name === "status" || name === "date") {
+			return oneLine(this.incoming[name]);
+		}
+		const people = this.incoming[name].map(oneLine).filter((p) => p !== "");
+		return people.some((p) => p.includes(",")) ? null : people.join(", ");
+	}
+
+	/**
+	 * Rewrites the `* Status: …` list under the title in one edit: other bullets (`* Tags: …`) and
+	 * untouched fields keep their lines; a changed value replaces the text after its label; a cleared
+	 * field loses its bullet; a new field gets a bullet at its place in `META_ORDER`.
+	 */
+	private writeMetadataBullets(values: Map<MetaField, string>) {
+		const slotOf = (field: MetaField) => this.cur.slots[`meta.${field}`] as Extract<Slot, { kind: "span" }> | undefined;
+		// The reader only sets the `bullets` trait when it found a metadata bullet, so one slot exists.
+		const block = this.listContaining(META_ORDER.map(slotOf).find(Boolean)!.start.line);
+		const first = block.items[0];
+		const fieldAt = new Map<number, MetaField>();
+		META_ORDER.forEach((f) => slotOf(f) && fieldAt.set(slotOf(f)!.start.line, f));
+		const rank = (f: MetaField) => META_ORDER.indexOf(f);
+		const added = META_ORDER.filter((f) => !slotOf(f) && values.get(f));
+		const render = (f: MetaField) => renderItem(`${META_LABEL[f]}: ${values.get(f)}`, first.marker, " ".repeat(first.indent));
+		const lastMeta = Math.max(...block.items.map((it, k) => (fieldAt.has(it.start) ? k : -1)));
+
+		const out: string[] = [];
+		const addBefore = (limit: number) => {
+			while (added.length > 0 && rank(added[0]) < limit) {
+				out.push(render(added.shift()!));
+			}
+		};
+		block.items.forEach((item, k) => {
+			const field = fieldAt.get(item.start);
+			if (field) {
+				addBefore(rank(field));
+			}
+			if (field && values.has(field)) {
+				const value = values.get(field)!;
+				if (value) {
+					const slot = slotOf(field)!;
+					out.push(this.lines[item.start].text.slice(0, slot.start.character) + value);
+				}
+			} else {
+				out.push(this.lineTexts(item.start, item.end));
+			}
+			if (k === lastMeta) {
+				addBefore(Infinity);
+			}
+		});
+		if (out.length === 0) {
+			this.remove(block.start, block.end);
+			return;
+		}
+		const loose = block.items.some((it, k) => k > 0 && it.start > block.items[k - 1].end);
+		const text = out.join(loose ? "\n\n" : "\n");
+		if (text !== this.lineTexts(block.start, block.end)) {
+			this.edits.push(replace(pos(block.start), this.lineEnd(block.end - 1), text));
 		}
 	}
 
@@ -401,7 +498,7 @@ class AdrWriter {
 	 * alone (new items copy the first item's number, as in `1.` `1.` `1.` lists).
 	 */
 	private replaceList(slot: Extract<Slot, { kind: "list" }>, items: string[]) {
-		const block = this.blockAt(slot.range.start);
+		const block = this.listContaining(slot.range.start);
 		const first = block.items[0];
 		const delimiter = first.marker.slice(-1);
 		const startNumber = Number.parseInt(first.marker, 10);
@@ -559,12 +656,27 @@ class AdrWriter {
 			}
 		}
 
-		if (this.decide("consequences")) {
-			if (this.cur.traits.consequences === "split") {
-				this.unsupport("consequences", "Positive/Negative Consequences sections can't be edited yet");
+		const asText = Boolean(this.cur.slots["outcome.consequencesText"]);
+		const listWritten = this.decide("consequences");
+		if (listWritten) {
+			if (asText) {
+				this.unsupport("consequences", "Consequences is written as text here, not as a list; edit it as text");
+			} else if (this.cur.traits.consequences === "split") {
+				this.writeSplitConsequences(inc.consequences);
 			} else {
 				this.writeList("outcome.consequences", inc.consequences.map(renderArg), "outcome", (body) =>
 					this.addSubsection("consequences", body)
+				);
+			}
+		}
+		if (this.decide("consequencesText")) {
+			// Text goes where there is no list: a prose section, or a new section when no consequences exist.
+			const hasList = this.cur.fields.decisionOutcome.consequences.length > 0 || (listWritten && inc.consequences.length > 0);
+			if (!asText && hasList) {
+				this.unsupport("consequencesText", "Consequences is a list here; edit its items instead");
+			} else {
+				this.writeProse("outcome.consequencesText", inc.consequencesText, "outcome", () =>
+					this.addSubsection("consequences", clean(inc.consequencesText))
 				);
 			}
 		}
@@ -573,6 +685,56 @@ class AdrWriter {
 				this.addSubsection("confirmation", clean(inc.confirmation))
 			);
 		}
+	}
+
+	/**
+	 * MADR 2: each kind has its own section, whose bullets carry no `Good, because` prefix. Each
+	 * kind's list is written on its own; a missing section is added in Positive, Neutral, Negative
+	 * order. The sections can't say "unlabelled" or carry a qualifier (`Bad/deferred`), so such a
+	 * consequence is reported instead of being written in a way that reads back differently.
+	 */
+	private writeSplitConsequences(args: Arg[]) {
+		if (args.some((a) => a.kind === "plain" || a.qualifier)) {
+			this.unsupport(
+				"consequences",
+				"Positive/Negative Consequences sections can't hold an unlabelled or qualified consequence; upgrade the ADR to MADR 4.0 for that"
+			);
+			return;
+		}
+		const before = this.cur.fields.decisionOutcome.consequences;
+		for (const { kind, role } of SPLIT) {
+			const texts = args.filter((a) => a.kind === kind).map((a) => a.text);
+			if (!sameList(texts, before.filter((a) => a.kind === kind).map((a) => a.text))) {
+				this.writeList(`outcome.consequences.${kind}`, texts, role, (body) => this.addSplitSection(kind, body));
+			}
+		}
+	}
+
+	/** Adds a kind's list to its section, creating `### Positive/Neutral/Negative Consequences` if needed. */
+	private addSplitSection(kind: Exclude<ArgKind, "plain">, body: string) {
+		const at = SPLIT.findIndex((s) => s.kind === kind);
+		const existing = this.section(SPLIT[at].role);
+		if (existing) {
+			// The heading is there with nothing (or only text) under it.
+			this.queueInsert(existing.end, body, 0, existing);
+			return;
+		}
+		const text = `### ${SPLIT[at].heading}\n\n${body}`;
+		const order = 1 + at / 10;
+		const outcome = this.section("outcome");
+		if (!outcome) {
+			this.addNewSectionPart("outcome", order, text);
+			return;
+		}
+		// Before the first section (in file order) of a later kind, else after the last one, else before Confirmation.
+		const present = SPLIT.flatMap((s, i) => {
+			const section = this.section(s.role);
+			return section ? [{ i, section }] : [];
+		}).sort((a, b) => a.section.start - b.section.start);
+		const later = present.find((p) => p.i > at);
+		const last = present[present.length - 1];
+		const line = later ? later.section.start : last ? last.section.end : this.section("confirmation")?.start ?? outcome.end;
+		this.queueInsert(line, text, order, outcome);
 	}
 
 	private chosenParagraph(chosen: string, explanation: string): string {
@@ -682,10 +844,11 @@ class AdrWriter {
 		return found;
 	}
 
-	private blockAt(start: number): Extract<Block, { kind: "list" }> {
-		const container = this.containerOf(start);
+	/** The list block that line `line` belongs to. */
+	private listContaining(line: number): Extract<Block, { kind: "list" }> {
+		const container = this.containerOf(line);
 		const blocks = container ? container.blocks : this.cur.doc.preamble;
-		return blocks.find((b) => b.kind === "list" && b.start === start) as Extract<Block, { kind: "list" }>;
+		return blocks.find((b) => b.kind === "list" && b.start <= line && line < b.end) as Extract<Block, { kind: "list" }>;
 	}
 
 	/** Adds content at the end of a section's own text, creating the section if needed. */
@@ -700,6 +863,12 @@ class AdrWriter {
 
 	/** Adds `### Consequences` / `### Confirmation` under Decision Outcome. */
 	private addSubsection(role: "consequences" | "confirmation", body: string) {
+		const existing = this.section(role);
+		if (existing) {
+			// An empty heading is filled, not given a twin.
+			this.queueInsert(existing.end, body, 0, existing);
+			return;
+		}
 		const text = `### ${HEADING[role]}\n\n${body}`;
 		const outcome = this.section("outcome");
 		if (!outcome) {

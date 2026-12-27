@@ -202,8 +202,7 @@ export function fromWebview(sent: WebviewSave, baseline: AdrFields): IncomingFie
 			consequences: sent.decisionOutcome?.consequences
 				? mergeArgs(outcome.consequences, sent.decisionOutcome.consequences)
 				: outcome.consequences,
-			// The editor doesn't show free-form consequences yet.
-			consequencesText: outcome.consequencesText,
+			consequencesText: sent.decisionOutcome?.consequencesText ?? outcome.consequencesText,
 			confirmation: sent.decisionOutcome?.confirmation ?? outcome.confirmation,
 		},
 		moreInformation: sent.moreInformation ?? baseline.moreInformation,

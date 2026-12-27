@@ -17,17 +17,29 @@ import {
 	getAllMDs,
 	getAdrDirectoryString,
 	isDiagnosticsEnabled,
+	saveAdr,
 } from "./extension-functions";
 import { WebPanel } from "./WebPanel";
 import { getDiagnostics } from "./diagnostics/diagnostics";
 import { AdrManagerCodeActionProvider } from "./AdrManagerCodeActionProvider";
+import { readAdr } from "./adr/read";
+
+/**
+ * What `activate` returns in test runs only (`ExtensionMode.Test`): saving normally starts from a
+ * webview message, which the smoke test can't send, so it calls the save path directly.
+ */
+export interface TestApi {
+	saveAdr: typeof saveAdr;
+	readAdr: typeof readAdr;
+}
 
 /**
  * Sets up the extension to be used in VS Code.
  * This function is automatically called when the extension is activated via an activation event specified in package.json.
  * @param context The context of the extension (automatically provided by the extension)
+ * @returns The test API in test runs; nothing otherwise
  */
-export function activate(context: vscode.ExtensionContext) {
+export function activate(context: vscode.ExtensionContext): TestApi | undefined {
 	// Add custom when clause context for ADR Directory
 	updateWhenClauseContexts();
 
@@ -181,6 +193,8 @@ export function activate(context: vscode.ExtensionContext) {
 			}
 		})
 	);
+
+	return context.extensionMode === vscode.ExtensionMode.Test ? { saveAdr, readAdr } : undefined;
 }
 
 /**

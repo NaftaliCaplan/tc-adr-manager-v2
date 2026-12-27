@@ -1,8 +1,10 @@
 /**
  * Runs inside the VS Code instance started by `run.ts`. VS Code calls `run()` and treats a
- * rejected promise as a failed test run, so no test framework is needed.
+ * rejected promise as a failed test run, so no test framework is needed. Opens every ADR, then
+ * runs the save checks in `save.ts`.
  */
 import * as vscode from "vscode";
+import { runSaveTests, SaveApi } from "./save";
 
 const EXTENSION_ID = "NaftaliCaplan.tc-adr-manager";
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -38,4 +40,10 @@ export async function run(): Promise<void> {
 		throw new Error(`opening ADRs left unsaved edits in:\n  ${dirty.join("\n  ")}`);
 	}
 	console.log(`[smoke] opened ${adrs.length} ADRs; extension active: ${extension.isActive}`);
+
+	const api = extension.exports as SaveApi | undefined;
+	if (!api?.saveAdr) {
+		throw new Error("the extension returned no test API (is it running in test mode?)");
+	}
+	await runSaveTests(api, vscode.workspace.workspaceFolders![0].uri);
 }

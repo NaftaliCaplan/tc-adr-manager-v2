@@ -83,6 +83,8 @@ export interface WebviewSave {
 		chosenOption?: string;
 		explanation?: string;
 		consequences?: { good?: string[]; neutral?: string[]; bad?: string[] };
+		/** Consequences written as prose (when the ADR has no list). */
+		consequencesText?: string;
 		confirmation?: string;
 	};
 	moreInformation?: string;

@@ -50,6 +50,7 @@ export const FIELD_CHECKS: [string, (a: AdrFields, b: AdrFields) => boolean][] =
 	["chosenOption", (a, b) => sameText(a.decisionOutcome.chosenOption, b.decisionOutcome.chosenOption)],
 	["explanation", (a, b) => sameText(a.decisionOutcome.explanation, b.decisionOutcome.explanation)],
 	["consequences", (a, b) => sameArgs(a.decisionOutcome.consequences, b.decisionOutcome.consequences)],
+	["consequencesText", (a, b) => sameText(a.decisionOutcome.consequencesText, b.decisionOutcome.consequencesText)],
 	["confirmation", (a, b) => sameText(a.decisionOutcome.confirmation, b.decisionOutcome.confirmation)],
 	["moreInformation", (a, b) => sameText(a.moreInformation, b.moreInformation)],
 	["knownTechDebt", (a, b) => sameList(a.knownTechDebt, b.knownTechDebt)],
@@ -72,6 +73,7 @@ export const FIELD_LABELS: Record<string, string> = {
 	chosenOption: "Chosen option",
 	explanation: "Decision Outcome",
 	consequences: "Consequences",
+	consequencesText: "Consequences",
 	confirmation: "Confirmation",
 	moreInformation: "More Information",
 	knownTechDebt: "Known Tech Debt",
@@ -84,7 +86,7 @@ export function differingFields(a: AdrFields, b: AdrFields): string[] {
 	return FIELD_CHECKS.filter(([, same]) => !same(a, b)).map(([name]) => name);
 }
 
-const OUTCOME_FIELDS = ["chosenOption", "explanation", "consequences", "confirmation"] as const;
+const OUTCOME_FIELDS = ["chosenOption", "explanation", "consequences", "consequencesText", "confirmation"] as const;
 type OutcomeField = typeof OUTCOME_FIELDS[number];
 
 /** Copies the field called `name` (a `FIELD_CHECKS` name) from `source` into `target`. */

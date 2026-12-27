@@ -58,8 +58,9 @@ describe("single-field edits on every corpus file", () => {
 		const allowed = (field: string) =>
 			parsed.format === "nygard" ||
 			(field === "consideredOptions" && parsed.optionsShape === "freeform") ||
-			(["status", "date", "decisionMakers", "consulted", "informed"].includes(field) && parsed.traits.metadata === "bullets") ||
-			(field === "consequences" && parsed.traits.consequences === "split");
+			// Consequences are either a list or text: the other form can't be written next to it.
+			(field === "consequences" && parsed.fields.decisionOutcome.consequencesText !== "") ||
+			(field === "consequencesText" && parsed.fields.decisionOutcome.consequences.length > 0);
 		expect(result.unsupported.filter((u) => !allowed(u.field))).toEqual([]);
 		const handled = [...result.written, ...result.unsupported.map((u) => u.field)];
 		expect(differingFields(parsed.fields, incoming as AdrFields).filter((f) => !handled.includes(f))).toEqual([]);
@@ -441,29 +442,149 @@ describe("conflicts and unsupported formats", () => {
 		expect(r.text).toBe(lines("---", "status: accepted", "deciders: [Ana, Ben]", "---", "", "# T"));
 	});
 
-	test("Positive/Negative Consequences are not edited yet (step 3b)", () => {
-		const split = lines("# T", "", "## Decision Outcome", "", "x", "", "### Positive Consequences", "", "* fast");
-		const r = edit(split, (f) => f.decisionOutcome.consequences.push({ kind: "bad", text: "slow" }));
-		expect(r.edits).toEqual([]);
-		expect(r.unsupported.map((u) => u.field)).toEqual(["consequences"]);
-	});
-
-	test("MADR 2 metadata bullets are not edited yet (step 3b); the body can be edited", () => {
-		const madr2 = lines("# Title", "", "* Status: proposed", "", "## Context and Problem Statement", "", "x");
-		const r = edit(madr2, (f) => {
-			f.status = "accepted";
-			f.contextAndProblemStatement = "y";
-		});
-		expect(r.unsupported.map((u) => u.field)).toEqual(["status"]);
-		expect(r.text).toContain("* Status: proposed");
-		expect(r.text.endsWith("\n\ny\n")).toBe(true);
-	});
-
 	test("read-only frontmatter reports metadata as unsupported", () => {
 		const anchored = lines("---", "status: &s proposed", "other: *s", "---", "", "# T");
 		const r = edit(anchored, (f) => (f.status = "accepted"));
 		expect(r.unsupported.map((u) => u.field)).toEqual(["status"]);
 		expect(r.text).toBe(anchored);
+	});
+});
+
+describe("MADR 2 metadata bullets", () => {
+	const madr2 = lines("# Title", "", "* Status: proposed", "* Deciders: Ana, Ben", "* Tags: storage", "", "Technical Story: #12", "", "## Context and Problem Statement", "", "x");
+	const meta = (text: string) => text.split("\n").slice(2, text.split("\n").indexOf("Technical Story: #12") - 1);
+
+	test("a changed value replaces only the text after its label", () => {
+		const r = edit(madr2, (f) => (f.status = "accepted"));
+		expect(r.written).toEqual(["status"]);
+		expect(meta(r.text)).toEqual(["* Status: accepted", "* Deciders: Ana, Ben", "* Tags: storage"]);
+	});
+
+	test("new fields get bullets in Status, Deciders, Date, Consulted, Informed order; other bullets stay", () => {
+		const r = edit(madr2, (f) => {
+			f.date = "2026-12-27";
+			f.informed = ["Ops"];
+		});
+		expect(meta(r.text)).toEqual(["* Status: proposed", "* Deciders: Ana, Ben", "* Date: 2026-12-27", "* Informed: Ops", "* Tags: storage"]);
+		const first = edit(lines("# T", "", "* Date: 2026-01-01", "", "## Context and Problem Statement", "", "x"), (f) => (f.status = "accepted"));
+		expect(first.text).toContain("* Status: accepted\n* Date: 2026-01-01\n");
+	});
+
+	test("people are joined with commas, and a cleared field loses its bullet", () => {
+		const r = edit(madr2, (f) => {
+			f.decisionMakers = ["Ana", "Ben", "Cy"];
+			f.status = "";
+		});
+		expect(meta(r.text)).toEqual(["* Deciders: Ana, Ben, Cy", "* Tags: storage"]);
+	});
+
+	test("clearing every bullet removes the list; Technical Story stays", () => {
+		const only = lines("# T", "", "* Status: proposed", "", "Technical Story: #12", "", "## Context and Problem Statement", "", "x");
+		const r = edit(only, (f) => (f.status = ""));
+		expect(r.text).toBe(lines("# T", "", "Technical Story: #12", "", "## Context and Problem Statement", "", "x"));
+	});
+
+	test("a name containing a comma is reported, not split", () => {
+		const r = edit(madr2, (f) => (f.decisionMakers = ["Doe, Jane"]));
+		expect(r.unsupported.map((u) => u.field)).toEqual(["decisionMakers"]);
+		expect(r.text).toBe(madr2);
+	});
+
+	test("TC fields still go to the frontmatter", () => {
+		const r = edit(madr2, (f) => (f.tc = { benefit: "b", category: "modularity", conditions: "", signals: [], signalsNote: "", confidence: 3, status: "", related: [] }));
+		expect(r.text.startsWith("---\n")).toBe(true);
+		expect(meta(r.text.slice(r.text.indexOf("# Title")))).toEqual(["* Status: proposed", "* Deciders: Ana, Ben", "* Tags: storage"]);
+	});
+});
+
+describe("MADR 2 Positive/Negative Consequences", () => {
+	const split = lines(
+		"# T",
+		"",
+		"## Decision Outcome",
+		"",
+		'Chosen option: "A", because x.',
+		"",
+		"### Positive Consequences",
+		"",
+		"* fast",
+		"",
+		"### Negative Consequences",
+		"",
+		"* costly",
+		"",
+		"## Links",
+		"",
+		"* [l](u)"
+	);
+
+	test("a consequence goes into its kind's list, without a prefix", () => {
+		const r = edit(split, (f) => f.decisionOutcome.consequences.push({ kind: "bad", text: "slow" }));
+		expect(r.written).toEqual(["consequences"]);
+		expect(changedRegion(split, r.text)).toEqual({ removed: [], added: ["* slow"] });
+	});
+
+	test("a neutral consequence gets its own section between Positive and Negative", () => {
+		const r = edit(split, (f) => f.decisionOutcome.consequences.push({ kind: "neutral", text: "a side effect" }));
+		expect(changedRegion(split, r.text).added).toEqual(["### Neutral Consequences", "", "* a side effect", ""]);
+		expect(r.text.indexOf("### Neutral")).toBeLessThan(r.text.indexOf("### Negative"));
+	});
+
+	test("emptying a kind removes its section; a missing kind is created in order", () => {
+		const r = edit(split, (f) => (f.decisionOutcome.consequences = [{ kind: "bad", text: "costly" }]));
+		expect(r.text).not.toContain("Positive");
+		const back = edit(r.text, (f) => f.decisionOutcome.consequences.push({ kind: "good", text: "fast" }));
+		expect(back.text).toBe(split);
+	});
+
+	test("an unlabelled or qualified consequence is reported", () => {
+		const plain = edit(split, (f) => f.decisionOutcome.consequences.push({ kind: "plain", text: "x" }));
+		const qualified = edit(split, (f) => f.decisionOutcome.consequences.push({ kind: "bad", qualifier: "deferred", text: "x" }));
+		for (const r of [plain, qualified]) {
+			expect(r.unsupported.map((u) => u.field)).toEqual(["consequences"]);
+			expect(r.text).toBe(split);
+		}
+	});
+
+	test("an empty Positive heading is filled, not repeated", () => {
+		const empty = split.replace("* fast\n\n", "");
+		const r = edit(empty, (f) => f.decisionOutcome.consequences.unshift({ kind: "good", text: "fast" }));
+		expect(r.text).toBe(split);
+	});
+});
+
+describe("Consequences written as text", () => {
+	const prose = lines("# T", "", "## Decision Outcome", "", "x", "", "### Consequences", "", "Builds get faster.", "", "### Confirmation", "", "y");
+
+	test("the text is edited in place", () => {
+		const r = edit(prose, (f) => (f.decisionOutcome.consequencesText = "Builds get slower."));
+		expect(r.written).toEqual(["consequencesText"]);
+		expect(changedRegion(prose, r.text)).toEqual({ removed: ["Builds get faster."], added: ["Builds get slower."] });
+	});
+
+	test("adding a list item is reported instead of failing verification", () => {
+		const r = edit(prose, (f) => f.decisionOutcome.consequences.push({ kind: "good", text: "new" }));
+		expect(r.unsupported.map((u) => u.field)).toEqual(["consequences"]);
+		expect(r.text).toBe(prose);
+	});
+
+	test("clearing the text removes the section", () => {
+		const r = edit(prose, (f) => (f.decisionOutcome.consequencesText = ""));
+		expect(r.text).toBe(lines("# T", "", "## Decision Outcome", "", "x", "", "### Confirmation", "", "y"));
+	});
+
+	test("text is refused where Consequences is a list, and accepted where there are none", () => {
+		const list = prose.replace("Builds get faster.", "* Good, because fast");
+		expect(edit(list, (f) => (f.decisionOutcome.consequencesText = "z")).unsupported.map((u) => u.field)).toEqual(["consequencesText"]);
+		const none = lines("# T", "", "## Decision Outcome", "", "x");
+		expect(edit(none, (f) => (f.decisionOutcome.consequencesText = "z")).text).toBe(lines("# T", "", "## Decision Outcome", "", "x", "", "### Consequences", "", "z"));
+	});
+
+	test("an empty Consequences heading gets a list, not a second heading", () => {
+		const empty = lines("# T", "", "## Decision Outcome", "", "x", "", "### Consequences", "", "### Confirmation", "", "y");
+		const r = edit(empty, (f) => f.decisionOutcome.consequences.push({ kind: "good", text: "fast" }));
+		expect(r.text.match(/### Consequences/g)).toHaveLength(1);
+		expect(r.text).toContain("### Consequences\n\n* Good, because fast\n\n### Confirmation");
 	});
 });
 
@@ -490,6 +611,7 @@ describe("createAdr", () => {
 				{ kind: "good", text: "one database" },
 				{ kind: "neutral", text: "backups needed" },
 			],
+			consequencesText: "",
 			confirmation: "Reviewed in the design meeting.",
 		},
 		moreInformation: "See the runbook.",

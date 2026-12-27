@@ -232,10 +232,10 @@ describe("readAdr: older formats", () => {
 		expect(kinds(r.fields.decisionOutcome.consequences)).toEqual(["plain", "plain"]);
 	});
 
-	test("MADR 4: prose Consequences are read as text and still warned about", () => {
+	test("MADR 4: prose Consequences are read as text, without a warning (they are edited as text)", () => {
 		const r = adr("# T", "", "## Decision Outcome", "", "x", "", "### Consequences", "", "It gets faster.");
 		expect(r.fields.decisionOutcome.consequencesText).toBe("It gets faster.");
-		expect(r.warnings.map((w) => w.message)).toEqual(["Consequences is not a bulleted list, so it can't be edited as one"]);
+		expect(r.warnings).toEqual([]);
 	});
 });
 

@@ -52,7 +52,7 @@ export interface AdrFields {
 		chosenOption: string;
 		explanation: string;
 		consequences: Arg[];
-		/** Text of a Consequences section that isn't a list (Nygard prose); "" otherwise. Read only for now. */
+		/** Text of a Consequences section written as prose instead of a list; "" otherwise. Edited as text. */
 		consequencesText: string;
 		confirmation: string;
 	};

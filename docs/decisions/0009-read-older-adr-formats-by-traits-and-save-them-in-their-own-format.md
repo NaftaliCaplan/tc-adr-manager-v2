@@ -48,7 +48,9 @@ Each parsed ADR carries `traits` (`src/adr/model.ts`):
 
 `formats/body.ts` (renamed from `formats/madr4.ts`) reads every format, with a role table per dialect (`madr` or `nygard`). `formats/detect.ts` picks the dialect before reading and names the format afterwards from the traits (`madr4`, `madr3`, `madr2`, `nygard`); the name is for the user, and the writer goes by the traits. Decisions that come with it:
 
-* A field the older format has no place for is added in the file's own style: a new `* Consulted:` bullet in the metadata list, a `### Neutral Consequences` section between Positive and Negative.
+* A field the older format has no place for is added in the file's own style: a new `* Consulted:` bullet in the metadata list (order: Status, Deciders, Date, Consulted, Informed), a `### Neutral Consequences` section between Positive and Negative.
+* What the file's style can't express is reported as not saved, never forced into another style: an unlabelled or `Bad/deferred` consequence in Positive/Negative sections, and a name containing a comma in a metadata bullet (where names are separated by commas).
+* A Consequences section written as prose (in any MADR version) is edited as text; list edits to it are reported as not saved, as are text edits where Consequences is a list.
 * MADR 2's `Technical Story:` line is kept as written and is not an editable field.
 * Nygard ADRs stay read-only. The editor shows the title without its number, and Decision and Consequences as text.
 * The command "Upgrade to MADR 4.0" converts one file at a time, after a diff preview and a confirmation. It never invents Considered Options or a `Chosen option:` line.
@@ -59,11 +61,12 @@ Each parsed ADR carries `traits` (`src/adr/model.ts`):
 * Good, because a mixed file is described exactly (frontmatter metadata, split consequences) instead of being forced into one format.
 * Neutral, because a MADR 3 `deciders: A, B` written as one YAML value is read as one entry, the same rule as `decision-makers`.
 * Bad, because the writer needs a path per trait value, so each new trait adds writer code and tests.
-* Bad/deferred, because editing metadata bullets and Positive/Negative sections arrives in a later step; until then such edits are reported as not saved.
+* Good, because metadata bullets and Positive/Neutral/Negative sections are edited in place: untouched bullets keep their text, and each kind's list is written on its own.
+* Neutral, because in Positive/Negative sections the order between kinds is set by the sections, so the writer checks only the order within each kind.
 
 ### Confirmation
 
-`src/test/adr/read.test.ts` ("older formats") covers each trait on pattern fixtures (`madr2-technical-story.md`, `madr3-deciders.md`, `nygard-superseded.md`) and on the JabRef and study ADRs. The corpus suites check no-op saves of every file, and single-field edit tests accept a skipped field only where a trait explains it.
+`src/test/adr/read.test.ts` ("older formats") covers each trait on pattern fixtures (`madr2-technical-story.md`, `madr3-deciders.md`, `nygard-superseded.md`) and on the JabRef and study ADRs. The corpus suites check no-op saves of every file, and single-field edits on every file must be written (MADR 2 fixtures included); only a list-versus-text mismatch in Consequences may be skipped. `src/test/adr/write.test.ts` ("MADR 2 metadata bullets", "MADR 2 Positive/Negative Consequences", "Consequences written as text") covers the writer's paths, including the reported cases.
 
 ## Pros and Cons of the Options
 

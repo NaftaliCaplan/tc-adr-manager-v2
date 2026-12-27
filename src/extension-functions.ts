@@ -357,27 +357,36 @@ export interface SaveOutcome {
 	unsupported: { field: string; reason: string }[];
 }
 
+/** Whether to save an ADR into a file named `name` that has unsaved changes in an editor. */
+export type ConfirmDirtySave = (name: string) => Thenable<boolean>;
+
+const askToSaveIntoDirty: ConfirmDirtySave = async (name) =>
+	(await vscode.window.showWarningMessage(
+		`"${name}" has unsaved changes in an editor. Save the ADR into it anyway? Those changes will be saved too.`,
+		{ modal: true },
+		"Save"
+	)) === "Save";
+
 /**
  * Saves the webview's values into the ADR at `uri`, editing only the fields that changed since
  * `baseline` (what the webview was given when it opened the ADR). The edits go through a
  * `WorkspaceEdit`, so they can be undone, and the file is then saved.
+ * @param confirmDirty Asked when the file has unsaved changes in an editor; the smoke test answers it
  * @returns What was saved, or undefined if nothing was (the user cancelled, or verification failed)
  */
-export async function saveAdr(uri: vscode.Uri, sent: WebviewSave, baseline: AdrFields): Promise<SaveOutcome | undefined> {
+export async function saveAdr(
+	uri: vscode.Uri,
+	sent: WebviewSave,
+	baseline: AdrFields,
+	confirmDirty: ConfirmDirtySave = askToSaveIntoDirty
+): Promise<SaveOutcome | undefined> {
 	const doc = await vscode.workspace.openTextDocument(uri);
 	const name = uri.path.substring(uri.path.lastIndexOf("/") + 1);
-	// Unsaved text-editor changes are saved with the ADR (the user agrees to that below), even
-	// when the ADR Manager itself has nothing to write.
+	// Unsaved text-editor changes are saved with the ADR (the user agrees to that), even when the
+	// ADR Manager itself has nothing to write.
 	const wasDirty = doc.isDirty;
-	if (wasDirty) {
-		const answer = await vscode.window.showWarningMessage(
-			`"${name}" has unsaved changes in an editor. Save the ADR into it anyway? Those changes will be saved too.`,
-			{ modal: true },
-			"Save"
-		);
-		if (answer !== "Save") {
-			return undefined;
-		}
+	if (wasDirty && !(await confirmDirty(name))) {
+		return undefined;
 	}
 
 	let result: WriteResult;
