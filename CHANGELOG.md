@@ -28,6 +28,9 @@
   * The panel title shows the ADR number every time an ADR is opened (it was left out when one ADR was opened while another was shown)
   * Opening a Markdown file that isn't an ADR no longer clears the diagnostics of every ADR
   * When you agree to save into an ADR that has unsaved text-editor changes, the file is now saved even if the ADR Manager has nothing of its own to write (it was left unsaved)
+  * Older ADR formats are edited in their own format, never converted: MADR 2.x `* Status:` / `* Deciders:` / `* Date:` bullets and Positive / Neutral / Negative Consequences sections, and MADR 3.x's `deciders` frontmatter key. A note in the editor names the format
+  * Nygard ADRs (Status / Context / Decision / Consequences) are shown read-only, with their text as written
+  * Consequences written as a paragraph instead of bullets are shown and edited as text
   * Fixed: creating an ADR from the basic editor dropped the values typed in the professional editor before switching (status, decision drivers, consequences and the rest)
   * Removed the "non-conforming" screen: every ADR opens in the editor. If the frontmatter has YAML errors, a banner says so and its fields are read-only until it is fixed in the text editor
   * Removed dependencies: `antlr4`, `js-yaml`, `rollup-plugin-copy`; the extension bundle is ~40 KB smaller

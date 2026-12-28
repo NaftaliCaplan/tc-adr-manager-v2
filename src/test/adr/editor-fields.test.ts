@@ -103,7 +103,7 @@ describe("creating an ADR", () => {
 				positiveConsequences: ["fewer timeouts"],
 				neutralConsequences: [],
 				negativeConsequences: [],
-				unlabelledConsequences: 0,
+				unlabelledConsequences: [],
 				confirmation: "",
 			},
 		});

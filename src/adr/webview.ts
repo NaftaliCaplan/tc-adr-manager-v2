@@ -12,7 +12,7 @@
  * Invariant: `fromWebview(toWebview(f), f)` equals `f`; opening and saving without edits
  * changes nothing.
  */
-import type { AdrFields, Arg, ArgKind, ParsedAdr, TcFields } from "./model";
+import type { AdrFields, AdrFormat, Arg, ArgKind, ParsedAdr, TcFields } from "./model";
 import { copyField } from "./compare";
 import { matchOption, sameText } from "./normalise";
 import { splitPeople, WebviewAdr, WebviewOption, WebviewSave } from "./editor-fields";
@@ -50,11 +50,24 @@ export function toWebviewTc(tc: TcFields): WebviewTc {
 	};
 }
 
-export function toWebview(fields: AdrFields, fullPath: string, frontmatterProblems: string[] = []): WebviewAdr {
+/** What the editor is told about the file itself, beyond its fields. */
+export interface FileInfo {
+	format: AdrFormat;
+	/** Why the frontmatter can't be edited (YAML errors); empty when it can. */
+	frontmatterProblems: string[];
+}
+
+export const fileInfo = (parsed: ParsedAdr): FileInfo => ({
+	format: parsed.format,
+	frontmatterProblems: [...parsed.frontmatter.problems],
+});
+
+export function toWebview(fields: AdrFields, fullPath: string, file: FileInfo = { format: "madr4", frontmatterProblems: [] }): WebviewAdr {
 	const outcome = fields.decisionOutcome;
 	const titles = fields.consideredOptions.map((o) => o.title);
 	return {
 		yaml: "",
+		format: file.format,
 		title: fields.title,
 		date: fields.date,
 		status: fields.status,
@@ -80,7 +93,8 @@ export function toWebview(fields: AdrFields, fullPath: string, frontmatterProble
 			positiveConsequences: textsOf(outcome.consequences, "good"),
 			neutralConsequences: textsOf(outcome.consequences, "neutral"),
 			negativeConsequences: textsOf(outcome.consequences, "bad"),
-			unlabelledConsequences: textsOf(outcome.consequences, "plain").length,
+			unlabelledConsequences: textsOf(outcome.consequences, "plain"),
+			consequencesText: outcome.consequencesText,
 			confirmation: outcome.confirmation,
 		},
 		knownTechDebt: [...fields.knownTechDebt],
@@ -95,7 +109,7 @@ export function toWebview(fields: AdrFields, fullPath: string, frontmatterProble
 			chosenOption: outcome.chosenOption.trim() !== "",
 			explanation: outcome.explanation.trim() !== "",
 		},
-		frontmatterProblems: [...frontmatterProblems],
+		frontmatterProblems: [...file.frontmatterProblems],
 	};
 }
 
@@ -264,6 +278,7 @@ export function isDetailed(fields: AdrFields): boolean {
 			fields.decisionDrivers.length ||
 			fields.consideredOptions.some((o) => o.args.length) ||
 			outcome.consequences.length ||
+			outcome.consequencesText ||
 			outcome.confirmation ||
 			fields.moreInformation ||
 			fields.knownTechDebt.length ||

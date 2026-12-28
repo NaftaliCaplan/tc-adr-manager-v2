@@ -7,6 +7,7 @@
  *
  * Pure and dependency-free: the webview bundle imports it.
  */
+import type { AdrFormat } from "./model";
 import { splitPeople } from "./normalise";
 import { ALL_REQUIRED, RequiredFields } from "./selection";
 import { DEFAULT_CONFIDENCE, WebviewTc, webviewTcHasContent } from "./webview-tc";
@@ -22,6 +23,8 @@ export interface WebviewOption {
 /** What the webview's `fetchAdrValues` message carries. */
 export interface WebviewAdr {
 	yaml: string;
+	/** The file's format: `nygard` is shown read-only, `madr2`/`madr3` with a note that they're saved as such. */
+	format: AdrFormat;
 	title: string;
 	date: string;
 	status: string;
@@ -44,8 +47,10 @@ export interface WebviewAdr {
 		positiveConsequences: string[];
 		neutralConsequences: string[];
 		negativeConsequences: string[];
-		/** Consequence bullets without a Good/Neutral/Bad label: not editable here, kept as written. */
-		unlabelledConsequences: number;
+		/** Consequence bullets without a Good/Neutral/Bad label (all of Nygard's): shown, not editable, kept as written. */
+		unlabelledConsequences: string[];
+		/** Consequences written as prose ("" when they're a list): edited as text instead of the lists. */
+		consequencesText: string;
 		confirmation: string;
 	};
 	knownTechDebt: string[];
@@ -132,6 +137,7 @@ export function editorFields(adr: Partial<WebviewAdr>): EditorFields {
 	const tc = adr.tc;
 	return {
 		yaml: adr.yaml ?? "",
+		format: adr.format ?? "madr4",
 		title: adr.title ?? "",
 		date: adr.date ?? "",
 		status: adr.status ?? "",
@@ -151,7 +157,8 @@ export function editorFields(adr: Partial<WebviewAdr>): EditorFields {
 			positiveConsequences: items(outcome?.positiveConsequences),
 			neutralConsequences: items(outcome?.neutralConsequences),
 			negativeConsequences: items(outcome?.negativeConsequences),
-			unlabelledConsequences: outcome?.unlabelledConsequences ?? 0,
+			unlabelledConsequences: items(outcome?.unlabelledConsequences),
+			consequencesText: outcome?.consequencesText ?? "",
 			confirmation: outcome?.confirmation ?? "",
 		},
 		knownTechDebt: items(adr.knownTechDebt),
@@ -201,6 +208,7 @@ export function savePayload(f: EditorFields): WebviewSave & { fullPath: string }
 				neutral: outcome.neutralConsequences,
 				bad: outcome.negativeConsequences,
 			},
+			consequencesText: outcome.consequencesText,
 			confirmation: outcome.confirmation,
 		},
 		// The editor still calls More Information `technicalStory`.

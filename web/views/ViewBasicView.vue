@@ -9,7 +9,7 @@
 				</button>
 				<button id="text-editor-button" class="secondary" @click="openEditor">Open Text Editor</button>
 			</div>
-			<div id="toggle-container">
+			<div id="toggle-container" v-if="!readOnly">
 				<h4><strong>Editor Mode: </strong></h4>
 				<h4>Basic</h4>
 				<Toggle v-model="toggle" @change="switchToProfessionalTemplate"></Toggle>
@@ -22,6 +22,7 @@
 			@reload="sendMessage('reloadAdr')"
 			@dismiss="fileState = 'ok'"
 		/>
+		<FormatBanner :format="format" />
 		<div class="banner warning" v-if="frontmatterProblems.length">
 			<i class="codicon codicon-warning"></i>
 			<span>
@@ -30,7 +31,7 @@
 				still be edited and saved.
 			</span>
 		</div>
-		<div class="banner" v-if="hiddenInBasic.length">
+		<div class="banner" v-if="hiddenInBasic.length && !readOnly">
 			<i class="codicon codicon-info"></i>
 			<span>
 				Not shown in basic mode, and kept as they are when you save: {{ hiddenInBasic.join(", ") }}. Switch
@@ -38,13 +39,15 @@
 			</span>
 		</div>
 		<div id="madr">
+			<NygardReadOnly v-if="readOnly" :adr="modeSwitchPayload" />
 			<MadrTemplateBasic
+				v-else
 				@sendInput="getInput"
 				@validated="enableButton"
 				@invalidated="disableButton"
 			></MadrTemplateBasic>
 		</div>
-		<div class="button-group">
+		<div class="button-group" v-if="!readOnly">
 			<button id="save-button" :disabled="!validated || fileState === 'missing'" @click="saveAdr">Save ADR</button>
 		</div>
 	</div>
@@ -54,6 +57,8 @@
 	import { defineComponent } from "vue";
 	import MadrTemplateBasic from "../components/MadrTemplateBasic.vue";
 	import FileStatusBanner from "../components/FileStatusBanner.vue";
+	import FormatBanner from "../components/FormatBanner.vue";
+	import NygardReadOnly from "../components/NygardReadOnly.vue";
 	import Toggle from "@vueform/toggle";
 	import saveAdr from "../mixins/save-adr";
 
@@ -61,6 +66,8 @@
 		components: {
 			MadrTemplateBasic,
 			FileStatusBanner,
+			FormatBanner,
+			NygardReadOnly,
 			Toggle,
 		},
 		mixins: [saveAdr],

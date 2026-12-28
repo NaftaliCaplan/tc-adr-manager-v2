@@ -16,7 +16,7 @@ import {
 import { differingFields, FIELD_LABELS } from "./adr/compare";
 import type { AdrFields, ParsedAdr } from "./adr/model";
 import { readAdr } from "./adr/read";
-import { AdrSummary, shownAfterSave, summarise, toWebview, webviewEdits, WebviewSave } from "./adr/webview";
+import { AdrSummary, fileInfo, shownAfterSave, summarise, toWebview, webviewEdits, WebviewSave } from "./adr/webview";
 
 /** A save or "what are your edits?" reply from the editor: its values, and the ADR it shows. */
 type SentAdr = WebviewSave & { fullPath: string };
@@ -270,7 +270,7 @@ export class WebPanel {
 		if (shown) {
 			this._panel.webview.postMessage({
 				command: "fetchAdrValues",
-				adr: JSON.stringify(toWebview(shown, outcome.uri.path, outcome.saved.frontmatter.problems)),
+				adr: JSON.stringify(toWebview(shown, outcome.uri.path, fileInfo(outcome.saved))),
 			});
 		}
 
@@ -403,7 +403,7 @@ export class WebPanel {
 		this._viewing = { uri, baseline: parsed.fields };
 		this._panel.webview.postMessage({
 			command: "fetchAdrValues",
-			adr: JSON.stringify(toWebview(parsed.fields, uri.path, parsed.frontmatter.problems)),
+			adr: JSON.stringify(toWebview(parsed.fields, uri.path, fileInfo(parsed))),
 		});
 		this.postFileStatus("ok");
 	}
@@ -428,7 +428,7 @@ export class WebPanel {
 		// immediately after the HTML is set, _pendingAdrMessage is already populated.
 		this._pendingAdrMessage = {
 			command: "fetchAdrValues",
-			adr: JSON.stringify(toWebview(fields, fileUri.path, parsed.frontmatter.problems)),
+			adr: JSON.stringify(toWebview(fields, fileUri.path, fileInfo(parsed))),
 		};
 
 		await vscode.commands.executeCommand("vscode-adr-manager.openViewAdrWebView", mdString);

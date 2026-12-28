@@ -40,7 +40,22 @@
 				</h4>
 			</div>
 		</div>
-		<div id="consequences-container">
+		<div id="consequences-text" v-if="consequencesAsText">
+			<TemplateHeader :infoText="'The consequences of this decision. Markdown, as it appears in the file.'">
+				<h3>Consequences</h3>
+			</TemplateHeader>
+			<p class="note">
+				This ADR's Consequences are written as text, not as Good / Neutral / Bad bullets, so they are edited as
+				text.
+			</p>
+			<textarea
+				id="consequences-text-input"
+				spellcheck="true"
+				v-model="decisionOutcome.consequencesText"
+				@input="$emit('updateArray')"
+			/>
+		</div>
+		<div id="consequences-container" v-else>
 			<div class="consequences-column" v-for="column in consequenceColumns" :key="column.key">
 				<TemplateHeader :infoText="column.info">
 					<h3>{{ column.label }}</h3>
@@ -52,11 +67,10 @@
 				></EditableList>
 			</div>
 		</div>
-		<p id="unlabelled-note" v-if="decisionOutcome.unlabelledConsequences">
-			{{ decisionOutcome.unlabelledConsequences }} consequence
-			{{ decisionOutcome.unlabelledConsequences === 1 ? "bullet has" : "bullets have" }} no Good / Neutral / Bad
-			label; {{ decisionOutcome.unlabelledConsequences === 1 ? "it is" : "they are" }} kept as written (edit
-			{{ decisionOutcome.unlabelledConsequences === 1 ? "it" : "them" }} in the text editor).
+		<p id="unlabelled-note" class="note" v-if="unlabelled">
+			{{ unlabelled }} consequence {{ unlabelled === 1 ? "bullet has" : "bullets have" }} no Good / Neutral / Bad
+			label; {{ unlabelled === 1 ? "it is" : "they are" }} kept as written (edit
+			{{ unlabelled === 1 ? "it" : "them" }} in the text editor).
 		</p>
 		<div id="confirmation-container">
 			<TemplateHeader :infoText="'How will you confirm this decision was implemented correctly? E.g. a design review, an ArchUnit test, a fitness function.'">
@@ -109,7 +123,8 @@
 					positiveConsequences: string[];
 					neutralConsequences: string[];
 					negativeConsequences: string[];
-					unlabelledConsequences: number;
+					unlabelledConsequences: string[];
+					consequencesText: string;
 					confirmation: string;
 				}>,
 				default: () => ({
@@ -118,7 +133,8 @@
 					positiveConsequences: [] as string[],
 					neutralConsequences: [] as string[],
 					negativeConsequences: [] as string[],
-					unlabelledConsequences: 0,
+					unlabelledConsequences: [] as string[],
+					consequencesText: "",
 					confirmation: "",
 				}),
 			},
@@ -126,9 +142,16 @@
 		data() {
 			return {
 				decisionOutcome: this.decisionOutcomeProp,
+				// Fixed when the ADR loads (the section is re-created on reload): clearing the text keeps the box,
+				// since the file's Consequences stay text until saved.
+				consequencesAsText: this.decisionOutcomeProp.consequencesText !== "",
 			};
 		},
 		computed: {
+			/** How many consequence bullets have no Good / Neutral / Bad label. */
+			unlabelled(): number {
+				return this.decisionOutcome.unlabelledConsequences.length;
+			},
 			/**
 			 * Computes the short title of the option that has been chosen by the user.
 			 */
@@ -252,9 +275,24 @@
 		min-width: 0;
 	}
 
-	#unlabelled-note {
+	.note {
 		color: var(--vscode-descriptionForeground);
 		margin: 0 0 1rem;
+	}
+
+	#consequences-text {
+		margin: 1rem 0;
+
+		& .note {
+			margin-top: 0.25rem;
+		}
+
+		& #consequences-text-input {
+			width: 100%;
+			min-height: 6rem;
+			font-family: var(--vscode-editor-font-family);
+			font-size: var(--vscode-editor-font-size);
+		}
 	}
 
 	.invalid-input,

@@ -4301,7 +4301,8 @@ Each parsed ADR carries \`traits\` (\`src/adr/model.ts\`):
 * What the file's style can't express is reported as not saved, never forced into another style: an unlabelled or \`Bad/deferred\` consequence in Positive/Negative sections, and a name containing a comma in a metadata bullet (where names are separated by commas).
 * A Consequences section written as prose (in any MADR version) is edited as text; list edits to it are reported as not saved, as are text edits where Consequences is a list.
 * MADR 2's \`Technical Story:\` line is kept as written and is not an editable field.
-* Nygard ADRs stay read-only. The editor shows the title without its number, and Decision and Consequences as text.
+* Nygard ADRs stay read-only. The editor shows them in a read-only view (no inputs, no Save, no mode switch): the title without its number, Status, Date, Context, and Decision and Consequences as text.
+* MADR 2 and 3 files get a note in the editor naming their format and saying nothing is converted. The \\"Upgrade to MADR 4.0\\" button arrives with the command, not before.
 * The command \\"Upgrade to MADR 4.0\\" converts one file at a time, after a diff preview and a confirmation. It never invents Considered Options or a \`Chosen option:\` line.",
       },
       "informed": Array [],
@@ -4333,19 +4334,19 @@ Each parsed ADR carries \`traits\` (\`src/adr/model.ts\`):
     "slots": Array [
       "context 21:0-23:84",
       "drivers [27,31) x4",
-      "links [96,97) x1",
-      "moreInformation 92:0-92:94",
+      "links [97,98) x1",
+      "moreInformation 93:0-93:94",
       "options [34,37) x3",
-      "options.0.args [74,77) x3",
-      "options.0.heading 72:4-72:43",
-      "options.1.args [80,83) x3",
-      "options.1.heading 78:4-78:63",
-      "options.2.args [86,89) x3",
-      "options.2.heading 84:4-84:43",
+      "options.0.args [75,78) x3",
+      "options.0.heading 73:4-73:43",
+      "options.1.args [81,84) x3",
+      "options.1.heading 79:4-79:63",
+      "options.2.args [87,90) x3",
+      "options.2.heading 85:4-85:43",
       "outcome.chosen 40:16-40:55",
-      "outcome.confirmation 68:0-68:575",
-      "outcome.consequences [59,65) x6",
-      "outcome.explanation 40:66-55:169",
+      "outcome.confirmation 69:0-69:575",
+      "outcome.consequences [60,66) x6",
+      "outcome.explanation 40:66-56:169",
       "outcome.separator 40:56-40:66",
       "title 17:2-17:68",
       "yaml.consulted",

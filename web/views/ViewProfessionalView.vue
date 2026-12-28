@@ -9,7 +9,7 @@
 				</button>
 				<button id="text-editor-button" class="secondary" @click="openEditor">Open Text Editor</button>
 			</div>
-			<div id="toggle-container">
+			<div id="toggle-container" v-if="!readOnly">
 				<h4><strong>Editor Mode: </strong></h4>
 				<h4>Basic</h4>
 				<Toggle v-model="toggle" @change="switchToBasicTemplate"></Toggle>
@@ -22,6 +22,7 @@
 			@reload="sendMessage('reloadAdr')"
 			@dismiss="fileState = 'ok'"
 		/>
+		<FormatBanner :format="format" />
 		<div class="banner warning" v-if="frontmatterProblems.length">
 			<i class="codicon codicon-warning"></i>
 			<span>
@@ -31,13 +32,15 @@
 			</span>
 		</div>
 		<div id="madr">
+			<NygardReadOnly v-if="readOnly" :adr="modeSwitchPayload" />
 			<MadrTemplateProfessional
+				v-else
 				@sendInput="getInput"
 				@validated="enableButton"
 				@invalidated="disableButton"
 			></MadrTemplateProfessional>
 		</div>
-		<div class="buttonGroup">
+		<div class="buttonGroup" v-if="!readOnly">
 			<button id="createButton" :disabled="!validated || fileState === 'missing'" @click="saveAdr">Save ADR</button>
 		</div>
 	</div>
@@ -49,6 +52,8 @@
 	import { defineComponent } from "vue";
 	import MadrTemplateProfessional from "../components/MadrTemplateProfessional.vue";
 	import FileStatusBanner from "../components/FileStatusBanner.vue";
+	import FormatBanner from "../components/FormatBanner.vue";
+	import NygardReadOnly from "../components/NygardReadOnly.vue";
 	import Toggle from "@vueform/toggle";
 	import saveAdr from "../mixins/save-adr";
 
@@ -56,6 +61,8 @@
 		components: {
 			MadrTemplateProfessional,
 			FileStatusBanner,
+			FormatBanner,
+			NygardReadOnly,
 			Toggle,
 		},
 		mixins: [saveAdr],

@@ -7,7 +7,7 @@ import { matchOption } from "../../adr/normalise";
 import { readAdr } from "../../adr/read";
 import { pickOption } from "../../adr/selection";
 import { clearWebviewTc, webviewTcHasContent } from "../../adr/webview-tc";
-import { fromWebview, isDetailed, mergeArgs, shownAfterSave, toWebview, WebviewAdr, webviewEdits } from "../../adr/webview";
+import { fileInfo, fromWebview, isDetailed, mergeArgs, shownAfterSave, toWebview, WebviewAdr, webviewEdits } from "../../adr/webview";
 import { writeAdr } from "../../adr/write";
 import { publicCorpus, variant, VARIANTS } from "../corpus/corpus";
 import { webviewSave } from "../webview-save";
@@ -172,6 +172,9 @@ describe("mapping details", () => {
 		expect(isDetailed(readAdr(lines("# T", "", "## Context and Problem Statement", "", "x")).fields)).toBe(false);
 		expect(isDetailed(readAdr(text).fields)).toBe(true);
 		expect(isDetailed(readAdr(lines("# T", "", "## Known Tech Debt", "", "* x")).fields)).toBe(true);
+		// Consequences written as text are only shown in the professional editor.
+		const prose = lines("# T", "", "## Decision Outcome", "", "x", "", "### Consequences", "", "It gets faster.");
+		expect(isDetailed(readAdr(prose).fields)).toBe(true);
 	});
 
 	test("the result is a plain, writable field set", () => {
@@ -223,9 +226,50 @@ describe("the chosen option when an ADR is opened", () => {
 	test("frontmatter problems are passed on", () => {
 		const parsed = readAdr(lines("---", "status: [unclosed", "---", "", "# T"));
 		expect(parsed.frontmatter.problems.length).toBeGreaterThan(0);
-		expect(toWebview(parsed.fields, "/x.md", parsed.frontmatter.problems).frontmatterProblems).toEqual(
+		expect(toWebview(parsed.fields, "/x.md", fileInfo(parsed)).frontmatterProblems).toEqual(
 			parsed.frontmatter.problems
 		);
+	});
+});
+
+describe("older formats in the editor", () => {
+	const file = (id: string) => CORPUS.find((f) => f.id === id)!.lf;
+
+	test("the editor is told the file's format", () => {
+		const shownAs = (id: string) => {
+			const parsed = readAdr(file(id));
+			return toWebview(parsed.fields, "/x.md", fileInfo(parsed)).format;
+		};
+		expect(shownAs("patterns/madr2-metadata-bullets.md")).toBe("madr2");
+		expect(shownAs("patterns/madr3-deciders.md")).toBe("madr3");
+		expect(shownAs("patterns/nygard.md")).toBe("nygard");
+		expect(shownAs("patterns/consequence-mix.md")).toBe("madr4");
+	});
+
+	test("Nygard consequence bullets reach the editor as text", () => {
+		const shown = toWebview(readAdr(file("patterns/nygard-superseded.md")).fields, "/x.md");
+		expect(shown.decisionOutcome.unlabelledConsequences).toHaveLength(2);
+		expect(shown.decisionOutcome.unlabelledConsequences.every((t) => t.length > 0)).toBe(true);
+	});
+
+	test("Consequences written as text are edited through the editor", () => {
+		const prose = lines("# T", "", "## Decision Outcome", "", "x", "", "### Consequences", "", "It gets faster.");
+		expect(toWebview(readAdr(prose).fields, "/x.md").decisionOutcome.consequencesText).toBe("It gets faster.");
+		const result = saveThroughWebview(prose, (w) => (w.decisionOutcome.consequencesText = "It gets slower."));
+		expect(result.written).toEqual(["consequencesText"]);
+		expect(result.text).toBe(prose.replace("faster", "slower"));
+	});
+
+	test("MADR 2 edits made in the editor are saved in MADR 2 style", () => {
+		const text = file("patterns/madr2-metadata-bullets.md");
+		const result = saveThroughWebview(text, (w) => {
+			w.status = "deprecated";
+			w.decisionOutcome.negativeConsequences.push("one more file format to support");
+		});
+		expect(result.unsupported).toEqual([]);
+		expect(result.text).toContain("* Status: deprecated");
+		expect(result.text).toMatch(/### Negative Consequences\n\n(\* .*\n)*\* one more file format to support\n/);
+		expect(result.text.startsWith("---")).toBe(false);
 	});
 });
 
@@ -295,7 +339,7 @@ describe("Neutral consequences, Known Tech Debt and removing TC", () => {
 		expect(shown.decisionOutcome.neutralConsequences).toEqual([
 			"the search index must be rebuilt after notes change outside the app",
 		]);
-		expect(shown.decisionOutcome.unlabelledConsequences).toBe(1);
+		expect(shown.decisionOutcome.unlabelledConsequences).toHaveLength(1);
 	});
 
 	test("editing a Neutral consequence changes only that bullet; the unlabelled one stays", () => {

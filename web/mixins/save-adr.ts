@@ -34,7 +34,10 @@ export default defineComponent({
 				["Pros and Cons", this.consideredOptions.some((o) => any(o.pros) || any(o.neutral) || any(o.cons))],
 				[
 					"Consequences",
-					any(outcome.positiveConsequences) || any(outcome.neutralConsequences) || any(outcome.negativeConsequences),
+					any(outcome.positiveConsequences) ||
+						any(outcome.neutralConsequences) ||
+						any(outcome.negativeConsequences) ||
+						outcome.consequencesText.trim() !== "",
 				],
 				["Confirmation", outcome.confirmation],
 				["More Information", this.technicalStory],
@@ -42,6 +45,10 @@ export default defineComponent({
 				["Links", any(this.links)],
 			];
 			return hidden.filter(([, value]) => Boolean(value)).map(([name]) => name);
+		},
+		/** Nygard ADRs are shown, not edited: no inputs, no saving, no mode switch (ADR-0009). */
+		readOnly(): boolean {
+			return this.format === "nygard";
 		},
 		/**
 		 * Everything the view components send to the extension when switching editor mode, so the

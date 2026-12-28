@@ -52,7 +52,8 @@ Each parsed ADR carries `traits` (`src/adr/model.ts`):
 * What the file's style can't express is reported as not saved, never forced into another style: an unlabelled or `Bad/deferred` consequence in Positive/Negative sections, and a name containing a comma in a metadata bullet (where names are separated by commas).
 * A Consequences section written as prose (in any MADR version) is edited as text; list edits to it are reported as not saved, as are text edits where Consequences is a list.
 * MADR 2's `Technical Story:` line is kept as written and is not an editable field.
-* Nygard ADRs stay read-only. The editor shows the title without its number, and Decision and Consequences as text.
+* Nygard ADRs stay read-only. The editor shows them in a read-only view (no inputs, no Save, no mode switch): the title without its number, Status, Date, Context, and Decision and Consequences as text.
+* MADR 2 and 3 files get a note in the editor naming their format and saying nothing is converted. The "Upgrade to MADR 4.0" button arrives with the command, not before.
 * The command "Upgrade to MADR 4.0" converts one file at a time, after a diff preview and a confirmation. It never invents Considered Options or a `Chosen option:` line.
 
 ### Consequences
