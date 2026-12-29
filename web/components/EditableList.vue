@@ -10,7 +10,7 @@
 					:value="row.text"
 					:placeholder="placeholder"
 					:data-key="row.key"
-					@input="edit(row, $event.target.value)"
+					@input="edit(row, inputValue($event))"
 					@blur="dropIfEmpty(row)"
 				/>
 				<i class="codicon codicon-close list-delete" title="Remove" @click="remove(index)"></i>
@@ -25,6 +25,7 @@
 
 <script lang="ts">
 	import { defineComponent, PropType } from "vue";
+	import inputValue from "../mixins/input-value";
 	import { VueDraggableNext } from "vue-draggable-next";
 
 	interface Row {
@@ -39,6 +40,7 @@
 	 * never part of the list, and dragging only reorders existing items.
 	 */
 	export default defineComponent({
+		mixins: [inputValue],
 		name: "EditableList",
 		components: { draggable: VueDraggableNext },
 		props: {

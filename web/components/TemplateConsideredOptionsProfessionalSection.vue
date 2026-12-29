@@ -27,7 +27,7 @@
 					:prosProp="option.pros"
 					:neutralProp="option.neutral ?? []"
 					:consProp="option.cons"
-					:key="option"
+					:key="optionKey(option)"
 					v-model:title="option.title"
 					v-model:description="option.description"
 					v-model:pros="option.pros"
@@ -58,12 +58,17 @@
 
 <script lang="ts">
 	import { defineComponent, PropType } from "vue";
+	import type { EditorOption } from "../../src/adr/editor-fields";
 	import useValidate from "@vuelidate/core";
 	import { required } from "@vuelidate/validators";
 	import { VueDraggableNext } from "vue-draggable-next";
 	import TemplateHeader from "./TemplateHeader.vue";
 	import AddOptionButton from "./AddOptionButton.vue";
 	import OptionContainerProfessional from "./OptionContainerProfessional.vue";
+
+	// A stable key per option object, so each card stays with its option when options are dragged or deleted.
+	const optionKeys = new WeakMap<EditorOption, number>();
+	let nextOptionKey = 0;
 
 	export default defineComponent({
 		name: "TemplateConsideredOptionsProfessionalSection",
@@ -79,9 +84,7 @@
 			};
 		},
 		props: {
-			consideredOptionsProp: Array as PropType<
-				{ title: string; description: string; pros: string[]; neutral: string[]; cons: string[] }[]
-			>,
+			consideredOptionsProp: { type: Array as PropType<EditorOption[]>, required: true },
 			chosenOption: String,
 			selectedIndex: Number,
 		},
@@ -89,6 +92,20 @@
 			return {
 				consideredOptions: this.consideredOptionsProp,
 			};
+		},
+		methods: {
+			/**
+			 * Returns the option's key for the card list (see optionKeys).
+			 * @param option One of the considered options
+			 */
+			optionKey(option: EditorOption): number {
+				let key = optionKeys.get(option);
+				if (key === undefined) {
+					key = nextOptionKey++;
+					optionKeys.set(option, key);
+				}
+				return key;
+			},
 		},
 		validations() {
 			return {

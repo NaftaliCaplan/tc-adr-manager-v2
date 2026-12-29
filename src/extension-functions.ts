@@ -346,8 +346,11 @@ export async function createAdrFromWebview(sent: WebviewSave) {
 
 /** What a save did, for the panel to report. */
 export interface SaveOutcome {
-	/** The ADR's file, renamed if its title changed and renaming was accepted. */
-	uri: vscode.Uri;
+	/**
+	 * False when VS Code couldn't write the file (the user has been told): the changes are in
+	 * its open document, unsaved.
+	 */
+	onDisk: boolean;
 	/** What the editor should compare its next save against. */
 	baseline: AdrFields;
 	/** The ADR as saved. */
@@ -370,7 +373,8 @@ export const askToSaveIntoDirty: ConfirmDirtySave = async (name) =>
 /**
  * Saves the webview's values into the ADR at `uri`, editing only the fields that changed since
  * `baseline` (what the webview was given when it opened the ADR). The edits go through a
- * `WorkspaceEdit`, so they can be undone, and the file is then saved.
+ * `WorkspaceEdit`, so they can be undone, and the file is then saved. Renaming the file for a new
+ * title is left to the caller (`renameTargetFor`, `renameAdrFile`), after the save is done.
  * @param confirmDirty Asked when the file has unsaved changes in an editor; the smoke test answers it
  * @returns What was saved, or undefined if nothing was (the user cancelled, or verification failed)
  */
@@ -381,7 +385,7 @@ export async function saveAdr(
 	confirmDirty: ConfirmDirtySave = askToSaveIntoDirty
 ): Promise<SaveOutcome | undefined> {
 	const doc = await vscode.workspace.openTextDocument(uri);
-	const name = uri.path.substring(uri.path.lastIndexOf("/") + 1);
+	const name = baseName(uri);
 	// Unsaved text-editor changes are saved with the ADR (the user agrees to that), even when the
 	// ADR Manager itself has nothing to write.
 	const wasDirty = doc.isDirty;
@@ -415,8 +419,11 @@ export async function saveAdr(
 			return undefined;
 		}
 	}
-	if (result.edits.length > 0 || wasDirty) {
-		await doc.save();
+	const onDisk = result.edits.length > 0 || wasDirty ? await doc.save() : true;
+	if (!onDisk) {
+		vscode.window.showErrorMessage(
+			`ADR not written to disk: VS Code couldn't save "${name}". The changes are in its open editor, unsaved; save them from there.`
+		);
 	}
 
 	// Fields skipped as conflicts keep their old baseline, so they conflict again until reloaded.
@@ -424,26 +431,27 @@ export async function saveAdr(
 	const newBaseline = JSON.parse(JSON.stringify(saved.fields)) as AdrFields;
 	result.conflicts.forEach((field) => copyField(newBaseline, field, baseline));
 
-	const renamed = result.written.includes("title") ? await renameForTitle(uri, newBaseline.title) : uri;
-	return { uri: renamed, baseline: newBaseline, saved, written: result.written, conflicts: result.conflicts, unsupported: result.unsupported };
+	return { onDisk, baseline: newBaseline, saved, written: result.written, conflicts: result.conflicts, unsupported: result.unsupported };
 }
 
+/** A file's name, the last part of its path. */
+export const baseName = (uri: vscode.Uri) => uri.path.substring(uri.path.lastIndexOf("/") + 1);
+
 /**
- * Renames `NNNN-old-title.md` to match a new title, as the `adrManager.renameOnTitleChange`
- * setting says (ask, always or never). The ADR number is kept.
- * @returns The file's URI after renaming (unchanged if it wasn't renamed)
+ * Where `NNNN-old-title.md` should move to match a new title, if anywhere, as the
+ * `adrManager.renameOnTitleChange` setting says (ask, always or never). The ADR number is kept.
+ * @returns The new URI, or undefined to keep the name (the setting, the user's answer, or no change)
  */
-async function renameForTitle(uri: vscode.Uri, title: string): Promise<vscode.Uri> {
-	const path = uri.path;
-	const name = path.substring(path.lastIndexOf("/") + 1);
+export async function renameTargetFor(uri: vscode.Uri, title: string): Promise<vscode.Uri | undefined> {
+	const name = baseName(uri);
 	const number = /^(\d{4})[-_]/.exec(name)?.[1];
 	const setting = vscode.workspace.getConfiguration("adrManager").get<string>("renameOnTitleChange", "ask");
 	if (!number || setting === "never") {
-		return uri;
+		return undefined;
 	}
 	const newName = `${number}-${slugifyTitle(title)}.md`;
 	if (newName === name) {
-		return uri;
+		return undefined;
 	}
 	if (setting !== "always") {
 		const answer = await vscode.window.showInformationMessage(
@@ -452,17 +460,24 @@ async function renameForTitle(uri: vscode.Uri, title: string): Promise<vscode.Ur
 			"Keep name"
 		);
 		if (answer !== "Rename") {
-			return uri;
+			return undefined;
 		}
 	}
-	const target = uri.with({ path: path.substring(0, path.lastIndexOf("/") + 1) + newName });
+	return uri.with({ path: uri.path.substring(0, uri.path.lastIndexOf("/") + 1) + newName });
+}
+
+/**
+ * Renames an ADR's file (never over an existing file); tells the user if that failed.
+ * @returns Whether it was renamed
+ */
+export async function renameAdrFile(uri: vscode.Uri, target: vscode.Uri): Promise<boolean> {
 	const edit = new vscode.WorkspaceEdit();
 	edit.renameFile(uri, target, { overwrite: false });
 	if (!(await vscode.workspace.applyEdit(edit))) {
-		vscode.window.showErrorMessage(`Could not rename "${name}" to "${newName}". Is there already a file with that name?`);
-		return uri;
+		vscode.window.showErrorMessage(`Could not rename "${baseName(uri)}" to "${baseName(target)}". Is there already a file with that name?`);
+		return false;
 	}
-	return target;
+	return true;
 }
 
 /**

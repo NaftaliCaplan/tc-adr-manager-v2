@@ -12,7 +12,7 @@
 			v-model="v$.contextAndProblemStatement.$model"
 			@input="
 				updateHeight();
-				$emit('update:contextAndProblemStatement', $event.target.value);
+				$emit('update:contextAndProblemStatement', inputValue($event));
 				$emit('validate');
 			"
 			ref="contextAndProblemStatement"
@@ -25,18 +25,21 @@
 
 <script lang="ts">
 	import { defineComponent } from "vue";
-	import useValidate from "@vuelidate/core";
+	import inputValue from "../mixins/input-value";
+	import type { ValidationRuleCollection } from "@vuelidate/core";
+	import { useValidationOf } from "../mixins/validation";
 	import { helpers, required } from "@vuelidate/validators";
 	import TemplateHeader from "./TemplateHeader.vue";
 
 	export default defineComponent({
+		mixins: [inputValue],
 		name: "TemplateContextAndProblemStatementSection",
 		components: {
 			TemplateHeader,
 		},
 		setup() {
 			return {
-				v$: useValidate(),
+				v$: useValidationOf<{ contextAndProblemStatement: ValidationRuleCollection }, { contextAndProblemStatement: string }>(),
 			};
 		},
 		props: {

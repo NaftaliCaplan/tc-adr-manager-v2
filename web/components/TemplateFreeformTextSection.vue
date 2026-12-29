@@ -10,7 +10,7 @@
 			:value="modelValue"
 			@input="
 				resize();
-				$emit('update:modelValue', $event.target.value);
+				$emit('update:modelValue', inputValue($event));
 			"
 			ref="text"
 		/>
@@ -19,6 +19,7 @@
 
 <script lang="ts">
 	import { defineComponent } from "vue";
+	import inputValue from "../mixins/input-value";
 	import TemplateHeader from "./TemplateHeader.vue";
 
 	/**
@@ -26,6 +27,7 @@
 	 * prose), edited as its Markdown text. Saving replaces only that section's text.
 	 */
 	export default defineComponent({
+		mixins: [inputValue],
 		name: "TemplateFreeformTextSection",
 		components: {
 			TemplateHeader,

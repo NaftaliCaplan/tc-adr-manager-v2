@@ -131,6 +131,42 @@ describe("what the upgrade writes", () => {
 	});
 });
 
+describe("nothing is lost (audit 2026-12)", () => {
+	test("Nygard Status content that isn't the status paragraph moves to More Information", () => {
+		const after = upgraded(lines("# T", "", "## Status", "", "* Accepted 2020", "", "## Context", "", "C", "", "## Decision", "", "D"));
+		expect(after).toContain("## More Information\n\n* Accepted 2020\n");
+	});
+
+	test("a comment in Nygard Status is kept, and the paragraph after it is still the status", () => {
+		const after = upgraded(
+			lines("# T", "", "## Status", "", "<!-- by board vote -->", "Accepted", "", "## Context", "", "C", "", "## Decision", "", "D")
+		);
+		expect(readAdr(after).fields.status).toBe("accepted");
+		expect(after).toContain("<!-- by board vote -->");
+	});
+
+	test("split consequences at the end of a file without a final newline", () => {
+		const text = "# T\n\n## Decision Outcome\n\n### Positive Consequences\n\n* Fast\n\n### Negative Consequences\n\n* Slow";
+		expect(upgraded(text)).toBe(
+			"# T\n\n## Decision Outcome\n\n### Consequences\n\n* Good, because fast\n* Bad, because slow"
+		);
+	});
+
+	test("split consequences at the end of a file leave no extra blank line", () => {
+		const text = "# T\n\n## Decision Outcome\n\n### Positive Consequences\n\n* Fast\n\n### Negative Consequences\n\n* Slow\n";
+		expect(upgraded(text)).toMatch(/\* Bad, because slow\n$/);
+	});
+
+	test.each([
+		["metadata bullets separated by a blank line", "# T\n\n* Status: x\n\n* Date: 2020\n"],
+		["a Technical Story line before the metadata bullets", "# T\n\nTechnical Story: T\n\n* Status: x\n"],
+	])("%s", (_name, text) => {
+		const after = upgraded(text);
+		expect(readAdr(after).format).toBe("madr4");
+		expect(after).toMatch(/^---\n/);
+	});
+});
+
 describe("refusals", () => {
 	test("metadata in both the frontmatter and the body", () => {
 		const text = lines("---", "status: proposed", "---", "", "# T", "", "* Status: accepted");

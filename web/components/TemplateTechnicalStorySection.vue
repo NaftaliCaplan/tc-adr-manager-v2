@@ -9,7 +9,7 @@
 			:value="technicalStory"
 			@input="
 				updateHeight();
-				$emit('update:technicalStory', $event.target.value);
+				$emit('update:technicalStory', inputValue($event));
 				$emit('validate');
 			"
 			ref="technicalStory"
@@ -19,9 +19,11 @@
 
 <script lang="ts">
 	import { defineComponent } from "vue";
+	import inputValue from "../mixins/input-value";
 	import TemplateHeader from "./TemplateHeader.vue";
 
 	export default defineComponent({
+		mixins: [inputValue],
 		name: "TemplateTechnicalStorySection",
 		components: {
 			TemplateHeader,

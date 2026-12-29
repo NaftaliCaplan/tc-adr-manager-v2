@@ -83,6 +83,7 @@ export default defineComponent({
 					renameOption(this.selection(), index, this.selectedTitle, this.consideredOptions[index].title)
 				);
 			}
+			this.validate("consideredOptions");
 		},
 		/**
 		 * Removes the considered option with the specified index from the list of considered options.
@@ -133,7 +134,10 @@ export default defineComponent({
 						!this.required.contextAndProblemStatement || filled(this.contextAndProblemStatement);
 					break;
 				case "consideredOptions":
-					this.valid.consideredOptions = !this.required.consideredOptions || this.consideredOptions.length > 0;
+					// An option without a title can never be saved (the writer would refuse it), required or not.
+					this.valid.consideredOptions =
+						(!this.required.consideredOptions || this.consideredOptions.length > 0) &&
+						this.consideredOptions.every((option) => filled(option.title));
 					break;
 				case "chosenOption":
 					// The chosen text is either the file's own or the title of an option the user picked.

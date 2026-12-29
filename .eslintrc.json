@@ -20,5 +20,19 @@
 		"no-throw-literal": "warn",
 		"semi": "off"
 	},
+	"overrides": [
+		{
+			"files": ["*.vue"],
+			"parser": "vue-eslint-parser",
+			"parserOptions": { "parser": "@typescript-eslint/parser", "ecmaVersion": 2020, "sourceType": "module" },
+			"extends": ["plugin:vue/vue3-essential"]
+		},
+		{
+			// These sections write into the parent's shared tc object by design (see their tcRelated etc.).
+			// Known debt from the 2026-12 audit: a warning here until they emit updates instead.
+			"files": ["web/components/TemplateTCAnnotationSection.vue", "web/components/TemplateTCAnnotationProfessionalSection.vue"],
+			"rules": { "vue/no-mutating-props": "warn" }
+		}
+	],
 	"ignorePatterns": ["out", "dist", "**/*.d.ts"]
 }

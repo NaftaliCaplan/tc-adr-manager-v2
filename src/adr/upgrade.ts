@@ -215,14 +215,15 @@ class Upgrade {
 			if (section.children.length > 0) {
 				refuse(`the Status section has subsections; move them first`);
 			}
-			// The first paragraph is the status; the rest (`Supersedes …`) and a "Superseded by" link move.
-			const paragraphs = section.blocks.filter(isContent);
-			paragraphs.forEach((b, k) => {
+			// The reader's status is the section's first paragraph (formats/body.ts). Everything else in the
+			// section, comments included, moves to More Information in order, and so does a "Superseded by" link.
+			const statusBlock = section.blocks.find((b) => b.kind === "paragraph");
+			for (const b of section.blocks.filter((b) => b.kind !== "blank")) {
 				const text = body.text(b.start, b.end);
-				if (k > 0 || SUPERSEDED_BY.test(text)) {
+				if (b !== statusBlock || SUPERSEDED_BY.test(text)) {
 					this.moreInformation.push(text);
 				}
-			});
+			}
 			body.remove(section.start, section.end);
 		}
 		const context = role("context");
@@ -266,7 +267,9 @@ class Upgrade {
 		}
 		const parsed = readAdr(text);
 		const added = this.moreInformation.join("\n\n");
-		this.expected.moreInformation = [this.before.fields.moreInformation, added].filter((t) => t.trim()).join("\n\n");
+		// What the section will read as, by the reader's own prose rules (a lone comment reads as nothing).
+		const combined = [this.before.fields.moreInformation, added].filter((t) => t.trim()).join("\n\n");
+		this.expected.moreInformation = readAdr(`# T\n\n## More Information\n\n${combined}\n`).fields.moreInformation;
 		const edits = new LineEdits(parsed);
 		const existing = parsed.sections.find((s) => s.role === "moreInformation");
 		if (existing) {
@@ -307,6 +310,8 @@ class LineEdits {
 	private readonly removed = new Set<number>();
 	private readonly kept = new Set<number>();
 	private readonly out: TextEdit[] = [];
+	/** Replacements; whether a blank line follows each is settled in edits(), once all removals are known. */
+	private readonly replacements: { start: number; end: number; text: string }[] = [];
 
 	constructor(private readonly parsed: ParsedAdr) {}
 
@@ -346,8 +351,7 @@ class LineEdits {
 		for (let l = start; l < end; l++) {
 			this.kept.add(l);
 		}
-		const follows = end < this.all.length && !isBlank(this.all[end].text);
-		this.out.push(replace(pos(start), pos(end), text && follows ? text + "\n" : text));
+		this.replacements.push({ start, end, text });
 	}
 
 	replaceHeading(line: number, heading: string) {
@@ -380,26 +384,57 @@ class LineEdits {
 	edits(): TextEdit[] {
 		const n = this.all.length;
 		const blank = (i: number) => i >= 0 && i < n && !this.kept.has(i) && isBlank(this.all[i].text);
+		// Blank lines between two removed ranges go with them, so no blank line is claimed by both.
+		const removed = new Set(this.removed);
+		for (let l = 0; l < n; l++) {
+			if (removed.has(l)) {
+				let next = l + 1;
+				while (blank(next) && !removed.has(next)) {
+					next++;
+				}
+				if (next > l + 1 && removed.has(next)) {
+					for (let b = l + 1; b < next; b++) {
+						removed.add(b);
+					}
+				}
+			}
+		}
 		const runs: [number, number][] = [];
 		for (let l = 0; l < n; l++) {
-			if (this.removed.has(l)) {
+			if (removed.has(l)) {
 				const start = l;
-				while (l < n && this.removed.has(l)) {
+				while (l < n && removed.has(l)) {
 					l++;
 				}
 				runs.push([start, l]);
 			}
 		}
 		const edits = [...this.out];
+		const noFinalNewline = n > 0 && this.all[n - 1].eol === "";
+		for (const { start, end, text } of this.replacements) {
+			let next = end;
+			while (next < n && removed.has(next)) {
+				next++;
+			}
+			// One blank line before a following line; at the end of a file without a final newline, none either.
+			const body = next < n ? (text && !isBlank(this.all[next].text) ? text + "\n" : text) : noFinalNewline ? text.replace(/\n$/, "") : text;
+			edits.push(replace(pos(start), pos(end), body));
+		}
 		for (let [s, e] of runs) {
 			if (e >= n) {
-				while (s > 0 && blank(s - 1) && !this.removed.has(s - 1)) {
+				while (s > 0 && blank(s - 1) && !removed.has(s - 1)) {
 					s--;
 				}
-				edits.push(s > 0 && this.all[n - 1].eol === "" ? replace(pos(s - 1, this.all[s - 1].text.length), pos(n), "") : replace(pos(s), pos(n), ""));
+				// Without a final newline the line before ends the file, so its newline goes too, unless it
+				// belongs to a replacement (which then already ends without one).
+				edits.push(
+					s > 0 && noFinalNewline && !this.kept.has(s - 1)
+						? replace(pos(s - 1, this.all[s - 1].text.length), pos(n), "")
+						: replace(pos(s), pos(n), "")
+				);
 				continue;
 			}
-			if (blank(e) && (s === 0 || blank(s - 1) || this.kept.has(s - 1) || this.removed.has(s - 1))) {
+			if (blank(e) && (s === 0 || blank(s - 1) || this.kept.has(s - 1) || removed.has(s - 1))) {
 				e++;
 			}
 			edits.push(replace(pos(s), pos(e), ""));

@@ -45,6 +45,10 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # The webview's .vue files are type-checked only here: the build compiles them without checking.
+      - name: Type-check webview
+        run: npm run typecheck:web
+
       - name: Test
         run: npx jest --ci
 

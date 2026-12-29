@@ -159,17 +159,21 @@ export function optionIdentity(base: OptionFields[], incoming: IncomingOption[])
 	return from;
 }
 
-/** Editors leave empty inputs in lists; an empty item or argument is no item at all. */
+/**
+ * Editors leave empty inputs in lists; an empty item or argument is no item at all. An option is
+ * dropped only when it is blank throughout: one with content but no title is kept, and reported.
+ */
 function withoutBlankItems(fields: IncomingFields): IncomingFields {
 	const items = (list: string[]) => list.filter((x) => x.trim() !== "");
 	const args = (list: Arg[]) => list.filter((a) => a.text.trim() !== "");
+	const blankOption = (o: IncomingOption) => o.title.trim() === "" && (o.description ?? "").trim() === "" && args(o.args).length === 0;
 	return {
 		...fields,
 		decisionMakers: items(fields.decisionMakers),
 		consulted: items(fields.consulted),
 		informed: items(fields.informed),
 		decisionDrivers: items(fields.decisionDrivers),
-		consideredOptions: fields.consideredOptions.filter((o) => o.title.trim() !== "").map((o) => ({ ...o, args: args(o.args) })),
+		consideredOptions: fields.consideredOptions.filter((o) => !blankOption(o)).map((o) => ({ ...o, args: args(o.args) })),
 		decisionOutcome: { ...fields.decisionOutcome, consequences: args(fields.decisionOutcome.consequences) },
 		knownTechDebt: items(fields.knownTechDebt),
 		links: items(fields.links),
@@ -542,6 +546,11 @@ class AdrWriter {
 			}
 		}
 		if (!this.decide("consideredOptions")) {
+			return;
+		}
+		// Writing it would delete the option's list entry and its Pros and Cons; deleting is done by removing it.
+		if (inc.some((o) => o.title.trim() === "")) {
+			this.unsupport("consideredOptions", "An option has no title; give it one, or delete the option");
 			return;
 		}
 

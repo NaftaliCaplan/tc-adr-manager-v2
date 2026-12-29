@@ -1,6 +1,7 @@
 {
 	"compilerOptions": {
-		"target": "es5",
+		"target": "es2020",
+		"noEmit": true,
 		"module": "commonjs",
 		"strict": true,
 		"jsx": "preserve",
@@ -16,8 +17,7 @@
 		"lib": ["esnext", "dom", "dom.iterable", "scripthost"]
 	},
 	"vueCompilerOptions": {
-		"target": 2.7,
-		"experimentalDisableTemplateSupport": true
+		"target": 3
 	},
-	"include": ["pages/**/*.ts", "pages/**/*.tsx", "**/*.vue"]
+	"include": ["**/*.ts", "**/*.vue"]
 }

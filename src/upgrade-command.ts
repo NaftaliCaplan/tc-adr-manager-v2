@@ -6,7 +6,7 @@
  */
 import * as vscode from "vscode";
 import { upgradeToMadr4 } from "./adr/upgrade";
-import { askToSaveIntoDirty, ConfirmDirtySave } from "./extension-functions";
+import { askToSaveIntoDirty, baseName, ConfirmDirtySave } from "./extension-functions";
 
 export const UPGRADE_COMMAND = "vscode-adr-manager.upgradeToMadr4";
 const PREVIEW_SCHEME = "adr-upgrade";
@@ -42,7 +42,7 @@ export type ConfirmUpgrade = (uri: vscode.Uri, upgraded: string) => Thenable<boo
  * dialog, so the diff can still be scrolled while deciding.
  */
 const previewUpgrade: ConfirmUpgrade = async (uri, upgraded) => {
-	const name = fileName(uri);
+	const name = baseName(uri);
 	await vscode.commands.executeCommand("vscode.diff", uri, previews.add(uri, upgraded), `${name} ↔ MADR 4.0 (upgrade preview)`);
 	const answer = await vscode.window.showInformationMessage(
 		`Upgrade "${name}" to MADR 4.0? The diff shows every change.`,
@@ -51,8 +51,6 @@ const previewUpgrade: ConfirmUpgrade = async (uri, upgraded) => {
 	);
 	return answer === "Apply";
 };
-
-const fileName = (uri: vscode.Uri) => uri.path.substring(uri.path.lastIndexOf("/") + 1);
 
 /**
  * Upgrades the ADR at `uri` to MADR 4.0 after the user agrees.
@@ -64,7 +62,7 @@ export async function upgradeAdr(
 	confirmDirty: ConfirmDirtySave = askToSaveIntoDirty
 ): Promise<boolean> {
 	const doc = await vscode.workspace.openTextDocument(uri);
-	const name = fileName(uri);
+	const name = baseName(uri);
 	const text = doc.getText();
 	const result = upgradeToMadr4(text);
 	if (result.kind === "already") {
@@ -101,7 +99,10 @@ export async function upgradeAdr(
 		vscode.window.showErrorMessage(`"${name}" was not upgraded: it changed while the upgrade was applied. Review it in the text editor (Undo reverts the upgrade).`);
 		return false;
 	}
-	await doc.save();
+	if (!(await doc.save())) {
+		vscode.window.showErrorMessage(`"${name}" was upgraded in its editor, but VS Code couldn't save the file; save it from there.`);
+		return false;
+	}
 	vscode.window.showInformationMessage(`"${name}" is now in MADR 4.0 format.`);
 	return true;
 }

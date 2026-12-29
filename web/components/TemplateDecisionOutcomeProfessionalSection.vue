@@ -26,7 +26,7 @@
 					v-model="v$.decisionOutcome.explanation.$model"
 					@input="
 						updateHeight();
-						$emit('update:explanation', $event.target.value);
+						$emit('update:explanation', inputValue($event));
 						$emit('validate');
 					"
 					ref="explanation"
@@ -80,7 +80,7 @@
 				id="confirmation-input"
 				spellcheck="true"
 				v-model="decisionOutcome.confirmation"
-				@input="$emit('update:confirmation', $event.target.value); $emit('updateArray')"
+				@input="$emit('update:confirmation', inputValue($event)); $emit('updateArray')"
 			/>
 		</div>
 	</div>
@@ -88,14 +88,19 @@
 
 <script lang="ts">
 	import { defineComponent, PropType } from "vue";
-	import useVuelidate from "@vuelidate/core";
+	import inputValue from "../mixins/input-value";
+	import type { ValidationRuleCollection } from "@vuelidate/core";
+	import { useValidationOf } from "../mixins/validation";
 	import { helpers, required as notEmpty } from "@vuelidate/validators";
 	import TemplateHeader from "./TemplateHeader.vue";
 	import EditableList from "./EditableList.vue";
 	import { ALL_REQUIRED, RequiredFields } from "../../src/adr/selection";
 	import { createShortTitle } from "../../src/plugins/utils";
 
+	type ConsequenceKey = "positiveConsequences" | "neutralConsequences" | "negativeConsequences";
+
 	export default defineComponent({
+		mixins: [inputValue],
 		name: "TemplateDecisionOutcomeProfessionalSection",
 		components: {
 			TemplateHeader,
@@ -103,7 +108,7 @@
 		},
 		setup() {
 			return {
-				v$: useVuelidate(),
+				v$: useValidationOf<{ decisionOutcome: { explanation: ValidationRuleCollection } }, { decisionOutcome: { explanation: string } }>(),
 			};
 		},
 		props: {
@@ -161,7 +166,7 @@
 					: "none";
 			},
 			/** The Good / Neutral / Bad lists, as `Good, because …` bullets in the ADR. */
-			consequenceColumns() {
+			consequenceColumns(): { key: ConsequenceKey; label: string; placeholder: string; info: string }[] {
 				return [
 					{
 						key: "positiveConsequences",

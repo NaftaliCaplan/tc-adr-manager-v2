@@ -43,6 +43,7 @@
 
 <script lang="ts">
 	import { defineComponent, PropType } from "vue";
+	import type { EditorOption } from "../../src/adr/editor-fields";
 	import useValidate from "@vuelidate/core";
 	import { required } from "@vuelidate/validators";
 	import TemplateHeader from "./TemplateHeader.vue";
@@ -64,7 +65,7 @@
 			};
 		},
 		props: {
-			consideredOptionsProp: Array as PropType<string[]>,
+			consideredOptionsProp: { type: Array as PropType<EditorOption[]>, required: true },
 			chosenOption: String,
 			selectedIndex: Number,
 		},

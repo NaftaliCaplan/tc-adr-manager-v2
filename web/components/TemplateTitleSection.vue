@@ -11,7 +11,7 @@
 			:class="v$.title.$error ? 'invalid-input' : ''"
 			v-model="v$.title.$model"
 			@input="
-				$emit('update:title', $event.target.value);
+				$emit('update:title', inputValue($event));
 				$emit('validate');
 			"
 			ref="title"
@@ -22,18 +22,21 @@
 
 <script lang="ts">
 	import { defineComponent } from "vue";
-	import useValidate from "@vuelidate/core";
+	import inputValue from "../mixins/input-value";
+	import type { ValidationRuleCollection } from "@vuelidate/core";
+	import { useValidationOf } from "../mixins/validation";
 	import { required, helpers } from "@vuelidate/validators";
 	import TemplateHeader from "./TemplateHeader.vue";
 
 	export default defineComponent({
+		mixins: [inputValue],
 		name: "TemplateTitleSection",
 		components: {
 			TemplateHeader,
 		},
 		setup() {
 			return {
-				v$: useValidate(),
+				v$: useValidationOf<{ title: ValidationRuleCollection }, { title: string }>(),
 			};
 		},
 		props: {

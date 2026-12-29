@@ -77,7 +77,8 @@
 </template>
 
 <script lang="ts">
-import { defineComponent } from "vue";
+import { defineComponent, PropType } from "vue";
+import type { WebviewTc } from "../../src/adr/webview-tc";
 import TemplateHeader from "./TemplateHeader.vue";
 import { clearWebviewTc, webviewTcHasContent } from "../../src/adr/webview-tc";
 
@@ -90,7 +91,7 @@ export default defineComponent({
 		// The shared, reactive TC annotation object owned by the adr-data mixin.
 		// We read from and write into it directly so changes propagate to the parent.
 		tc: {
-			type: Object,
+			type: Object as PropType<WebviewTc>,
 			required: true,
 		},
 	},

@@ -450,6 +450,39 @@ describe("conflicts and unsupported formats", () => {
 	});
 });
 
+describe("an option without a title (audit 2026-12)", () => {
+	const text = lines(
+		"# T",
+		"",
+		"## Considered Options",
+		"",
+		"* Alpha",
+		"* Beta",
+		"",
+		"## Pros and Cons of the Options",
+		"",
+		"### Alpha",
+		"",
+		"* Good, because a",
+		"",
+		"### Beta",
+		"",
+		"* Good, because b"
+	);
+
+	test("an option whose title was cleared but still has content is reported, and nothing is deleted", () => {
+		const r = edit(text, (f) => (f.consideredOptions[1].title = ""));
+		expect(r.unsupported.map((u) => u.field)).toEqual(["consideredOptions"]);
+		expect(r.text).toBe(text);
+	});
+
+	test("a blank option row (no title, description or arguments) is still no option at all", () => {
+		const r = edit(text, (f) => f.consideredOptions.push({ title: "", description: "", args: [] }));
+		expect(r.edits).toEqual([]);
+		expect(r.unsupported).toEqual([]);
+	});
+});
+
 describe("MADR 2 metadata bullets", () => {
 	const madr2 = lines("# Title", "", "* Status: proposed", "* Deciders: Ana, Ben", "* Tags: storage", "", "Technical Story: #12", "", "## Context and Problem Statement", "", "x");
 	const meta = (text: string) => text.split("\n").slice(2, text.split("\n").indexOf("Technical Story: #12") - 1);

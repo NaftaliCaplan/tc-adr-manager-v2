@@ -29,7 +29,7 @@
 					@click.once="updateHeight"
 					@input="
 						updateHeight();
-						$emit('update:explanation', $event.target.value);
+						$emit('update:explanation', inputValue($event));
 						$emit('validate');
 					"
 					ref="explanation"
@@ -48,20 +48,23 @@
 
 <script lang="ts">
 	import { defineComponent, PropType } from "vue";
-	import useValidate from "@vuelidate/core";
+	import inputValue from "../mixins/input-value";
+	import type { ValidationRuleCollection } from "@vuelidate/core";
+	import { useValidationOf } from "../mixins/validation";
 	import { helpers, required as notEmpty } from "@vuelidate/validators";
 	import TemplateHeader from "./TemplateHeader.vue";
 	import { ALL_REQUIRED, RequiredFields } from "../../src/adr/selection";
 	import { createShortTitle } from "../../src/plugins/utils";
 
 	export default defineComponent({
+		mixins: [inputValue],
 		name: "TemplateDecisionOutcomeBasicSection",
 		components: {
 			TemplateHeader,
 		},
 		setup() {
 			return {
-				v$: useValidate(),
+				v$: useValidationOf<{ decisionOutcome: { explanation: ValidationRuleCollection } }, { decisionOutcome: { explanation: string } }>(),
 			};
 		},
 		props: {
@@ -81,12 +84,12 @@
 					positiveConsequences: string[];
 					negativeConsequences: string[];
 				}>,
-				default: {
+				default: () => ({
 					chosenOption: "",
 					explanation: "",
 					positiveConsequences: [] as string[],
 					negativeConsequences: [] as string[],
-				},
+				}),
 			},
 		},
 		data() {

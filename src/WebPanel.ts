@@ -10,6 +10,8 @@ import {
 	getWorkspaceFolderNames,
 	getWorkspaceFolders,
 	isSingleRootWorkspace,
+	renameAdrFile,
+	renameTargetFor,
 	saveAdr,
 	treatAsMultiRoot,
 } from "./extension-functions";
@@ -21,6 +23,9 @@ import { AdrSummary, fileInfo, shownAfterSave, summarise, toWebview, webviewEdit
 
 /** A save or "what are your edits?" reply from the editor: its values, and the ADR it shows. */
 type SentAdr = WebviewSave & { fullPath: string };
+
+/** The ADR the editor shows, and the fields it was given (see `WebPanel._viewing`). */
+type Viewing = { uri: vscode.Uri; baseline: AdrFields };
 
 /** Field names as the editor labels them, without repeats. */
 const fieldLabels = (fields: string[]) => [...new Set(fields.map((f) => FIELD_LABELS[f] ?? f))].join(", ");
@@ -41,8 +46,11 @@ export class WebPanel {
 	 * The ADR the editor shows, and the fields it was given: its next save is compared against
 	 * them. Saving is only accepted for this ADR. Undefined when no ADR is open.
 	 */
-	private _viewing: { uri: vscode.Uri; baseline: AdrFields } | undefined;
-	/** True while a save runs: its own file changes aren't reported as outside changes. */
+	private _viewing: Viewing | undefined;
+	/**
+	 * True while a save or its rename writes the file: those changes aren't reported as outside
+	 * changes, and another save waits its turn. Prompts that wait for the user run outside it.
+	 */
 	private _saving = false;
 	private _fileCheckTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -249,6 +257,8 @@ export class WebPanel {
 	}
 	/**
 	 * Saves the editor's values into the ADR it opened, then reports what couldn't be saved.
+	 * The user may open another ADR while a save or its prompts run: the editor is only updated
+	 * while it still shows the ADR that was saved.
 	 * @param sent The values the webview sends, with the `fullPath` of the ADR it shows
 	 */
 	private async saveAdr(sent: SentAdr) {
@@ -257,33 +267,38 @@ export class WebPanel {
 			vscode.window.showErrorMessage("This ADR wasn't opened in the ADR Manager. Open it again, then save.");
 			return;
 		}
-		this._saving = true;
-		let outcome;
-		try {
-			outcome = await saveAdr(viewing.uri, sent, viewing.baseline);
-		} finally {
-			this._saving = false;
+		if (this._saving) {
+			vscode.window.showInformationMessage("The ADR is still being saved. Save again once that's done.");
+			return;
 		}
-		if (outcome) {
-			this._viewing = { uri: outcome.uri, baseline: outcome.baseline };
-		}
+		const outcome = await this.writing(() => saveAdr(viewing.uri, sent, viewing.baseline));
 		// Changes made elsewhere while the save ran were ignored; look for them now.
 		this.scheduleFileCheck();
 		if (!outcome) {
 			return;
 		}
 		vscode.commands.executeCommand("vscode-adr-manager.refreshTcDashboard");
-		this._panel.webview.postMessage({ command: "saveSuccessful", newPath: outcome.uri.path });
-		const shown = shownAfterSave(sent, viewing.baseline, outcome.saved.fields, outcome.conflicts);
-		if (shown) {
-			this._panel.webview.postMessage({
-				command: "fetchAdrValues",
-				adr: JSON.stringify(toWebview(shown, outcome.uri.path, fileInfo(outcome.saved))),
-			});
+		let saved: Viewing = { uri: viewing.uri, baseline: outcome.baseline };
+		if (this._viewing === viewing) {
+			this._viewing = saved;
+			this._panel.webview.postMessage({ command: "saveSuccessful", newPath: saved.uri.path });
+			const shown = shownAfterSave(sent, viewing.baseline, outcome.saved.fields, outcome.conflicts);
+			if (shown) {
+				this._panel.webview.postMessage({
+					command: "fetchAdrValues",
+					adr: JSON.stringify(toWebview(shown, saved.uri.path, fileInfo(outcome.saved))),
+				});
+			}
 		}
 
 		for (const { field, reason } of outcome.unsupported) {
 			vscode.window.showWarningMessage(`${FIELD_LABELS[field] ?? field} was not saved: ${reason}.`);
+		}
+		if (!outcome.onDisk) {
+			return; // saveAdr has said so; with the file not saved, it isn't renamed either
+		}
+		if (outcome.written.includes("title")) {
+			saved = await this.renameForTitle(saved);
 		}
 		if (outcome.conflicts.length > 0) {
 			const answer = await vscode.window.showWarningMessage(
@@ -292,7 +307,7 @@ export class WebPanel {
 				"Reload from file"
 			);
 			if (answer === "Reload from file") {
-				await this.reloadViewed();
+				await this.reloadViewed(saved);
 			}
 			return;
 		}
@@ -303,8 +318,46 @@ export class WebPanel {
 				"No"
 			);
 			if (open === "Yes") {
-				vscode.window.showTextDocument(await vscode.workspace.openTextDocument(outcome.uri));
+				vscode.window.showTextDocument(await vscode.workspace.openTextDocument(saved.uri));
 			}
+		}
+	}
+
+	/**
+	 * Offers to rename a just-saved ADR's file to match its new title. If the editor still shows
+	 * that ADR, it follows the file to its new name.
+	 * @returns The saved ADR, with its URI after renaming
+	 */
+	private async renameForTitle(saved: Viewing): Promise<Viewing> {
+		const target = await renameTargetFor(saved.uri, saved.baseline.title);
+		if (!target) {
+			return saved;
+		}
+		// The editor may have moved on, or been saved again, while the user answered.
+		const showsIt = () => this._viewing?.uri.toString() === saved.uri.toString();
+		if (this._saving) {
+			vscode.window.showWarningMessage("The file was not renamed, because the ADR was being saved again. Change the title once more to be asked again.");
+			return saved;
+		}
+		if (!(await this.writing(() => renameAdrFile(saved.uri, target)))) {
+			return saved;
+		}
+		if (showsIt() && this._viewing) {
+			this._viewing = { uri: target, baseline: this._viewing.baseline };
+			this._panel.webview.postMessage({ command: "saveSuccessful", newPath: target.path });
+		}
+		this.scheduleFileCheck();
+		vscode.commands.executeCommand("vscode-adr-manager.refreshTcDashboard");
+		return { uri: target, baseline: saved.baseline };
+	}
+
+	/** Runs `write` (which changes the open ADR's file) with `_saving` set. */
+	private async writing<T>(write: () => Promise<T>): Promise<T> {
+		this._saving = true;
+		try {
+			return await write();
+		} finally {
+			this._saving = false;
 		}
 	}
 
@@ -342,14 +395,10 @@ export class WebPanel {
 	}
 
 	/**
-	 * The open ADR as its file has it now (its open document, if any, so unsaved text-editor
-	 * edits count, as they do when saving); undefined if the file is gone.
+	 * An ADR as its file has it now (its open document, if any, so unsaved text-editor edits
+	 * count, as they do when saving); undefined if the file is gone.
 	 */
-	private async readViewed(): Promise<ParsedAdr | undefined> {
-		const uri = this._viewing?.uri;
-		if (!uri) {
-			return undefined;
-		}
+	private async readViewed(uri: vscode.Uri): Promise<ParsedAdr | undefined> {
 		try {
 			await vscode.workspace.fs.stat(uri);
 		} catch {
@@ -363,13 +412,17 @@ export class WebPanel {
 	 * editor for its values (answered by `currentEdits`) to decide between reloading and a banner.
 	 */
 	private async checkViewedFile() {
-		if (!this._viewing || this._saving) {
+		const viewing = this._viewing;
+		if (!viewing || this._saving) {
 			return;
 		}
-		const current = await this.readViewed();
+		const current = await this.readViewed(viewing.uri);
+		if (this._viewing !== viewing || this._saving) {
+			return; // the editor moved on, or a save started; that leads to a new check
+		}
 		if (!current) {
 			this.postFileStatus("missing");
-		} else if (differingFields(current.fields, this._viewing.baseline).length === 0) {
+		} else if (differingFields(current.fields, viewing.baseline).length === 0) {
 			this.postFileStatus("ok");
 		} else {
 			this._panel.webview.postMessage({ command: "fileChanged" });
@@ -386,10 +439,13 @@ export class WebPanel {
 			return;
 		}
 		if (webviewEdits(sent, viewing.baseline).length === 0) {
-			await this.reloadViewed();
+			await this.reloadViewed(viewing);
 			return;
 		}
-		const current = await this.readViewed();
+		const current = await this.readViewed(viewing.uri);
+		if (this._viewing !== viewing) {
+			return;
+		}
 		if (!current) {
 			this.postFileStatus("missing");
 		} else {
@@ -397,13 +453,20 @@ export class WebPanel {
 		}
 	}
 
-	/** Shows the open ADR's file as it is now, discarding the editor's unsaved edits. */
-	private async reloadViewed() {
-		const uri = this._viewing?.uri;
-		if (!uri) {
+	/**
+	 * Shows the open ADR's file as it is now, discarding the editor's unsaved edits. Does nothing
+	 * once the editor shows another file than `expected`'s.
+	 */
+	private async reloadViewed(expected = this._viewing) {
+		const showsIt = () => expected && this._viewing?.uri.toString() === expected.uri.toString();
+		if (!expected || !showsIt()) {
 			return;
 		}
-		const parsed = await this.readViewed();
+		const uri = expected.uri;
+		const parsed = await this.readViewed(uri);
+		if (!showsIt()) {
+			return;
+		}
 		if (!parsed) {
 			this.postFileStatus("missing");
 			return;

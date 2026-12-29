@@ -7,7 +7,7 @@
 				id="date"
 				:value="date"
 				@input="
-					$emit('update:date', $event.target.value);
+					$emit('update:date', inputValue($event));
 					$emit('validate');
 				"
 			/>
@@ -26,7 +26,7 @@
 				id="status"
 				:value="status.toLowerCase()"
 				@input="
-					$emit('update:status', $event.target.value.toLowerCase());
+					$emit('update:status', inputValue($event).toLowerCase());
 					$emit('validate');
 				"
 			>
@@ -52,7 +52,7 @@
 				spellcheck="true"
 				:value="deciders"
 				@input="
-					$emit('update:deciders', $event.target.value);
+					$emit('update:deciders', inputValue($event));
 					$emit('validate');
 				"
 			/>
@@ -72,7 +72,7 @@
 				spellcheck="true"
 				:value="consulted"
 				@input="
-					$emit('update:consulted', $event.target.value);
+					$emit('update:consulted', inputValue($event));
 					$emit('validate');
 				"
 			/>
@@ -92,7 +92,7 @@
 				spellcheck="true"
 				:value="informed"
 				@input="
-					$emit('update:informed', $event.target.value);
+					$emit('update:informed', inputValue($event));
 					$emit('validate');
 				"
 			/>
@@ -109,12 +109,14 @@
 
 <script lang="ts">
 	import { defineComponent } from "vue";
+	import inputValue from "../mixins/input-value";
 
 	export default defineComponent({
+		mixins: [inputValue],
 		name: "Templatedate-status-deciders-containerSection",
 		props: {
 			date: String,
-			status: String,
+			status: { type: String, default: "" },
 			deciders: String,
 			consulted: String,
 			informed: String,
