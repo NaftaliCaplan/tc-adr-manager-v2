@@ -16,6 +16,7 @@ import {
 import { differingFields, FIELD_LABELS } from "./adr/compare";
 import type { AdrFields, ParsedAdr } from "./adr/model";
 import { readAdr } from "./adr/read";
+import { UPGRADE_COMMAND } from "./upgrade-command";
 import { AdrSummary, fileInfo, shownAfterSave, summarise, toWebview, webviewEdits, WebviewSave } from "./adr/webview";
 
 /** A save or "what are your edits?" reply from the editor: its values, and the ADR it shows. */
@@ -198,6 +199,13 @@ export class WebPanel {
 					}
 					case "saveAdr": {
 						await this.saveAdr(JSON.parse(e.data).adr);
+						return;
+					}
+					case "upgradeAdr": {
+						// The ADR being viewed; the editor reloads it when the file changes.
+						if (this._viewing) {
+							await vscode.commands.executeCommand(UPGRADE_COMMAND, this._viewing.uri);
+						}
 						return;
 					}
 					case "switchAddViewBasicToProfessional": {

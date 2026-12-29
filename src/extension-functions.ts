@@ -360,7 +360,7 @@ export interface SaveOutcome {
 /** Whether to save an ADR into a file named `name` that has unsaved changes in an editor. */
 export type ConfirmDirtySave = (name: string) => Thenable<boolean>;
 
-const askToSaveIntoDirty: ConfirmDirtySave = async (name) =>
+export const askToSaveIntoDirty: ConfirmDirtySave = async (name) =>
 	(await vscode.window.showWarningMessage(
 		`"${name}" has unsaved changes in an editor. Save the ADR into it anyway? Those changes will be saved too.`,
 		{ modal: true },

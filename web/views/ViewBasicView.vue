@@ -22,7 +22,7 @@
 			@reload="sendMessage('reloadAdr')"
 			@dismiss="fileState = 'ok'"
 		/>
-		<FormatBanner :format="format" />
+		<FormatBanner :format="format" @upgrade="sendMessage('upgradeAdr')" />
 		<div class="banner warning" v-if="frontmatterProblems.length">
 			<i class="codicon codicon-warning"></i>
 			<span>
@@ -40,8 +40,9 @@
 		</div>
 		<div id="madr">
 			<NygardReadOnly v-if="readOnly" :adr="modeSwitchPayload" />
+			<!-- Kept mounted (v-show), so it holds the ADR's values when an upgrade turns a Nygard ADR into MADR 4.0. -->
 			<MadrTemplateBasic
-				v-else
+				v-show="!readOnly"
 				@sendInput="getInput"
 				@validated="enableButton"
 				@invalidated="disableButton"

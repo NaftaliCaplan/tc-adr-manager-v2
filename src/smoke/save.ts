@@ -1,5 +1,5 @@
 /**
- * Save-path checks, run inside VS Code by `suite.ts`. Saving normally starts from a webview
+ * Save-path and upgrade checks, run inside VS Code by `suite.ts`. Saving normally starts from a webview
  * message, which a test can't send, so these call the extension's own `saveAdr` through the API
  * `activate` returns in test runs. That covers what Jest can't: the `WorkspaceEdit`, the
  * document's line endings, saving the file, and the question asked when the file has unsaved
@@ -21,6 +21,11 @@ export interface SaveApi {
 		baseline: object,
 		confirmDirty?: (name: string) => Thenable<boolean>
 	): Promise<{ written: string[]; unsupported: { field: string }[]; conflicts: string[] } | undefined>;
+	upgradeAdr(
+		uri: vscode.Uri,
+		confirm?: (uri: vscode.Uri, upgraded: string) => Thenable<boolean>,
+		confirmDirty?: (name: string) => Thenable<boolean>
+	): Promise<boolean>;
 }
 
 const lines = (...l: string[]) => l.join("\n") + "\n";
@@ -153,8 +158,51 @@ export async function runSaveTests(api: SaveApi, root: vscode.Uri): Promise<void
 		}
 	}
 
+	// "Upgrade to MADR 4.0", with the preview's Apply / Cancel answered by a stub.
+	const NYGARD = lines("# 1. Use a Cache", "", "## Status", "", "Accepted", "", "## Context", "", "Pages are slow.", "", "## Decision", "", "We use Redis.");
+	const UPGRADED = lines(
+		"---",
+		"status: accepted",
+		"---",
+		"",
+		"# Use a Cache",
+		"",
+		"## Context and Problem Statement",
+		"",
+		"Pages are slow.",
+		"",
+		"## Decision Outcome",
+		"",
+		"We use Redis."
+	);
+	const upgradeCases: { name: string; text: string; apply: boolean; dirty?: boolean; upgraded: boolean; expected: string }[] = [
+		{ name: "upgrade-nygard.md", text: NYGARD, apply: true, upgraded: true, expected: UPGRADED },
+		{ name: "upgrade-declined.md", text: NYGARD, apply: false, upgraded: false, expected: NYGARD },
+		{ name: "upgrade-already-madr4.md", text: MADR4, apply: true, upgraded: false, expected: MADR4 },
+		{ name: "upgrade-dirty.md", text: NYGARD, apply: true, dirty: true, upgraded: true, expected: UPGRADED + APPENDED },
+	];
+	for (const c of upgradeCases) {
+		const uri = await write(c.name, c.text);
+		const doc = await vscode.workspace.openTextDocument(uri);
+		if (c.dirty) {
+			const edit = new vscode.WorkspaceEdit();
+			edit.insert(uri, doc.lineAt(doc.lineCount - 1).range.end, APPENDED);
+			await vscode.workspace.applyEdit(edit);
+		}
+		let previewed = false;
+		const done = await api.upgradeAdr(
+			uri,
+			async () => ((previewed = true), c.apply),
+			async () => true
+		);
+		check(c.name, done === c.upgraded, `upgrade returned ${done}`);
+		check(c.name, previewed === (c.text !== MADR4), `preview ${previewed ? "was" : "wasn't"} shown`);
+		check(c.name, !doc.isDirty || !c.upgraded, "document is still dirty after the upgrade");
+		sameText(c.name, disk(uri), c.expected);
+	}
+
 	if (failures.length > 0) {
 		throw new Error(`save checks failed:\n  ${failures.join("\n  ")}`);
 	}
-	console.log(`[smoke] save checks passed: ${CASES.length + dirtyCases.length} cases`);
+	console.log(`[smoke] save checks passed: ${CASES.length + dirtyCases.length} save cases, ${upgradeCases.length} upgrade cases`);
 }

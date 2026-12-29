@@ -1,7 +1,7 @@
 <template>
 	<div id="main">
 		<h1 class="logo"><span class="logo-tc">TC</span>-ADR Manager</h1>
-		<div id="adr-list">
+		<div id="adr-list" ref="adrList" @scroll="saveScroll">
 			<div class="adr-folder" v-for="(folder, index) in nonEmptySortedWorkspaceFolders" :key="index">
 				<h2>
 					<strong>{{ folder }}</strong>
@@ -44,6 +44,8 @@
 				}[],
 				workspaceFolders: [] as string[],
 				adrDirectory: "",
+				// Replies still awaited before the list is complete and the scroll position can be restored.
+				awaiting: new Set(["fetchAdrs", "getWorkspaceFolders", "getAdrDirectory"]),
 			};
 		},
 		computed: {
@@ -79,6 +81,27 @@
 			},
 		},
 		methods: {
+			/**
+			 * Remembers how far the ADR list is scrolled, so coming back from an ADR returns to the same place.
+			 */
+			saveScroll() {
+				this.saveState("adrListScrollTop", (this.$refs.adrList as HTMLElement).scrollTop);
+			},
+			/**
+			 * Scrolls the ADR list back to where it was, once, when the last of the first three replies (ADRs,
+			 * workspace folders, ADR directory) has arrived: the list is rendered only from all three.
+			 */
+			received(command: string) {
+				if (!this.awaiting.delete(command) || this.awaiting.size > 0) {
+					return;
+				}
+				const top = this.loadState("adrListScrollTop");
+				if (typeof top === "number" && top > 0) {
+					this.$nextTick(() => {
+						(this.$refs.adrList as HTMLElement).scrollTop = top;
+					});
+				}
+			},
 			/**
 			 * Returns an array of ADRs that are located inside of the specified folder.
 			 * @param folder The folder the ADRs should be located in
@@ -134,6 +157,7 @@
 						break;
 					}
 				}
+				this.received(message.command);
 			});
 			this.sendMessage("fetchAdrs");
 			this.sendMessage("getWorkspaceFolders");

@@ -53,8 +53,15 @@ Each parsed ADR carries `traits` (`src/adr/model.ts`):
 * A Consequences section written as prose (in any MADR version) is edited as text; list edits to it are reported as not saved, as are text edits where Consequences is a list.
 * MADR 2's `Technical Story:` line is kept as written and is not an editable field.
 * Nygard ADRs stay read-only. The editor shows them in a read-only view (no inputs, no Save, no mode switch): the title without its number, Status, Date, Context, and Decision and Consequences as text.
-* MADR 2 and 3 files get a note in the editor naming their format and saying nothing is converted. The "Upgrade to MADR 4.0" button arrives with the command, not before.
-* The command "Upgrade to MADR 4.0" converts one file at a time, after a diff preview and a confirmation. It never invents Considered Options or a `Chosen option:` line.
+* MADR 2 and 3 files get a note in the editor naming their format and saying nothing is converted, with an "Upgrade to MADR 4.0…" button. The Nygard view has the same button.
+* The command "Upgrade to MADR 4.0" converts one file at a time, after a diff preview and a confirmation. It never invents Considered Options or a `Chosen option:` line. In detail (`src/adr/upgrade.ts`, `src/upgrade-command.ts`):
+  * The upgrade edits the file in place like a save: metadata bullets or the Nygard Status section move to frontmatter, `deciders` becomes `decision-makers`, Positive/Neutral/Negative sections merge into one `### Consequences` list, and Nygard headings are renamed. Everything else stays byte for byte, line endings and BOM included.
+  * The result is checked before it is shown: it must read as MADR 4.0 with the same field values as the original. If not, or if the file has a shape the upgrade doesn't handle (metadata both in bullets and in frontmatter, frontmatter with YAML errors, extra text inside a Positive/Negative section, a numbered consequence list, Nygard subsections), the upgrade is refused with the reason, and nothing is changed.
+  * The preview is VS Code's diff editor with a non-modal "Apply / Cancel" message, so the diff can be read before answering. If the file changed while the preview was open, Apply is refused. If the file has unsaved text-editor changes, the same question as for a save is asked first. The edit is a `WorkspaceEdit`, so it can be undone.
+  * Entry points: the command palette (Markdown files), the editor and explorer context menus (same file-name rule as "View in ADR Manager"), and the button in the editor's format note.
+  * Nygard statuses map to MADR's lowercase words (`Accepted` → `accepted`); "Superseded by …" becomes `superseded`, and the original line goes to More Information. Other status text is kept as written.
+  * Positive/Negative bullets get a `Good, because` / `Neutral, because` / `Bad, because` prefix, and the bullet's first letter is lowercased when its first word is an ordinary capitalised word ("Faster builds" → "Good, because faster builds"). Acronyms and words such as "API" or "iOS" are kept.
+  * Metadata bullets the upgrade doesn't know (e.g. `* Tags:`) stay where they are. MADR 2's `Technical Story:` line and extra Nygard Status paragraphs move to More Information, which is created before Known Tech Debt or Links if missing.
 
 ### Consequences
 
@@ -64,10 +71,13 @@ Each parsed ADR carries `traits` (`src/adr/model.ts`):
 * Bad, because the writer needs a path per trait value, so each new trait adds writer code and tests.
 * Good, because metadata bullets and Positive/Neutral/Negative sections are edited in place: untouched bullets keep their text, and each kind's list is written on its own.
 * Neutral, because in Positive/Negative sections the order between kinds is set by the sections, so the writer checks only the order within each kind.
+* Good, because a team can move an older ADR to MADR 4.0 when it wants to, seeing every change first, and the extension never does it on its own.
+* Bad, because the upgrade lowercases the first word of a consequence by a simple rule, so a proper noun such as "Redis" at the start of a bullet becomes "redis"; the diff preview shows it.
+* Neutral, because unusual shapes are refused rather than guessed at; such files can still be edited in their own format.
 
 ### Confirmation
 
-`src/test/adr/read.test.ts` ("older formats") covers each trait on pattern fixtures (`madr2-technical-story.md`, `madr3-deciders.md`, `nygard-superseded.md`) and on the JabRef and study ADRs. The corpus suites check no-op saves of every file, and single-field edits on every file must be written (MADR 2 fixtures included); only a list-versus-text mismatch in Consequences may be skipped. `src/test/adr/write.test.ts` ("MADR 2 metadata bullets", "MADR 2 Positive/Negative Consequences", "Consequences written as text") covers the writer's paths, including the reported cases.
+`src/test/adr/read.test.ts` ("older formats") covers each trait on pattern fixtures (`madr2-technical-story.md`, `madr3-deciders.md`, `nygard-superseded.md`) and on the JabRef and study ADRs. The corpus suites check no-op saves of every file, and single-field edits on every file must be written (MADR 2 fixtures included); only a list-versus-text mismatch in Consequences may be skipped. `src/test/adr/write.test.ts` ("MADR 2 metadata bullets", "MADR 2 Positive/Negative Consequences", "Consequences written as text") covers the writer's paths, including the reported cases. `src/test/adr/upgrade.test.ts` upgrades every older-format corpus file and checks that the result reads as MADR 4.0, that a no-op save then changes nothing and a second upgrade reports "already MADR 4.0"; snapshots cover six files, and the refusals have their own cases. The smoke test (`src/smoke/save.ts`) runs the command in VS Code: apply, cancel, an ADR that is already MADR 4.0, and a file with unsaved changes.
 
 ## Pros and Cons of the Options
 
@@ -91,7 +101,7 @@ Each parsed ADR carries `traits` (`src/adr/model.ts`):
 
 ## More Information
 
-The phase plan and the decisions behind it were agreed on 2026-12-24 (Phase 3: older formats).
+The phase plan and the decisions behind it were agreed on 2026-12-24 (Phase 3: older formats); the upgrade command's details on 2026-12-28.
 
 ## Links
 

@@ -24,7 +24,8 @@
 		"onWebviewPanel:adrManager",
 		"onCommand:vscode-adr-manager.openMainWebView",
 		"onCommand:vscode-adr-manager.openAddAdrWebView",
-		"onCommand:vscode-adr-manager.viewInAdrManager"
+		"onCommand:vscode-adr-manager.viewInAdrManager",
+		"onCommand:vscode-adr-manager.upgradeToMadr4"
 	],
 	"main": "./dist/extension.js",
 	"contributes": {
@@ -57,6 +58,11 @@
 			{
 				"command": "vscode-adr-manager.viewAdrFromContextMenu",
 				"title": "Open ADR Manager on This File",
+				"category": "ADR Manager"
+			},
+			{
+				"command": "vscode-adr-manager.upgradeToMadr4",
+				"title": "Upgrade to MADR 4.0",
 				"category": "ADR Manager"
 			},
 			{
@@ -140,6 +146,17 @@
 				{
 					"command": "vscode-adr-manager.viewAdrFromContextMenu",
 					"when": "vscode-adr-manager.hideCommand"
+				},
+				{
+					"command": "vscode-adr-manager.upgradeToMadr4",
+					"when": "editorLangId == markdown"
+				}
+			],
+			"editor/context": [
+				{
+					"command": "vscode-adr-manager.upgradeToMadr4",
+					"when": "resourceLangId == markdown && resourceFilename =~ /^\\d{4}((-|_)[^\\s-_?*:\"<>|\\/]+)+.md$/",
+					"group": "vscode-adr-manager"
 				}
 			],
 			"explorer/context": [
@@ -150,6 +167,11 @@
 				},
 				{
 					"command": "vscode-adr-manager.viewAdrFromContextMenu",
+					"when": "resourceLangId == markdown && resourceFilename =~ /^\\d{4}((-|_)[^\\s-_?*:\"<>|\\/]+)+.md$/",
+					"group": "vscode-adr-manager"
+				},
+				{
+					"command": "vscode-adr-manager.upgradeToMadr4",
 					"when": "resourceLangId == markdown && resourceFilename =~ /^\\d{4}((-|_)[^\\s-_?*:\"<>|\\/]+)+.md$/",
 					"group": "vscode-adr-manager"
 				}

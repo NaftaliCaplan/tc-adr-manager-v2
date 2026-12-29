@@ -2,12 +2,15 @@
 	<div class="banner" v-if="format === 'nygard'">
 		<i class="codicon codicon-lock"></i>
 		<span>
-			This ADR is written in Michael Nygard's format, which is read-only here. Edit it in the text editor.
+			This ADR is written in Michael Nygard's format, which is read-only here. Edit it in the text editor, or
+			upgrade it to MADR 4.0 to edit it here.
 		</span>
+		<button @click="$emit('upgrade')">Upgrade to MADR 4.0…</button>
 	</div>
 	<div class="banner" v-else-if="label">
 		<i class="codicon codicon-info"></i>
 		<span>This ADR is written in {{ label }} format. Changes are saved in that format; nothing is converted.</span>
+		<button class="secondary" @click="$emit('upgrade')">Upgrade to MADR 4.0…</button>
 	</div>
 </template>
 
@@ -23,6 +26,8 @@
 		props: {
 			format: { type: String as PropType<AdrFormat>, required: true },
 		},
+		// The extension shows the upgrade as a diff and asks before changing the file.
+		emits: ["upgrade"],
 		computed: {
 			label(): string {
 				return LABELS[this.format] ?? "";
@@ -32,6 +37,8 @@
 </script>
 
 <style lang="scss" scoped>
+	@use "../static/mixins" as *;
+
 	.banner {
 		display: flex;
 		align-items: flex-start;
@@ -44,6 +51,21 @@
 
 		& .codicon {
 			margin-top: 0.15rem;
+		}
+
+		& span {
+			flex-grow: 1;
+		}
+
+		& button {
+			@include button-styling;
+			white-space: nowrap;
+			padding: 0.25rem 0.75rem;
+			background: var(--vscode-button-background);
+
+			&.secondary {
+				background: var(--vscode-button-secondaryBackground);
+			}
 		}
 	}
 </style>

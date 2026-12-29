@@ -31,6 +31,8 @@
   * Older ADR formats are edited in their own format, never converted: MADR 2.x `* Status:` / `* Deciders:` / `* Date:` bullets and Positive / Neutral / Negative Consequences sections, and MADR 3.x's `deciders` frontmatter key. A note in the editor names the format
   * Nygard ADRs (Status / Context / Decision / Consequences) are shown read-only, with their text as written
   * Consequences written as a paragraph instead of bullets are shown and edited as text
+  * New command "Upgrade to MADR 4.0" (command palette, editor and explorer context menus, and a button in the editor's format note): converts one MADR 2.x, 3.x or Nygard ADR to MADR 4.0 in place. A diff shows every change before you Apply; nothing else in the file changes, and the result is checked before it is shown. Files with shapes it doesn't handle are refused with the reason
+  * The TC Status prompt in the professional editor now says it is not the ADR status
   * Fixed: creating an ADR from the basic editor dropped the values typed in the professional editor before switching (status, decision drivers, consequences and the rest)
   * Removed the "non-conforming" screen: every ADR opens in the editor. If the frontmatter has YAML errors, a banner says so and its fields are read-only until it is fixed in the text editor
   * Removed dependencies: `antlr4`, `js-yaml`, `rollup-plugin-copy`; the extension bundle is ~40 KB smaller

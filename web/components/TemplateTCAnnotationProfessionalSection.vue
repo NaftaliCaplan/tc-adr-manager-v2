@@ -56,7 +56,7 @@
 
 		<div class="tc-field">
 			<h3>TC Status</h3>
-			<p class="field-prompt">Has this TC been realised? Update as the system evolves.</p>
+			<p class="field-prompt">Has this TC been realised? Update as the system evolves. (Not the ADR status at the top.)</p>
 			<select v-model="tcStatus" class="category-select">
 				<option value="" disabled>Select a status</option>
 				<option value="anticipated">Anticipated</option>

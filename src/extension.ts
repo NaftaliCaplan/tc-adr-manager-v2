@@ -23,6 +23,7 @@ import { WebPanel } from "./WebPanel";
 import { getDiagnostics } from "./diagnostics/diagnostics";
 import { AdrManagerCodeActionProvider } from "./AdrManagerCodeActionProvider";
 import { readAdr } from "./adr/read";
+import { registerUpgradePreviews, UPGRADE_COMMAND, upgradeAdr } from "./upgrade-command";
 
 /**
  * What `activate` returns in test runs only (`ExtensionMode.Test`): saving normally starts from a
@@ -31,6 +32,7 @@ import { readAdr } from "./adr/read";
 export interface TestApi {
 	saveAdr: typeof saveAdr;
 	readAdr: typeof readAdr;
+	upgradeAdr: typeof upgradeAdr;
 }
 
 /**
@@ -185,6 +187,20 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
 		})
 	);
 
+	// Upgrade an older-format ADR (MADR 2/3, Nygard) to MADR 4.0: from the palette, a context menu
+	// (which passes the file) or the editor's format banner.
+	registerUpgradePreviews(context);
+	context.subscriptions.push(
+		vscode.commands.registerCommand(UPGRADE_COMMAND, async (uri?: vscode.Uri) => {
+			const target = uri ?? vscode.window.activeTextEditor?.document.uri;
+			if (!target) {
+				vscode.window.showErrorMessage("Open the ADR to upgrade, then run the command again.");
+				return;
+			}
+			await upgradeAdr(target);
+		})
+	);
+
 	// Update ADR Directory when clause context when user changes ADR
 	context.subscriptions.push(
 		vscode.workspace.onDidChangeConfiguration((e) => {
@@ -194,7 +210,7 @@ export function activate(context: vscode.ExtensionContext): TestApi | undefined 
 		})
 	);
 
-	return context.extensionMode === vscode.ExtensionMode.Test ? { saveAdr, readAdr } : undefined;
+	return context.extensionMode === vscode.ExtensionMode.Test ? { saveAdr, readAdr, upgradeAdr } : undefined;
 }
 
 /**

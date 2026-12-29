@@ -154,6 +154,8 @@ Every listed ADR opens, including hand-written ones that don't follow the MADR 4
 This command is not bound to the ADR Directory, i.e., the user may execute this command on an ADR even if it's not located inside of (an) ADR Directory.<br/>
 This command only works if the content of the Markdown file conforms to MADR.
 
+- `Upgrade to MADR 4.0`: Only when a Markdown file is open (or from the context menus): converts a MADR 2.x, MADR 3.x or Nygard ADR to MADR 4.0. A diff of every change is shown first, and nothing is written until you click Apply. The rest of the file is kept as written, and the upgrade can be undone. ADRs with a shape the upgrade can't convert safely are refused with the reason. The same command is offered by a button in the ADR Manager's format note.
+
 - `Change ADR Directory`: Upon executing this command, the extension will ask the user to enter a new path to the ADR Directory. This path must be a path relative to the root folder(s).<br/>
 Alternatively, this can be configured in the user/workspace settings.
 
@@ -194,7 +196,9 @@ Clicking an ADR in the dashboard opens the file directly in the editor. The dash
 As of now, this extension contributes the following menus:
 
 - `Explorer Context Menu`: When right-clicking on an ADR Directory (or any directory along the way to the ADR Directory), the extension will display the option `Open ADR Manager` which executes the command with the same name.<br/>
-When right-clicking on a Markdown file that follows the naming convention of MADR, the extension will display the option `View in ADR Manager`, opening the webview to view (and edit) the ADR using the template(s) provided by the extension.
+When right-clicking on a Markdown file that follows the naming convention of MADR, the extension will display the option `View in ADR Manager`, opening the webview to view (and edit) the ADR using the template(s) provided by the extension. The same files also offer `Upgrade to MADR 4.0`.
+
+- `Editor Context Menu`: When right-clicking inside a Markdown file that follows the naming convention of MADR, the extension will display the option `Upgrade to MADR 4.0`.
 
 ### Linting
 
@@ -246,7 +250,7 @@ As of now, this extension contributes the following settings:
 
 Known limitations as of this release:
 
-- **MADR 2.x and Nygard ADRs**: these open and their MADR 4.0-shaped sections can be edited, but the MADR 2.x metadata bullets (`* Status:`, `* Deciders:`) are not yet read as fields, and Nygard-style ADRs are not yet mapped. Full support and an "Upgrade to MADR 4.0" command are planned.
+- **Older ADR formats**: MADR 2.x and 3.x ADRs are edited in their own format. Nygard ADRs are read-only in the ADR Manager until upgraded with `Upgrade to MADR 4.0`. The upgrade lowercases the first word of each Positive/Negative consequence, so a name like "Redis" at the start of a bullet needs fixing by hand (the diff shows it).
 - **Edited as text, not as fields**: a Considered Options section that isn't one plain list (e.g. bold group labels), and a Decision Outcome without a `Chosen option:` line, are edited as text boxes. Picking an option in such an ADR adds a `Chosen option:` line.
 - **Consequence bullets without a label** (no `Good`, `Neutral` or `Bad, because`) are kept as written, but can only be changed in the text editor.
 - **Known Tech Debt** items can be edited in the professional editor only, and there is no "resolved" marker yet.
