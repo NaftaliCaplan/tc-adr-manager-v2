@@ -158,13 +158,16 @@ function offsetAt(text: string, p: Position) {
 	return offset + p.character;
 }
 
+const crlfLines = (text: string) => (text.match(/\r\n/g) ?? []).length;
+
 /** Opens a document for a file that holds `text` on disk. */
 export function makeDoc(uri: Uri, text: string) {
 	const doc: any = {
 		uri,
 		text,
 		isDirty: false,
-		eol: EndOfLine.LF,
+		// As in VS Code: the line ending most of the lines use.
+		eol: crlfLines(text) * 2 > (text.match(/\n/g) ?? []).length ? EndOfLine.CRLF : EndOfLine.LF,
 		getText: () => doc.text,
 		positionAt(o: number) {
 			const pre = doc.text.slice(0, o).split("\n");
@@ -214,7 +217,9 @@ export const workspace = {
 			.filter(isOp("replace"))
 			.map((op) => {
 				const doc = state.docs.get(op.uri.toString());
-				return { doc, start: offsetAt(doc.text, op.range.start), end: offsetAt(doc.text, op.range.end), text: op.text };
+				// As in VS Code, inserted line breaks take the document's line ending.
+				const text = op.text.replace(/\r?\n/g, doc.eol === EndOfLine.CRLF ? "\r\n" : "\n");
+				return { doc, start: offsetAt(doc.text, op.range.start), end: offsetAt(doc.text, op.range.end), text };
 			})
 			.sort((a, b) => b.start - a.start);
 		for (const { doc, start, end, text } of replacements) {

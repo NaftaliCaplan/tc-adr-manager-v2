@@ -170,8 +170,10 @@ describeInBrowser("editing in the ADR Manager", () => {
 			await session.bridge.type("#status", 0, "Deprecated", true);
 			await session.bridge.type("#date", 0, " (approx.)");
 			await save(session);
-			expect(fileText("0001-a.md")).toContain("\nstatus: Deprecated\n");
-			expect(fileText("0001-a.md")).toContain("\ndate: January 2020 (approx.)\n");
+			// Line by line: the fixture is CRLF on a Windows checkout.
+			const lines = fileText("0001-a.md")!.split(/\r?\n/);
+			expect(lines).toContain("status: Deprecated");
+			expect(lines).toContain("date: January 2020 (approx.)");
 		});
 
 		test("an ISO date gets the date picker, and the status has suggestions", async () => {
