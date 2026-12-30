@@ -93,9 +93,9 @@ const SCENARIOS: Scenario[] = [
 	{ name: "TC: remove", adr: A.MADR4_TC, page: P, changes: ["tc"], act: (b) => b.click(".remove-tc"), check: (f) => f.tc === null },
 	{ name: "known tech debt: add an item", adr: A.TECH_DEBT, page: P, changes: ["knownTechDebt"], act: async (b) => b.type(".editable-list .new-row textarea", (await b.count(".editable-list .new-row textarea")) - 2, "debt item"), check: (f) => f.knownTechDebt.includes("debt item") },
 	{ name: "prose consequences", adr: A.PROSE_CONSEQUENCES, page: P, changes: ["consequencesText"], act: (b) => b.type("#consequences-text-input", 0, "New prose.", true), check: (f) => f.decisionOutcome.consequencesText === "New prose." },
-	// Text that becomes one plain list is refused for now (see write.test.ts, "Considered Options written as text").
-	// The reader also lists the options it finds in grouped text, so both change.
+	// The reader also lists the options it finds in grouped text, so both fields change.
 	{ name: "grouped options as text", adr: A.GROUPED, page: P, changes: ["consideredOptionsText", "consideredOptions"], act: (b) => b.type(".freeform-text", 0, "**Group**\n\n* A\n* B", true), check: (f) => f.consideredOptionsText === "**Group**\n\n* A\n* B" },
+	{ name: "grouped options turned into one plain list", adr: A.GROUPED, page: P, changes: ["consideredOptionsText", "consideredOptions"], act: (b) => b.type(".freeform-text", 0, "* A\n* B", true), check: (f) => f.consideredOptionsText === "" && f.consideredOptions.map((o) => o.title).join() === "A,B" },
 	{ name: "MADR 2: title and a neutral consequence", adr: A.MADR2, page: P, changes: ["title", "consequences"], act: async (b) => { await b.type("#title-container input", 0, "JSON it is", true); await b.type("#consequences-container .new-row textarea", 1, "n"); }, check: (f) => f.title === "JSON it is" && texts(f.decisionOutcome.consequences, "neutral").join() === "n" },
 	{ name: "MADR 3: deciders", adr: A.MADR3, page: P, changes: ["decisionMakers"], act: (b) => b.type("#deciders", 0, "Only One", true), check: (f) => f.decisionMakers.join() === "Only One" },
 	{ name: "YAML errors: the title still saves", adr: A.YAML_ERRORS, page: P, changes: ["title"], act: (b) => b.type("#title-container input", 0, "Fixed Title", true), check: (f) => f.title === "Fixed Title" },

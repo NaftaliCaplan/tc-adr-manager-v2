@@ -1,9 +1,13 @@
-// Declare that the VS Code API has already been acquired in the WebPanel under the constant "vscode"
-declare const vscode: any;
+// The VS Code API, acquired once by the page's HTML (src/webview-html.ts) under the constant "vscode".
+declare const vscode: {
+	postMessage(message: unknown): void;
+	getState(): Record<string, unknown> | undefined;
+	setState(state: Record<string, unknown>): void;
+};
 
 export default {
 	methods: {
-		sendMessage(command: string, data?: any | undefined) {
+		sendMessage(command: string, data?: unknown) {
 			vscode.postMessage({
 				command: command,
 				data: data,

@@ -43,7 +43,7 @@ Chosen option: "YAML frontmatter", because it keeps TC data co-located with the 
 
 ### Confirmation
 
-The `parseTcFromYaml` and `serializeTcToYaml` functions in `src/plugins/parser.js` implement the read/write contract. The `tc-schema-version` key is written alongside TC fields to enable future migrations. The `validateTcAnnotation` function in `src/plugins/tc-validator.ts` enforces the schema at the application layer. Round-trip correctness is verified by `src/test/parser.test.ts` and `src/test/real-repo.test.ts`.
+The TC keys are read and written by the frontmatter code of the ADR reader and writer (`src/adr/frontmatter.ts`, `src/adr/write.ts`; ADR-0008 replaced the original parser), which edits each key in place. The `tc-schema-version` key is written alongside TC fields to enable future migrations. The `validateTcAnnotation` function in `src/plugins/tc-validator.ts` enforces the schema at the application layer. Round trips are tested in `src/test/adr/frontmatter.test.ts` and `src/test/adr/webview.test.ts` ("Neutral consequences, Known Tech Debt and removing TC"), and on every corpus file by the no-op save suites.
 
 ## Pros and Cons of the Options
 

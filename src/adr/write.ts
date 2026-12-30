@@ -283,10 +283,14 @@ class AdrWriter {
 		const after = readAdr(text).fields;
 		const expected = this.expected;
 		if (this.written.includes("consideredOptionsText")) {
-			expected.consideredOptions = after.consideredOptions.map((o, i) => ({
-				...o,
-				description: expected.consideredOptions[i]?.description ?? o.description,
-				args: expected.consideredOptions[i]?.args ?? o.args,
+			// The typed text should read as it would on its own: one plain list reads as options, not as
+			// text, and grouped options are listed too. Descriptions and pros and cons stay with their option.
+			const typed = readAdr(`## Considered Options\n\n${expected.consideredOptionsText}\n`).fields;
+			expected.consideredOptionsText = typed.consideredOptionsText;
+			expected.consideredOptions = typed.consideredOptions.map((o, i) => ({
+				title: o.title,
+				description: expected.consideredOptions[i]?.description ?? after.consideredOptions[i]?.description ?? "",
+				args: expected.consideredOptions[i]?.args ?? after.consideredOptions[i]?.args ?? [],
 			}));
 		}
 		if (this.cur.traits.consequences === "split") {

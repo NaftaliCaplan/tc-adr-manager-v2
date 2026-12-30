@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- the tests pass values outside the types on purpose */
 import { validateTcAnnotation } from "../plugins/tc-validator";
 import { TcAnnotation } from "../plugins/tc-types";
 

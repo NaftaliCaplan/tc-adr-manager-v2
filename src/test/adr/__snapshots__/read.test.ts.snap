@@ -3629,7 +3629,7 @@ Where should TC annotation fields be stored within a MADR file?",
       ],
       "decisionOutcome": Object {
         "chosenOption": "YAML frontmatter",
-        "confirmation": "The \`parseTcFromYaml\` and \`serializeTcToYaml\` functions in \`src/plugins/parser.js\` implement the read/write contract. The \`tc-schema-version\` key is written alongside TC fields to enable future migrations. The \`validateTcAnnotation\` function in \`src/plugins/tc-validator.ts\` enforces the schema at the application layer. Round-trip correctness is verified by \`src/test/parser.test.ts\` and \`src/test/real-repo.test.ts\`.",
+        "confirmation": "The TC keys are read and written by the frontmatter code of the ADR reader and writer (\`src/adr/frontmatter.ts\`, \`src/adr/write.ts\`; ADR-0008 replaced the original parser), which edits each key in place. The \`tc-schema-version\` key is written alongside TC fields to enable future migrations. The \`validateTcAnnotation\` function in \`src/plugins/tc-validator.ts\` enforces the schema at the application layer. Round trips are tested in \`src/test/adr/frontmatter.test.ts\` and \`src/test/adr/webview.test.ts\` (\\"Neutral consequences, Known Tech Debt and removing TC\\"), and on every corpus file by the no-op save suites.",
         "consequences": Array [
           Object {
             "kind": "good",
@@ -3683,7 +3683,7 @@ Where should TC annotation fields be stored within a MADR file?",
       "options.3.args [73,76) x3",
       "options.3.heading 71:4-71:45",
       "outcome.chosen 32:16-32:32",
-      "outcome.confirmation 45:0-45:418",
+      "outcome.confirmation 45:0-45:612",
       "outcome.consequences [36,42) x6",
       "outcome.explanation 32:43-32:216",
       "outcome.separator 32:33-32:43",
@@ -4519,7 +4519,7 @@ How should the linter decide what to mark?",
 
 Decisions that come with it:
 
-* The title-case rule and its quick fix are removed, since the guide accepts any heading case. \`src/AdrManagerCodeActionProvider.ts\` and the dead \`createShortTitle\` / \`naturalCase2titleCase\` helpers go with them.
+* The title-case rule and its quick fix (\`AdrManagerCodeActionProvider\`) are removed, since the guide accepts any heading case. The \`naturalCase2titleCase\` helper, used only by the quick fix, goes with them.
 * Nothing is an error: every finding is something the ADR Manager can still open, so warnings and information are enough.
 * An unknown TC value is information, not a warning, since the guide allows other values and asks only that they be flagged.",
       },

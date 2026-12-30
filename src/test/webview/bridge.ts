@@ -39,25 +39,28 @@ if (!browserPath) {
 	console.warn("Webview tests skipped: no Chrome or Edge found (set CHROME_PATH)");
 }
 
-/** Fails if the built webview is older than its sources, so a stale build is never what's tested. */
+/**
+ * Fails if a built page is older than any file it is built from (listed by the build in
+ * dist/web-inputs, see rollup.config.js), so a stale build is never what's tested.
+ */
 export function assertWebviewBuilt(): void {
 	const built = path.join(REPO, "dist", "web");
-	const outputs = fs.existsSync(built) ? fs.readdirSync(built).filter((f) => f.endsWith(".js")) : [];
-	if (outputs.length === 0) {
+	const pages = fs.existsSync(built) ? fs.readdirSync(built).filter((f) => f.endsWith(".js")) : [];
+	if (pages.length === 0) {
 		throw new Error("dist/web is missing: run `npm run compile-web` first");
 	}
-	// The newest page, since a watching build (F5) rebuilds only the pages a change affects.
-	const lastBuild = Math.max(...outputs.map((f) => fs.statSync(path.join(built, f)).mtimeMs));
-	const newestSource = Math.max(...["web", "src/adr", "src/plugins"].flatMap((dir) => mtimes(path.join(REPO, dir))));
-	if (newestSource > lastBuild) {
-		throw new Error("dist/web is older than its sources (web/, src/adr/, src/plugins/): run `npm run compile-web` first");
-	}
-}
-function mtimes(dir: string): number[] {
-	return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-		const p = path.join(dir, e.name);
-		return e.isDirectory() ? mtimes(p) : [fs.statSync(p).mtimeMs];
+	const stale = pages.filter((page) => {
+		const list = path.join(REPO, "dist", "web-inputs", page.replace(/\.js$/, ".json"));
+		if (!fs.existsSync(list)) {
+			return true;
+		}
+		const builtAt = fs.statSync(path.join(built, page)).mtimeMs;
+		const inputs: string[] = JSON.parse(fs.readFileSync(list, "utf8"));
+		return inputs.some((file) => !fs.existsSync(path.join(REPO, file)) || fs.statSync(path.join(REPO, file)).mtimeMs > builtAt);
 	});
+	if (stale.length > 0) {
+		throw new Error(`dist/web is older than its sources (${stale.join(", ")}): run \`npm run compile-web\` first, or wait for F5's watcher`);
+	}
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));

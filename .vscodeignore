@@ -6,8 +6,10 @@ webpack.config.js
 .yarnrc
 vsc-extension-quickstart.md
 **/tsconfig.json
+tsconfig.*.json
 **/.eslintrc.json
 **/*.map
 **/*.ts
 dist-smoke/**
+dist/web-inputs/**
 .vscode-test/**

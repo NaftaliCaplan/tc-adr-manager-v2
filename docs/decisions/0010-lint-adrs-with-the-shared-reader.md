@@ -51,7 +51,7 @@ Chosen option: "Build the linter on the shared reader", because the reader alrea
 
 Decisions that come with it:
 
-* The title-case rule and its quick fix are removed, since the guide accepts any heading case. `src/AdrManagerCodeActionProvider.ts` and the dead `createShortTitle` / `naturalCase2titleCase` helpers go with them.
+* The title-case rule and its quick fix (`AdrManagerCodeActionProvider`) are removed, since the guide accepts any heading case. The `naturalCase2titleCase` helper, used only by the quick fix, goes with them.
 * Nothing is an error: every finding is something the ADR Manager can still open, so warnings and information are enough.
 * An unknown TC value is information, not a warning, since the guide allows other values and asks only that they be flagged.
 

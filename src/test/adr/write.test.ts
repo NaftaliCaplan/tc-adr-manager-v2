@@ -615,10 +615,14 @@ describe("Considered Options written as text", () => {
 		expect(r.text).toContain("**Group**\n\n* A\n* C\n\n## Decision Outcome");
 	});
 
-	// Known issue (found by src/test/webview/single-edits.test.ts, 2026-12): the written section reads
-	// back as option fields, not as text, so the save's check refuses it. Nothing is written.
-	test("text that becomes one plain list is refused for now", () => {
-		expect(() => edit(text, (f) => (f.consideredOptionsText = "* A\n* B"))).toThrow(/would not have produced the intended consideredOptionsText/);
+	// Found by src/test/webview/single-edits.test.ts (2026-12): this was refused, because the section
+	// reads back as options rather than as text.
+	test("text that becomes one plain list is written, and then reads as options", () => {
+		const r = edit(text, (f) => (f.consideredOptionsText = "* A\n* B"));
+		expect(r.text).toBe(lines("# T", "", "## Considered Options", "", "* A", "* B", "", "## Decision Outcome", "", "A."));
+		const after = readAdr(r.text).fields;
+		expect(after.consideredOptionsText).toBe("");
+		expect(after.consideredOptions.map((o) => o.title)).toEqual(["A", "B"]);
 	});
 });
 

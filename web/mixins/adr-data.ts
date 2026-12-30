@@ -70,7 +70,7 @@ export default defineComponent({
 		 * Keeps the same option chosen after dragging.
 		 * @param evt The drag event (old and new index of the dragged option)
 		 */
-		checkSelection(evt: any) {
+		checkSelection(evt: { oldIndex: number; newIndex: number }) {
 			this.applySelection(moveOption(this.selection(), evt.oldIndex, evt.newIndex));
 		},
 		/**

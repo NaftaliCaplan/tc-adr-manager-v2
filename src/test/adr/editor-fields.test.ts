@@ -104,6 +104,7 @@ describe("creating an ADR", () => {
 				neutralConsequences: [],
 				negativeConsequences: [],
 				unlabelledConsequences: [],
+				consequencesText: "",
 				confirmation: "",
 			},
 		});

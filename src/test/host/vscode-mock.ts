@@ -56,6 +56,8 @@ export function reset() {
 }
 
 export class Uri {
+	readonly authority = "";
+	readonly fragment = "";
 	constructor(public scheme: string, public path: string, public query = "") {}
 	static file(p: string) {
 		return new Uri("file", p.replace(/\\/g, "/"));
@@ -74,6 +76,9 @@ export class Uri {
 	}
 	toString() {
 		return `${this.scheme}://${this.path}${this.query ? "?" + this.query : ""}`;
+	}
+	toJSON() {
+		return { scheme: this.scheme, path: this.path, query: this.query };
 	}
 }
 export class Position {

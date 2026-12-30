@@ -1,0 +1,7 @@
+{
+	// Type-checks the tests (src/test), which `tsc -p .` leaves out and ts-jest doesn't check.
+	"extends": "./tsconfig.json",
+	"compilerOptions": { "noEmit": true },
+	"include": ["src"],
+	"exclude": ["node_modules", "dist", "src/**/*.js"]
+}

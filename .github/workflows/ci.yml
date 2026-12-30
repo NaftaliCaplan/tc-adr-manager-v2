@@ -52,6 +52,10 @@ jobs:
       - name: Type-check webview
         run: npm run typecheck:web
 
+      # The tests are type-checked only here: ts-jest runs them without checking.
+      - name: Type-check tests
+        run: npm run typecheck:test
+
       # Before the tests: the webview tests (src/test/webview) run the built pages in Chrome.
       - name: Build extension + webview
         run: npm run package

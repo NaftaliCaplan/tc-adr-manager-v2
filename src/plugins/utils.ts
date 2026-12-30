@@ -137,66 +137,6 @@ export function slugifyTitle(title: string): string {
 }
 
 /**
- * Converts an string in natural case into a title case string.
- *
- * Example: 'Add status field' is converted to 'Add Status Field'
- *
- * @param {string} natural - a string in natural case
- */
-export function naturalCase2titleCase(natural: string): string {
-	// Certain minor words should be left lowercase unless
-	// they are the first or last words in the string
-	let lowers = [
-		"A",
-		"An",
-		"The",
-		"And",
-		"But",
-		"Or",
-		"For",
-		"Nor",
-		"As",
-		"At",
-		"By",
-		"For",
-		"From",
-		"In",
-		"Into",
-		"Near",
-		"Of",
-		"On",
-		"Onto",
-		"To",
-		"With",
-	];
-	// Certain words such as initialisms or acronyms should be left uppercase
-	let uppers = ["ID", "TV", "ADR", "CC0", "MADR"];
-
-	let str = natural.replace(/([^\W_]+[^\s-]*) */g, (txt) => {
-		return txt.charAt(0).toUpperCase() + txt.substring(1);
-	});
-
-	for (let i = 0, j = lowers.length; i < j; i++) {
-		str = str.replace(new RegExp("\\s" + lowers[i] + "\\s", "g"), function (txt) {
-			return txt.toLowerCase();
-		});
-	}
-
-	for (let i = 0, j = uppers.length; i < j; i++) {
-		let regex = new RegExp(`\\b${uppers[i]}\\b`, "gi");
-		str = str.replace(regex, uppers[i].toUpperCase());
-	}
-
-	// Leave plural "s" of uppers lowercase
-	for (let i = 0, j = uppers.length; i < j; i++) {
-		let regex = new RegExp(`\\b${uppers[i]}s\\b`, "gi");
-		str = str.replace(regex, uppers[i] + "s");
-	}
-
-	return str.trim();
-}
-
-/**
  * Returns true if the given string matches the format of a MADR or is similar to it,
  * i.e. if the string starts with a four-digit number, is in kebab-case, snake_case or a combination of these two cases
  * and ends in .md.

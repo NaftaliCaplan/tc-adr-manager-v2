@@ -10,7 +10,8 @@ This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md). By particip
 
 ### Prerequisites
 
-* [Node.js](https://nodejs.org/) 14.x or later (the `engines.vscode` field targets VS Code 1.67+)
+* [Node.js](https://nodejs.org/) 22 or later (CI runs 22 and 24)
+* Chrome or Edge, for the webview tests (or set `CHROME_PATH`)
 * [Visual Studio Code](https://code.visualstudio.com/) 1.67+ for running the extension locally
 
 ### Local setup
@@ -30,12 +31,13 @@ npm install
 ### Running the tests
 
 ```bash
-npx jest                         # full test suite (about a minute; the edit-pair sweep is the slow part)
+npm test                         # builds, lints, type-checks (extension, webview, tests), then runs Jest
 npx jest src/test/adr            # reader, writer and webview-mapping tests only
+npx jest src/test/webview        # the editor pages in headless Chrome (needs a built webview: F5 or `npm run compile-web`)
 npm run test:smoke               # opens every corpus ADR in a real VS Code, asserts nothing on disk changed
-npm run compile-tests            # TypeScript type-check only
-npm run compile                  # webpack build of the extension runtime
 ```
+
+The webview tests run the built pages against the extension's real panel code and check the saved file. They fail with a message if the built pages are older than their sources.
 
 `npm run test:local` runs the same corpus checks over your own private ADRs; see [src/test/corpus/README.md](src/test/corpus/README.md).
 
@@ -54,28 +56,37 @@ src/
 │   ├── scan.ts               # Fence- and comment-aware scanner; its spans partition the file exactly
 │   ├── roles.ts              # Which heading is which section (Context, Considered Options, ...)
 │   ├── frontmatter.ts        # YAML frontmatter read + per-key text splices (`yaml` v2)
-│   ├── formats/detect.ts     # MADR 4 / MADR 2 / Nygard detection
-│   ├── formats/madr4.ts      # Extracts each field and the exact lines it came from (its "slot")
+│   ├── formats/detect.ts     # Which format a file is (MADR 4/3/2, Nygard)
+│   ├── formats/body.ts       # Extracts each field and the exact lines it came from (its "slot"), for every format
 │   ├── read.ts               # readAdr(text) — never throws; unreadable parts become warnings
-│   ├── model.ts              # AdrFields, slots, sections
+│   ├── model.ts              # AdrFields, slots, sections, format traits
 │   ├── normalise.ts          # The one normaliser shared by reader, writer and webview
 │   ├── compare.ts            # Per-field "did this change?" checks and user-facing field names
 │   ├── edits.ts              # VS Code-shaped TextEdits and applyEdits
 │   ├── write.ts              # writeAdr (edit in place, then verify) and createAdr
-│   └── webview.ts            # Mapping between AdrFields and the webview's legacy shapes
+│   ├── upgrade.ts            # Upgrade to MADR 4.0 (edits in place, verified like a save)
+│   ├── lint.ts               # What the editor marks in an ADR file, from the same reading
+│   ├── selection.ts          # Which option is chosen, kept across renames and drags
+│   ├── editor-fields.ts      # The webview's field shapes
+│   ├── webview.ts            # Mapping between AdrFields and the webview's shapes
+│   └── webview-tc.ts         # The same for the Technical Credit fields
 ├── plugins/
 │   ├── constants.ts          # Markdown templates for new ADRs
 │   ├── tc-types.ts           # Technical Credit field types
 │   ├── tc-validator.ts       # TC schema validation
-│   └── utils.ts              # String helpers (slugifyTitle, title format checks, ...)
+│   └── utils.ts              # String helpers (slugifyTitle, createShortTitle, ...)
 ├── diagnostics/
-│   ├── diagnostics.ts        # Lint-rule entry point
-│   └── diagnostics-collection.ts # Predefined diagnostic templates
+│   └── diagnostics.ts        # Turns src/adr/lint.ts findings into VS Code diagnostics
+├── upgrade-command.ts        # "Upgrade to MADR 4.0": diff preview, Apply / Cancel
+├── webview-html.ts           # The webview page and its Content Security Policy
 ├── smoke/                    # `npm run test:smoke` — opens the corpus in a real VS Code
 └── test/
-    ├── adr/                  # Scanner, frontmatter, reader, writer and webview-mapping tests
+    ├── adr/                  # Scanner, frontmatter, reader, writer, upgrade, linter and webview-mapping tests
     ├── corpus/               # Corpus definition, no-op save suites (public + your private ADRs)
     ├── fixtures/             # Corpus ADRs: patterns, extension-generated, samples, legacy-tests
+    ├── host/                 # The extension's panel and commands against an in-memory VS Code (vscode-mock.ts)
+    ├── webview/              # The editor pages in headless Chrome, connected to the real panel
+    ├── docs.test.ts          # Names in the docs (files, scripts, settings, commands) still exist
     ├── tc-validator.test.ts  # TC schema validation tests
     └── utils.test.ts         # Utility function tests
 
@@ -94,10 +105,16 @@ docs/                         # Research artifacts (Bachelor thesis + summer sch
 ### Before pushing
 
 ```bash
-npx jest                # all tests pass
-npm run compile-tests   # TypeScript clean
-npm run compile         # webpack clean
+npm test                # build, lint, type-checks and every Jest suite
 ```
+
+### Fixing a bug
+
+1. Write a test that shows the bug, and check that it fails on the code as it is.
+2. Fix the bug, and check that the test now passes.
+3. Test it where the user meets it: a bug in the editor gets a test in `src/test/webview/` that checks the saved file, not only the message the page sends.
+
+A test that never failed proves nothing: it may not exercise the bug at all.
 
 ### Commits
 
@@ -119,11 +136,11 @@ Adding a field (for example a new optional section) touches these places, in ord
 
 1. **Model**: add it to `AdrFields` in `src/adr/model.ts`, and its slot kind (prose, list or yaml).
 2. **Section role**: if it is a section, add a heading matcher in `src/adr/roles.ts`, and add its `HEADING` and its place in `SECTION_ORDER` in `src/adr/write.ts`.
-3. **Reader**: in `src/adr/formats/madr4.ts`, fill the field and record its slot.
+3. **Reader**: in `src/adr/formats/body.ts`, fill the field and record its slot.
 4. **Comparison**: add an entry to `FIELD_CHECKS` and `FIELD_LABELS` in `src/adr/compare.ts`. The writer only edits fields that this check says changed.
 5. **Writer**: if one of the existing slot kinds fits, `writeAdr` in `src/adr/write.ts` needs only a dispatch line. `createAdr` also needs to emit the field. A save is always verified by reading the result again, so a writer bug shows up as a refused save, not a damaged file.
 6. **Webview**: map the field in both directions in `src/adr/webview.ts`, so that `fromWebview(toWebview(f), f)` still equals `f`. Then add a form component under `web/`.
-7. **Linting**: if the field has format requirements, add a diagnostic in `src/diagnostics/`.
+7. **Linting**: if the field has format requirements, add a rule in `src/adr/lint.ts`.
 8. **Templates**: update `src/plugins/constants.ts`, `snippets/snippets.json` and `templates/adr-authoring-guide.md`.
 9. **Tests**: add a fixture under `src/test/fixtures/patterns/` and explicit expectations in `src/test/adr/read.test.ts`. Add an edit to `MUTATIONS` and `PAIR_EDITS` in `src/test/adr/edit-cases.ts`, so the corpus sweeps exercise it. Then update the read snapshot (`npx jest -u src/test/adr/read.test.ts`) and review the diff.
 
@@ -132,7 +149,7 @@ Adding a field (for example a new optional section) touches these places, in ord
 * TypeScript: strict where possible; the project's `tsconfig.json` is authoritative
 * All source is TypeScript; `src/adr/` must not import `vscode`, so it stays testable in Jest and usable from the webview bundle
 * Indentation: tabs in TS/JS files (matches existing style)
-* Linting: `npm run lint` runs ESLint over `src/**/*.ts`. Fix all errors before opening a PR
+* Linting: `npm run lint` runs ESLint over `src/` and `web/` (TypeScript and Vue). Fix all errors before opening a PR; `any` is an error, so give real types (a file that needs loose types says why in an `eslint-disable` comment)
 
 ## Reporting bugs
 

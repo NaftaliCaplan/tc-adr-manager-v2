@@ -11,6 +11,7 @@
   * Fixed: Add ADR could create duplicates and stayed on the form; it now returns to the overview. It never overwrites an existing file
   * Status is free text with suggestions (kept as typed), and a date that isn't YYYY-MM-DD is shown as text instead of being cleared
   * The linter reads ADRs the same way as the editor: the same findings for Windows (CRLF) and Unix line endings, each format checked as written (MADR 2/3 and Nygard are no longer flagged), unknown TC values marked as information. The title-case rule and its quick fix are removed, since the authoring guide accepts any heading case
+  * Fixed: replacing grouped Considered Options (bold group labels) with one plain list in the editor's text box was refused; it is now saved, and the options can then be edited one by one
   * "Initialize ADR Directory" no longer overwrites an existing `README.md`, `adr-template.md` or 0000 ADR; it keeps them and says so
   * New ADR reader (`src/adr/`) replaces the ANTLR parser: every ADR in the ADR Directory now opens, including hand-written ones with hard-wrapped bullets, extra sections, free-form outcomes or MADR 2.x/Nygard layouts. There is no more non-conforming rejection
   * Saving edits the file in place: only fields you changed are rewritten, everything else (wrapping, comments, unknown sections such as `## Follow-up`, YAML style, line endings, BOM) stays byte for byte. Each save is verified by reading the result again and is refused rather than written if it doesn't match

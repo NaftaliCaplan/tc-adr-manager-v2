@@ -216,9 +216,10 @@
 		"package": "concurrently \"webpack --mode production\" \"rollup -c\"",
 		"compile-tests": "tsc -p . --outDir dist",
 		"watch-tests": "tsc -p . -w --outDir dist",
-		"pretest": "npm run compile-tests && npm run compile && npm run lint && npm run typecheck:web",
+		"pretest": "npm run compile-tests && npm run compile && npm run lint && npm run typecheck:web && npm run typecheck:test",
 		"lint": "eslint src web --ext ts,vue",
 		"typecheck:web": "vue-tsc -p web/tsconfig.json",
+		"typecheck:test": "tsc -p tsconfig.test.json",
 		"test": "jest",
 		"test:smoke": "tsc -p src/smoke && node dist-smoke/run.js",
 		"test:local": "jest --testPathIgnorePatterns=dist --testPathPattern=local-corpus"

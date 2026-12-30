@@ -6,7 +6,7 @@
  */
 jest.mock("vscode", () => require("../host/vscode-mock"), { virtual: true });
 import { describeInBrowser } from "./bridge";
-import { MADR2, MADR3, MADR4, MADR4_TC, NYGARD } from "./fixtures";
+import { GROUPED, MADR2, MADR3, MADR4, MADR4_TC, NYGARD } from "./fixtures";
 import { addAdrs, answer, fileText, openAdr, save, shown, useWebview } from "./setup";
 import { state, Uri } from "../host/vscode-mock";
 import { UPGRADE_COMMAND, upgradeAdr } from "../../upgrade-command";
@@ -110,6 +110,16 @@ describeInBrowser("editing in the ADR Manager", () => {
 			expect(drivers).toHaveLength(2);
 			expect(drivers[1]).toMatch(/ \(edited\)$/);
 		});
+	});
+
+	test("grouped options turned into one plain list are then edited as options", async () => {
+		addAdrs({ "0001-a.md": GROUPED });
+		await openAdr(session, "0001-a.md");
+		await session.bridge.type(".freeform-text", 0, "* A\n* B", true);
+		await save(session);
+		expect(listUnder(fileText("0001-a.md")!, "## Considered Options")).toEqual(["* A", "* B"]);
+		expect(await session.bridge.count(".freeform-text")).toBe(0);
+		expect(await session.bridge.values("#professional-option-container > input")).toEqual(["A", "B"]);
 	});
 
 	describe("option titles", () => {
