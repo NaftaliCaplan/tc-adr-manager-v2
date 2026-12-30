@@ -5,9 +5,9 @@
  * another ADR meanwhile, saving twice, and VS Code failing to write the file (audit 2026-12).
  */
 jest.mock("vscode", () => require("./vscode-mock"), { virtual: true });
-import { makeDoc, reset, state, Uri } from "./vscode-mock";
+import { makeDoc, reset, state, Uri, workspace } from "./vscode-mock";
 import { WebPanel } from "../../WebPanel";
-import { upgradeAdr } from "../../upgrade-command";
+import { UPGRADE_COMMAND, upgradeAdr } from "../../upgrade-command";
 import { readAdr } from "../../adr/read";
 import { fileInfo, toWebview } from "../../adr/webview";
 import { webviewSave } from "../webview-save";
@@ -27,8 +27,9 @@ const viewing = () => (panel as unknown as PanelState)._viewing?.uri.path;
 const saving = () => (panel as unknown as PanelState)._saving;
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+/** Waits up to 2 s for `done` (the panel's file check runs 250 ms after a change). */
 async function until(what: string, done: () => boolean) {
-	for (let i = 0; i < 200 && !done(); i++) {
+	for (const deadline = Date.now() + 2000; !done() && Date.now() < deadline; ) {
 		await tick();
 	}
 	if (!done()) {
@@ -149,5 +150,41 @@ describe("when VS Code can't write the file", () => {
 		expect(await upgraded).toBe(false);
 		expect(prompt(`"0001-use-a.md" is now in MADR 4.0`)).toBeUndefined();
 		expect(state.files.get(A.toString())).toBe(nygard);
+	});
+});
+
+test("after an upgrade that changes no field, the editor shows the new format and keeps its edits", async () => {
+	// MADR 3 → 4 only renames `deciders`; a field change would reload the editor instead.
+	const madr3 = adr("Use A").replace("status: accepted\n", "status: accepted\ndeciders: Ann\n");
+	makeDoc(A, madr3);
+	state.commands.set(UPGRADE_COMMAND, (uri: Uri) => upgradeAdr(uri, async () => true));
+	await panel.viewAdr(A);
+	state.receive!({ command: "upgradeAdr" });
+	await until("the file check's format message", () => state.posted.some((m) => m.command === "fileInfo"));
+	expect(state.files.get(A.toString())).toContain("decision-makers: Ann");
+	expect(state.posted.find((m) => m.command === "fileInfo")).toEqual({ command: "fileInfo", format: "madr4", frontmatterProblems: [] });
+	expect(messagesSince(0)).not.toContain("fetchAdrValues");
+	expect(viewing()).toBe(A.path);
+});
+
+describe("Add ADR", () => {
+	beforeEach(() => {
+		workspace.workspaceFolders = [{ uri: Uri.file("/ws"), name: "ws", index: 0 }];
+		state.commands.set("vscode-adr-manager.openMainWebView", () => WebPanel.createOrShow(Uri.file("/ext"), "main"));
+		WebPanel.createOrShow(Uri.file("/ext"), "add-basic");
+	});
+	const create = (title: string) => {
+		const values = toWebview(readAdr(adr(title)).fields, "");
+		state.receive!({ command: "createBasicAdr", data: JSON.stringify(webviewSave({ ...values, title })) });
+	};
+	const decisions = () => [...state.files.keys()].filter((k) => k.includes("/docs/decisions/")).map((k) => k.slice(k.lastIndexOf("/") + 1));
+
+	test("creating goes back to the overview, and a second Create sent meanwhile makes no copy", async () => {
+		create("Use C");
+		create("Use C");
+		await waitForPrompt("ADR created");
+		expect(decisions().sort()).toEqual(["0001-use-a.md", "0002-use-b.md", "0003-use-c.md"]);
+		expect(state.files.get(Uri.file(`${dir}0003-use-c.md`).toString())).toContain("# Use C");
+		expect((panel as unknown as { _page: string })._page).toBe("main");
 	});
 });

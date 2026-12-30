@@ -52,6 +52,8 @@
 				<input type="checkbox" :value="signal.value" v-model="tcSignals" :id="signal.value" />
 				<label :for="signal.value">{{ signal.label }}</label>
 			</div>
+			<input type="text" v-model="tcSignalsNote" class="signals-note" spellcheck="true"
+				placeholder="What to check for these signals, and when" />
 		</div>
 
 		<div class="tc-field">
@@ -70,7 +72,7 @@
 		<div class="tc-field">
 			<h3>Related Decisions</h3>
 			<input type="text" v-model="tcRelated" spellcheck="false"
-				placeholder="Which other decisions does this TC enable, depend on, or compound with?" />
+				placeholder="Which other decisions does this TC enable, depend on, or compound with? (comma-separated)" />
 		</div>
 
 	</div>
@@ -81,6 +83,13 @@ import { defineComponent, PropType } from "vue";
 import type { WebviewTc } from "../../src/adr/webview-tc";
 import TemplateHeader from "./TemplateHeader.vue";
 import { clearWebviewTc, webviewTcHasContent } from "../../src/adr/webview-tc";
+
+/** Related Decisions text as the stored list: comma-separated, blanks dropped. */
+const splitRelated = (text: string) =>
+	text
+		.split(",")
+		.map((entry) => entry.trim())
+		.filter((entry) => entry !== "");
 
 export default defineComponent({
 	name: "TemplateTCAnnotationProfessionalSection",
@@ -99,6 +108,9 @@ export default defineComponent({
 		return {
 			// Set by "Remove TC annotation", to say what saving will do.
 			cleared: false,
+			// Related Decisions as typed: splitting and re-joining on every keystroke would eat a
+			// comma before the next entry is typed.
+			relatedText: "",
 			signalOptions: [
 				{ value: "reduced-change-scope", label: "Reduced change scope" },
 				{ value: "interface-stability", label: "Interface stability" },
@@ -157,6 +169,14 @@ export default defineComponent({
 				this.tc.signals.tags = value;
 			},
 		},
+		tcSignalsNote: {
+			get(): string {
+				return this.tc.signals?.note ?? "";
+			},
+			set(value: string) {
+				this.tc.signals.note = value;
+			},
+		},
 		tcStatus: {
 			get(): string {
 				return this.tc.status ?? "";
@@ -169,13 +189,25 @@ export default defineComponent({
 		// while the stored model is a string array.
 		tcRelated: {
 			get(): string {
-				return (this.tc.related ?? []).join(", ");
+				return this.relatedText;
 			},
 			set(value: string) {
-				this.tc.related = value
-					.split(",")
-					.map((entry) => entry.trim())
-					.filter((entry) => entry !== "");
+				this.relatedText = value;
+				this.tc.related = splitRelated(value);
+			},
+		},
+	},
+	watch: {
+		// A new list from outside (opening or reloading the ADR, "Remove TC annotation") replaces
+		// the text; the list the text itself just produced doesn't.
+		"tc.related": {
+			immediate: true,
+			handler(related: string[] | undefined) {
+				const list = related ?? [];
+				const fromText = splitRelated(this.relatedText);
+				if (fromText.length !== list.length || fromText.some((entry, i) => entry !== list[i])) {
+					this.relatedText = list.join(", ");
+				}
 			},
 		},
 	},
@@ -228,6 +260,10 @@ export default defineComponent({
 	& input[type="text"] {
 		width: 100%;
 	}
+}
+
+.signals-note {
+	margin-top: 0.5rem;
 }
 
 .confidence-labels {

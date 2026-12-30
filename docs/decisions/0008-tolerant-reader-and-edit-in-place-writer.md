@@ -88,6 +88,13 @@ Using markdown-it or remark for parsing, with edits placed by source positions.
 
 Each module in `src/adr/` documents its part of the design at the top of the file. Rules for writing ADRs that read cleanly are in `templates/adr-authoring-guide.md`.
 
+Later changes (2026-12-28), with the decision above unchanged:
+
+* `formats/madr4.ts` is now `formats/body.ts`, which reads every format ([ADR-0009](0009-read-older-adr-formats-by-traits-and-save-them-in-their-own-format.md)).
+* The public corpus has grown to 53 files; all of them still save without edits byte for byte.
+* MADR 2 metadata bullets became editable with ADR-0009. Nygard ADRs stay read-only until upgraded, so the pairs-of-edits test skips them.
+* The linter reads ADRs with the same reader ([ADR-0010](0010-lint-adrs-with-the-shared-reader.md)).
+
 ## Links
 
 * Supersedes [ADR-0007](0007-use-regex-post-processing-to-extract-consequences,-confirmation,-and-more-information.md)

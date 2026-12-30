@@ -1,9 +1,20 @@
 # Changelog
 
 * Unreleased - Tolerant reader and edit-in-place saving
+  * Fixed (audit, 2026-12): a save could be written into another ADR when you switched ADRs while the rename question was open. The rename is now asked after the save, and the editor is updated only if it still shows that ADR
+  * Fixed: replacing a bullet's text in Decision Drivers, Links or an option's pros and cons merged it into the next bullet
+  * Fixed: clearing an option's title deleted the option on save; Save is now off until it has a title
+  * Fixed: a save VS Code couldn't write (e.g. a read-only file) was reported as saved
+  * Fixed: the upgrade could drop Nygard Status text that wasn't a paragraph, crash on some files, and refused Nygard ADRs with Links, More Information or Known Tech Debt sections
+  * Fixed: the editor's format note stayed out of date after an upgrade that changed no field
+  * Fixed: you couldn't type a comma in TC Related Decisions. The professional editor also gains the TC signals note
+  * Fixed: Add ADR could create duplicates and stayed on the form; it now returns to the overview. It never overwrites an existing file
+  * Status is free text with suggestions (kept as typed), and a date that isn't YYYY-MM-DD is shown as text instead of being cleared
+  * The linter reads ADRs the same way as the editor: the same findings for Windows (CRLF) and Unix line endings, each format checked as written (MADR 2/3 and Nygard are no longer flagged), unknown TC values marked as information. The title-case rule and its quick fix are removed, since the authoring guide accepts any heading case
+  * "Initialize ADR Directory" no longer overwrites an existing `README.md`, `adr-template.md` or 0000 ADR; it keeps them and says so
   * New ADR reader (`src/adr/`) replaces the ANTLR parser: every ADR in the ADR Directory now opens, including hand-written ones with hard-wrapped bullets, extra sections, free-form outcomes or MADR 2.x/Nygard layouts. There is no more non-conforming rejection
   * Saving edits the file in place: only fields you changed are rewritten, everything else (wrapping, comments, unknown sections such as `## Follow-up`, YAML style, line endings, BOM) stays byte for byte. Each save is verified by reading the result again and is refused rather than written if it doesn't match
-  * Saves go through a VS Code `WorkspaceEdit`, so they can be undone. If the ADR has unsaved edits in a text editor, you are asked first
+  * Saves go through a VS Code `WorkspaceEdit`, so if the ADR is open in a text editor, Undo there reverts them. If the ADR has unsaved edits in a text editor, you are asked first
   * If the file changed on disk since it was opened in the ADR Manager, fields changed in both places are skipped. A warning names them and offers "Reload from file"
   * New setting `adrManager.renameOnTitleChange` (`ask` / `always` / `never`, default `ask`); the ADR number is kept when renaming, and an existing file is never overwritten
   * Neutral and unprefixed option arguments, consequence order and qualifiers are kept on save

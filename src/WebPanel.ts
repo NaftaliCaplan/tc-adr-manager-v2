@@ -42,6 +42,8 @@ export class WebPanel {
 	private readonly _extensionUri: vscode.Uri;
 	private _disposables: vscode.Disposable[] = [];
 	private _pendingAdrMessage: object | undefined;
+	/** The page the panel shows: "main", "add-basic", "view-professional", … */
+	private _page = "";
 	/**
 	 * The ADR the editor shows, and the fields it was given: its next save is compared against
 	 * them. Saving is only accepted for this ADR. Undefined when no ADR is open.
@@ -52,6 +54,8 @@ export class WebPanel {
 	 * changes, and another save waits its turn. Prompts that wait for the user run outside it.
 	 */
 	private _saving = false;
+	/** True while an ADR from the Add form is being created: a second Create click is dropped. */
+	private _creating = false;
 	private _fileCheckTimer: ReturnType<typeof setTimeout> | undefined;
 
 	/**
@@ -190,19 +194,19 @@ export class WebPanel {
 							value: e.data.currentTitle,
 						});
 						if (newTitle) {
+							// The old title goes back too: the editor checks the option is still where it was.
 							this._panel.webview.postMessage({
 								command: "requestBasicOptionEdit",
 								newTitle: newTitle,
 								index: e.data.index,
+								currentTitle: e.data.currentTitle,
 							});
 						}
 						return;
 					}
 					case "createBasicAdr":
 					case "createProfessionalAdr": {
-						await createAdrFromWebview(JSON.parse(e.data));
-						// Refresh dashboard after create so the new ADR appears immediately
-						vscode.commands.executeCommand("vscode-adr-manager.refreshTcDashboard");
+						await this.createAdr(JSON.parse(e.data));
 						return;
 					}
 					case "saveAdr": {
@@ -210,9 +214,11 @@ export class WebPanel {
 						return;
 					}
 					case "upgradeAdr": {
-						// The ADR being viewed; the editor reloads it when the file changes.
+						// The ADR being viewed. The file check that follows shows its new format (the
+						// file watcher would too, but not before the save's events settle).
 						if (this._viewing) {
 							await vscode.commands.executeCommand(UPGRADE_COMMAND, this._viewing.uri);
+							this.scheduleFileCheck();
 						}
 						return;
 					}
@@ -362,6 +368,32 @@ export class WebPanel {
 	}
 
 	/**
+	 * Creates an ADR from the Add form, then shows the overview, which lists it: staying on the
+	 * filled-in form would let Create make a second copy.
+	 */
+	private async createAdr(sent: WebviewSave) {
+		if (this._creating) {
+			return;
+		}
+		this._creating = true;
+		let created: vscode.Uri | undefined;
+		try {
+			created = await createAdrFromWebview(sent);
+		} finally {
+			this._creating = false;
+		}
+		if (!created) {
+			return;
+		}
+		vscode.commands.executeCommand("vscode-adr-manager.refreshTcDashboard");
+		await vscode.commands.executeCommand("vscode-adr-manager.openMainWebView");
+		const open = await vscode.window.showInformationMessage("ADR created. Do you want to open the Markdown file?", "Yes", "No");
+		if (open === "Yes") {
+			vscode.window.showTextDocument(await vscode.workspace.openTextDocument(created));
+		}
+	}
+
+	/**
 	 * The file a webview message names, if the extension trusts it: one of the workspace's listed
 	 * ADRs, or the ADR open in the editor. Anything else is refused, so the webview can't open,
 	 * delete or write other files.
@@ -423,6 +455,9 @@ export class WebPanel {
 		if (!current) {
 			this.postFileStatus("missing");
 		} else if (differingFields(current.fields, viewing.baseline).length === 0) {
+			// Same fields, but maybe another format (an upgrade changes only that): the editor
+			// shows the format's banner and Nygard's read-only view, and keeps its edits.
+			this._panel.webview.postMessage({ command: "fileInfo", ...fileInfo(current) });
 			this.postFileStatus("ok");
 		} else {
 			this._panel.webview.postMessage({ command: "fileChanged" });
@@ -531,6 +566,7 @@ export class WebPanel {
 	 * @param page A string key for a specific web view page
 	 */
 	private _update(page: string) {
+		this._page = page;
 		if (!page.startsWith("view-")) {
 			this._viewing = undefined;
 		}
@@ -670,18 +706,23 @@ export class WebPanel {
 	 * Sends a message to the webview containing the data of all ADRs detected by this extension.
 	 */
 	private async fetchAdrs() {
-		// only refetch ADRs if the main webview is currently open
-		if (WebPanel.currentPanel && this._panel.title !== "ADR Manager") {
+		// Only the overview lists ADRs.
+		if (this._page !== "main") {
 			return;
 		}
-		const allAdrs: { adr: AdrSummary; fullPath: string; relativePath: string; fileName: string }[] = (await getAllMDs()).map(
-			(md) => ({
+		let allAdrs: { adr: AdrSummary; fullPath: string; relativePath: string; fileName: string }[];
+		try {
+			allAdrs = (await getAllMDs()).map((md) => ({
 				adr: summarise(readAdr(md.adr)),
 				fullPath: md.fullPath,
 				relativePath: md.relativePath,
 				fileName: md.fileName,
-			})
-		);
+			}));
+		} catch (error) {
+			// Called without waiting from file and settings events: say so instead of losing the error.
+			vscode.window.showErrorMessage(`ADR Manager couldn't refresh the ADR list: ${error instanceof Error ? error.message : String(error)}`);
+			return;
+		}
 		this._panel.webview.postMessage({ command: "fetchAdrs", adrs: JSON.stringify(allAdrs) });
 	}
 
@@ -690,18 +731,23 @@ export class WebPanel {
 	 */
 	private async sendWorkspaceFolders() {
 		// only need to update if the main webview is currently showing
-		if (this._panel.title !== "ADR Manager") {
+		if (this._page !== "main") {
 			return;
 		}
 		let workspaceFolders = [] as string[];
-		if (
-			isSingleRootWorkspace() &&
-			treatAsMultiRoot() &&
-			(await containsOnlyRootFolders(getWorkspaceFolders()[0].uri))
-		) {
-			workspaceFolders = await getAllChildRootFoldersAsStrings(getWorkspaceFolders()[0].uri);
-		} else {
-			workspaceFolders = getWorkspaceFolderNames();
+		try {
+			if (
+				isSingleRootWorkspace() &&
+				treatAsMultiRoot() &&
+				(await containsOnlyRootFolders(getWorkspaceFolders()[0].uri))
+			) {
+				workspaceFolders = await getAllChildRootFoldersAsStrings(getWorkspaceFolders()[0].uri);
+			} else {
+				workspaceFolders = getWorkspaceFolderNames();
+			}
+		} catch (error) {
+			vscode.window.showErrorMessage(`ADR Manager couldn't list the workspace folders: ${error instanceof Error ? error.message : String(error)}`);
+			return;
 		}
 		this._panel.webview.postMessage({
 			command: "getWorkspaceFolders",
@@ -714,7 +760,7 @@ export class WebPanel {
 	 */
 	private sendAdrDirectory() {
 		// only need to update if the main webview is currently showing
-		if (this._panel.title !== "ADR Manager") {
+		if (this._page !== "main") {
 			return;
 		}
 

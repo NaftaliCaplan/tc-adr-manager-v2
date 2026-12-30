@@ -48,8 +48,9 @@
 			};
 		},
 		mounted() {
-			//@ts-ignore
-			this.$refs.title.dispatchEvent(new Event("input"));
+			// Not a synthetic input event: writing the field's $model marks it as edited, and the
+			// empty Add form would open with every required field in red.
+			this.$emit("validate");
 		},
 		validations() {
 			return {

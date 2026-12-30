@@ -2,14 +2,14 @@
 	<div id="date-status-deciders-container">
 		<div class="input">
 			<p>Last Updated:</p>
+			<!-- A date written another way than YYYY-MM-DD is shown as text: the date picker would show it blank. -->
 			<input
-				type="date"
+				:type="dateAsText ? 'text' : 'date'"
 				id="date"
+				spellcheck="false"
+				:placeholder="dateAsText ? 'YYYY-MM-DD' : undefined"
 				:value="date"
-				@input="
-					$emit('update:date', inputValue($event));
-					$emit('validate');
-				"
+				@input="emitDate(inputValue($event))"
 			/>
 			<div id="icon" class="tooltip">
 				<div class="bottom">
@@ -21,24 +21,29 @@
 		</div>
 		<div class="input">
 			<p>ADR Status:</p>
-			<select
-				name="status"
+			<!-- Free text with suggestions: any status is shown and kept as written ("superseded by ADR-0008"). -->
+			<input
+				type="text"
 				id="status"
-				:value="status.toLowerCase()"
+				list="status-suggestions"
+				spellcheck="false"
+				placeholder="proposed, accepted, …"
+				:value="status"
 				@input="
-					$emit('update:status', inputValue($event).toLowerCase());
+					$emit('update:status', inputValue($event));
 					$emit('validate');
 				"
-			>
-				<option value="" selected></option>
-				<option value="proposed">Proposed</option>
-				<option value="accepted">Accepted</option>
-				<option value="rejected">Rejected</option>
-				<option value="superseded">Superseded</option>
-			</select>
+			/>
+			<datalist id="status-suggestions">
+				<option value="proposed"></option>
+				<option value="accepted"></option>
+				<option value="rejected"></option>
+				<option value="deprecated"></option>
+				<option value="superseded by ADR-"></option>
+			</datalist>
 			<div id="icon" class="tooltip">
 				<div class="bottom">
-					<p>The current status of this ADR.</p>
+					<p>The current status of this ADR: proposed, accepted, rejected, deprecated, or superseded by ADR-NNNN.</p>
 					<i></i>
 				</div>
 				<i class="codicon codicon-info"></i>
@@ -111,15 +116,42 @@
 	import { defineComponent } from "vue";
 	import inputValue from "../mixins/input-value";
 
+	const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
 	export default defineComponent({
 		mixins: [inputValue],
-		name: "Templatedate-status-deciders-containerSection",
+		name: "TemplateDateStatusDecidersSection",
 		props: {
 			date: String,
 			status: { type: String, default: "" },
 			deciders: String,
 			consulted: String,
 			informed: String,
+		},
+		data() {
+			return {
+				// Text field instead of the date picker, for a date the picker can't show. Decided when
+				// a date arrives from the ADR, not while typing, so the field doesn't change under the cursor.
+				dateAsText: false,
+				typedDate: undefined as string | undefined,
+			};
+		},
+		watch: {
+			date: {
+				immediate: true,
+				handler(date: string | undefined) {
+					if (date !== this.typedDate) {
+						this.dateAsText = Boolean(date) && !ISO_DATE.test(date ?? "");
+					}
+				},
+			},
+		},
+		methods: {
+			emitDate(date: string) {
+				this.typedDate = date;
+				this.$emit("update:date", date);
+				this.$emit("validate");
+			},
 		},
 	});
 </script>
@@ -161,7 +193,7 @@
 		border: 1px solid var(--vscode-input-foreground);
 		border-radius: 5px;
 		flex: 1;
-		padding: 0.5rem 0;
+		padding: 0.5rem;
 		margin: 0.25rem;
 	}
 

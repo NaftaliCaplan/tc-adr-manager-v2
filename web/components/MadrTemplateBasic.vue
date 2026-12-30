@@ -86,8 +86,9 @@
 				const message = event.data;
 				switch (message.command) {
 					case "requestBasicOptionEdit": {
-						if (message.newTitle) {
-							const oldTitle = this.consideredOptions[message.index].title;
+						// Skipped if the option moved or went while the name was being typed.
+						if (message.newTitle && this.consideredOptions[message.index]?.title === message.currentTitle) {
+							const oldTitle = message.currentTitle;
 							this.consideredOptions[message.index].title = message.newTitle;
 							this.applySelection(renameOption(this.selection(), message.index, oldTitle, message.newTitle));
 						}

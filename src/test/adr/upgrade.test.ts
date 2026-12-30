@@ -167,6 +167,35 @@ describe("nothing is lost (audit 2026-12)", () => {
 	});
 });
 
+describe("what older files hold besides their format (audit 2026-12)", () => {
+	test("comments in MADR 2 consequence sections go above the merged list, in order", () => {
+		const text = lines(
+			"# T", "", "## Decision Outcome", "", "### Positive Consequences", "", "<!-- measured in CI -->", "* Fast", "",
+			"### Negative Consequences", "", "<!-- see #12 -->", "", "* Slow"
+		);
+		expect(upgraded(text)).toBe(
+			lines("# T", "", "## Decision Outcome", "", "### Consequences", "", "<!-- measured in CI -->", "", "<!-- see #12 -->", "", "* Good, because fast", "* Bad, because slow")
+		);
+	});
+
+	test("a Nygard ADR keeps its Decision Drivers, More Information and Links sections", () => {
+		const text = lines(
+			"# T", "", "## Status", "", "Accepted", "", "## Context", "", "C", "", "## Decision Drivers", "", "* speed", "",
+			"## Decision", "", "We do it.", "", "## More Information", "", "M", "", "## Links", "", "* x"
+		);
+		const after = readAdr(upgraded(text)).fields;
+		expect(after.decisionDrivers).toEqual(["speed"]);
+		expect(after.decisionOutcome.explanation).toBe("We do it.");
+		expect(after.moreInformation).toBe("M");
+		expect(after.links).toEqual(["x"]);
+	});
+
+	test("a tab after a bullet marker is kept", () => {
+		const text = lines("# T", "", "## Decision Outcome", "", "### Positive Consequences", "", "*\tFast builds");
+		expect(upgraded(text)).toBe(lines("# T", "", "## Decision Outcome", "", "### Consequences", "", "*\tGood, because fast builds"));
+	});
+});
+
 describe("refusals", () => {
 	test("metadata in both the frontmatter and the body", () => {
 		const text = lines("---", "status: proposed", "---", "", "# T", "", "* Status: accepted");
@@ -186,6 +215,31 @@ describe("refusals", () => {
 	test("a numbered Positive Consequences list", () => {
 		const text = lines("# T", "", "## Decision Outcome", "", "x", "", "### Positive Consequences", "", "1. fast");
 		expect(refusal(upgradeToMadr4(text))).toMatch(/numbered list/);
+	});
+
+	test("frontmatter with a YAML syntax error", () => {
+		const text = lines("---", "status: [accepted", "---", "", "# T", "", "* Status: accepted");
+		expect(refusal(upgradeToMadr4(text))).toMatch(/can't be edited safely/);
+	});
+
+	const nygard = (...extra: string[]) =>
+		lines("# 1. Use X", "", "## Status", "", "Accepted", "", "## Context", "", "Why.", "", ...extra);
+
+	test("a Nygard Status section with subsections", () => {
+		const text = lines("# 1. Use X", "", "## Status", "", "Accepted", "", "### History", "", "Proposed first.", "", "## Context", "", "Why.", "", "## Decision", "", "X.");
+		expect(refusal(upgradeToMadr4(text))).toMatch(/Status section has subsections/);
+	});
+
+	test("a Nygard Consequences section with subsections", () => {
+		const text = nygard("## Decision", "", "X.", "", "## Consequences", "", "### Later", "", "More work.");
+		expect(refusal(upgradeToMadr4(text))).toMatch(/Consequences section has subsections/);
+	});
+
+	// Without a Decision section the file isn't read as Nygard (formats/detect.ts), so there is nothing to upgrade.
+	test("Status, Context and Consequences without Decision are not read as Nygard", () => {
+		const text = nygard("## Consequences", "", "Faster builds.");
+		expect(readAdr(text).format).toBe("madr4");
+		expect(upgradeToMadr4(text).kind).toBe("already");
 	});
 });
 

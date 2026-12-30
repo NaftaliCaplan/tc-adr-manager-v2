@@ -20,6 +20,8 @@ export const state = {
 	docs: new Map<string, any>(),
 	/** What each file holds on disk. */
 	files: new Map<string, string>(),
+	/** Folders created with `fs.createDirectory` (folders holding files exist anyway). */
+	dirs: new Set<string>(),
 	posted: [] as any[],
 	prompts: [] as Prompt[],
 	receive: undefined as undefined | Listener,
@@ -27,18 +29,30 @@ export const state = {
 	config: {} as Record<string, unknown>,
 	/** What `TextDocument.save()` returns. */
 	saveResult: true,
+	/** The webview's `cspSource` and `asWebviewUri`, and what it does with its HTML and posted messages
+	 * (src/test/webview/bridge.ts runs the page in a browser through these). */
+	cspSource: "csp",
+	asWebviewUri: (u: Uri): { toString(): string } => u,
+	onHtml: undefined as undefined | ((html: string) => void),
+	onPost: undefined as undefined | ((message: unknown) => void),
 };
 
 /** Forgets every document, file, message, prompt, command and setting. */
 export function reset() {
 	state.docs.clear();
 	state.files.clear();
+	state.dirs.clear();
+	workspace.workspaceFolders = undefined;
 	state.posted.length = 0;
 	state.prompts.length = 0;
 	state.receive = undefined;
 	state.commands.clear();
 	state.config = {};
 	state.saveResult = true;
+	state.cspSource = "csp";
+	state.asWebviewUri = (u) => u;
+	state.onHtml = undefined;
+	state.onPost = undefined;
 }
 
 export class Uri {
@@ -78,8 +92,15 @@ export class Range {
 		}
 	}
 }
+type EditOp = { kind: "replace"; uri: Uri; range: Range; text: string } | { kind: "rename"; from: Uri; to: Uri; opts: unknown };
+type Op<K extends EditOp["kind"]> = Extract<EditOp, { kind: K }>;
+const isOp =
+	<K extends EditOp["kind"]>(kind: K) =>
+	(op: EditOp): op is Op<K> =>
+		op.kind === kind;
+
 export class WorkspaceEdit {
-	ops: any[] = [];
+	ops: EditOp[] = [];
 	replace(uri: Uri, range: Range, text: string) {
 		this.ops.push({ kind: "replace", uri, range, text });
 	}
@@ -158,8 +179,23 @@ export function makeDoc(uri: Uri, text: string) {
 	return doc;
 }
 
+/** Names and types of what's directly inside folder `path`, from the files and folders known. */
+function listFolder(path: string): [string, FileType][] {
+	const inside = new Map<string, FileType>();
+	const prefix = path.replace(/\/$/, "") + "/";
+	const add = (p: string, isFile: boolean) => {
+		if (p.startsWith(prefix)) {
+			const [name, ...rest] = p.slice(prefix.length).split("/");
+			inside.set(name, isFile && rest.length === 0 ? FileType.File : FileType.Directory);
+		}
+	};
+	state.files.forEach((_text, key) => add(key.replace(/^file:\/\//, ""), true));
+	state.dirs.forEach((dir) => add(dir, false));
+	return [...inside.entries()];
+}
+
 export const workspace = {
-	workspaceFolders: undefined,
+	workspaceFolders: undefined as undefined | { uri: Uri; name: string; index: number }[],
 	async openTextDocument(uri: Uri) {
 		const doc = state.docs.get(uri.toString());
 		if (!doc) {
@@ -168,26 +204,30 @@ export const workspace = {
 		return doc;
 	},
 	async applyEdit(edit: WorkspaceEdit) {
-		for (const op of edit.ops) {
-			if (op.kind === "replace") {
+		// As in VS Code, every replacement's range refers to the document before the edit.
+		const replacements = edit.ops
+			.filter(isOp("replace"))
+			.map((op) => {
 				const doc = state.docs.get(op.uri.toString());
-				const s = offsetAt(doc.text, op.range.start);
-				const e = offsetAt(doc.text, op.range.end);
-				doc.text = doc.text.slice(0, s) + op.text + doc.text.slice(e);
-				doc.isDirty = true;
-			} else {
-				const from = op.from.toString();
-				const to = op.to.toString();
-				if (state.files.has(to)) {
-					return false;
-				}
-				const doc = state.docs.get(from);
-				state.docs.delete(from);
-				state.files.delete(from);
-				doc.uri = op.to;
-				state.docs.set(to, doc);
-				state.files.set(to, doc.text);
+				return { doc, start: offsetAt(doc.text, op.range.start), end: offsetAt(doc.text, op.range.end), text: op.text };
+			})
+			.sort((a, b) => b.start - a.start);
+		for (const { doc, start, end, text } of replacements) {
+			doc.text = doc.text.slice(0, start) + text + doc.text.slice(end);
+			doc.isDirty = true;
+		}
+		for (const op of edit.ops.filter(isOp("rename"))) {
+			const from = op.from.toString();
+			const to = op.to.toString();
+			if (state.files.has(to)) {
+				return false;
 			}
+			const doc = state.docs.get(from);
+			state.docs.delete(from);
+			state.files.delete(from);
+			doc.uri = op.to;
+			state.docs.set(to, doc);
+			state.files.set(to, doc.text);
 		}
 		return true;
 	},
@@ -198,15 +238,22 @@ export const workspace = {
 			}
 			return {};
 		},
-		async readDirectory() {
-			return [];
+		async readDirectory(uri: Uri) {
+			return listFolder(uri.path);
 		},
 		async readFile(uri: Uri) {
 			return new TextEncoder().encode(state.files.get(uri.toString()));
 		},
-		async writeFile() {},
+		async writeFile(uri: Uri, bytes: Uint8Array) {
+			state.files.set(uri.toString(), new TextDecoder().decode(bytes));
+		},
 		async delete() {},
-		async createDirectory() {},
+		async createDirectory(uri: Uri) {
+			const parts = uri.path.split("/");
+			for (let i = 2; i <= parts.length; i++) {
+				state.dirs.add(parts.slice(0, i).join("/"));
+			}
+		},
 	},
 	getConfiguration: () => ({
 		get: (key: string, fallback?: unknown) => state.config[key] ?? fallback,
@@ -231,16 +278,28 @@ export const window = {
 	showInformationMessage: prompt,
 	showWarningMessage: prompt,
 	showErrorMessage: prompt,
+	/** An input box is a prompt whose message is its `prompt` text; answer it with the typed value. */
+	showInputBox: (options: { prompt?: string } = {}) => prompt(options.prompt ?? ""),
 	showTextDocument: async () => undefined,
 	createWebviewPanel: () => ({
 		title: "",
 		iconPath: undefined,
 		webview: {
-			html: "",
-			cspSource: "csp",
-			asWebviewUri: (u: Uri) => u,
+			_html: "",
+			get html() {
+				return this._html;
+			},
+			set html(html: string) {
+				this._html = html;
+				state.onHtml?.(html);
+			},
+			get cspSource() {
+				return state.cspSource;
+			},
+			asWebviewUri: (u: Uri) => state.asWebviewUri(u),
 			postMessage: async (m: unknown) => {
 				state.posted.push(m);
+				state.onPost?.(m);
 				return true;
 			},
 			onDidReceiveMessage: (l: Listener) => {

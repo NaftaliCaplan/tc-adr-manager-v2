@@ -62,14 +62,14 @@ The `parseTcFromYaml` and `serializeTcToYaml` functions in `src/plugins/parser.j
 * Bad, because the extension must manage a parallel file tree
 * Bad, because git diffs for a single decision change span two files
 
-### Inline HTML comments
+### Inline HTML comments in the markdown body
 
 * Good, because invisible in rendered markdown
 * Bad, because not machine-parseable without a custom parser
 * Bad, because no standard schema or type system for comment-embedded data
 * Bad, because invisible to human readers without rendering the source
 
-### Separate TC registry file per workspace
+### A separate TC registry file per workspace
 
 * Good, because all TC data is queryable in one place
 * Bad, because TC data is decoupled from the individual decision file — they can drift out of sync

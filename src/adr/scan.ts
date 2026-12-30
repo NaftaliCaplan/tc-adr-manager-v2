@@ -29,6 +29,11 @@ export interface ListItem extends Range {
 	marker: string;
 	/** Column where the item's content starts; continuation lines indented this far belong to it. */
 	contentIndent: number;
+	/**
+	 * Character offset in the first line where `text` starts (after the marker and its gap). Not
+	 * `contentIndent` when the gap holds a tab: `*\tText` has content at column 4, offset 2.
+	 */
+	contentStart: number;
 	/** Content without the marker and without continuation indentation, lines joined by "\n". */
 	text: string;
 }
@@ -72,8 +77,9 @@ const FRONTMATTER_CLOSE = /^(?:---|\.\.\.)[ \t]*$/;
 const isBlank = (text: string) => /^[ \t]*$/.test(text);
 
 /** Leading whitespace width in columns, with tabs advancing to the next multiple of 4. */
-function indentOf(text: string): number {
-	let col = 0;
+/** Columns of `text`'s leading whitespace, starting at column `from` (tabs stop every 4 columns). */
+function indentOf(text: string, from = 0): number {
+	let col = from;
 	for (const ch of text) {
 		if (ch === " ") {
 			col++;
@@ -83,7 +89,7 @@ function indentOf(text: string): number {
 			break;
 		}
 	}
-	return col;
+	return col - from;
 }
 
 /** Removes up to `columns` columns of leading whitespace. */
@@ -162,12 +168,13 @@ function interrupts(lines: Line[], i: number): boolean {
 /** Scans one list item starting at `start`; returns the item (trailing blanks excluded). */
 function scanItem(lines: Line[], start: number): ListItem {
 	const m = LIST_MARKER.exec(lines[start].text)!;
-	const indent = m[1].length;
+	const indent = m[1].length; // spaces only, so also a column
 	const marker = m[2];
-	const gap = m[3];
-	// Content starts after the marker and its spaces; an empty item or a 5+ space gap
-	// (indented code inside the item) counts as one space, as in CommonMark.
-	const gapWidth = gap.length === 0 || indentOf(gap) > 4 ? 1 : indentOf(gap);
+	// Content starts after the marker and its gap, measured from the marker's end (a tab there
+	// reaches the next tab stop); an empty item or a 5+ column gap (indented code inside the
+	// item) counts as one space, as in CommonMark.
+	const gap = indentOf(m[3], indent + marker.length);
+	const gapWidth = m[3].length === 0 || gap > 4 ? 1 : gap;
 	const contentIndent = indent + marker.length + gapWidth;
 
 	let lastContent = start;
@@ -195,7 +202,7 @@ function scanItem(lines: Line[], start: number): ListItem {
 	const itemLines = lines.slice(start, lastContent + 1).map((l, k) =>
 		k === 0 ? l.text.slice(m[0].length) : stripIndent(l.text, Math.min(contentIndent, indentOf(l.text)))
 	);
-	return { start, end: lastContent + 1, indent, marker, contentIndent, text: itemLines.join("\n") };
+	return { start, end: lastContent + 1, indent, marker, contentIndent, contentStart: m[0].length, text: itemLines.join("\n") };
 }
 
 function scanList(lines: Line[], start: number): Block {

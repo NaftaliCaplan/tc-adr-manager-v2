@@ -23,7 +23,7 @@ import type { AdrFields, Arg, ArgKind, OptionFields, ParsedAdr, Role, Slot, TcFi
 import { comparable, itemText, matchOption, sameText } from "./normalise";
 import { readAdr } from "./read";
 import type { Block, Section } from "./scan";
-import { QUOTES, UNQUOTED_END } from "./formats/body";
+import { QUOTES, readsUnquoted } from "./formats/body";
 
 /** An option from the editor; `from` is its index in the baseline when the editor knows it. */
 export interface IncomingOption extends OptionFields {
@@ -786,7 +786,7 @@ class AdrWriter {
 			if (current && chosen.includes(current[1])) {
 				const [open, close] = quotesFor(chosen);
 				this.edits.push(replace(pos(line, name.start.character - current[0].length), separator.start, open + chosen + close));
-			} else if (!current && UNQUOTED_END.test(chosen)) {
+			} else if (!current && !readsUnquoted(chosen)) {
 				const [open, close] = quotesFor(chosen);
 				this.edits.push(replace(name.start, name.end, open + chosen + close));
 			} else {
@@ -913,8 +913,9 @@ class AdrWriter {
 
 	/**
 	 * A section that lost content and has nothing left (no text of its own, no surviving
-	 * subsection, nothing being added to it) goes entirely, heading included. Checked deepest
-	 * first, so a parent emptied by its subsections goes too. The `#` title section never goes.
+	 * subsection, nothing being added to it) goes entirely, heading included. One that still holds
+	 * an HTML comment stays, so the comment isn't lost. Checked deepest first, so a parent emptied
+	 * by its subsections goes too. The `#` title section never goes.
 	 */
 	private resolveRemovals() {
 		const allGone = (start: number, end: number) => {
@@ -938,7 +939,7 @@ class AdrWriter {
 				touched = this.gone.has(l);
 			}
 			const left =
-				s.blocks.some((b) => isContent(b) && !allGone(b.start, b.end)) || childrenGone.some((g) => !g) || this.owners.has(s);
+				s.blocks.some((b) => b.kind !== "blank" && !allGone(b.start, b.end)) || childrenGone.some((g) => !g) || this.owners.has(s);
 			if (!touched || left) {
 				return false;
 			}

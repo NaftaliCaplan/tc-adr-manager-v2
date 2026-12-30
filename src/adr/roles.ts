@@ -16,12 +16,22 @@ const SECTION_ROLES: [Role, RegExp][] = [
 	["links", /^links\b/i],
 ];
 
-/** Michael Nygard's sections. `## Decision` holds the outcome, `## Consequences` sits beside it. */
+const madr = (role: Role): [Role, RegExp] => SECTION_ROLES.find(([r]) => r === role)!;
+
+/**
+ * Michael Nygard's sections. `## Decision` holds the outcome, `## Consequences` sits beside it.
+ * MADR sections people add to Nygard ADRs are known too, so the upgrade keeps them as they are;
+ * Decision Drivers comes before Decision, which would otherwise take it.
+ */
 const NYGARD_ROLES: [Role, RegExp][] = [
 	["status", /^status\b/i],
 	["context", /^context\b/i],
+	madr("drivers"),
 	["outcome", /^decision\b/i],
 	["consequences", /^consequences\b/i],
+	madr("moreInformation"),
+	madr("knownTechDebt"),
+	madr("links"),
 ];
 
 const OUTCOME_ROLES: [Role, RegExp][] = [

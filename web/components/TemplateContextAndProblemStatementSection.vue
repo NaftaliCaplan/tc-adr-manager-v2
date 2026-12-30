@@ -66,8 +66,10 @@
 		 * Triggers the height update for textareas when first loading the webview (in case existing data is being loaded)
 		 */
 		mounted() {
-			//@ts-ignore
-			this.$refs.contextAndProblemStatement.dispatchEvent(new Event("input"));
+			// Not a synthetic input event: writing the field's $model marks it as edited, and the
+			// empty Add form would open with every required field in red.
+			this.updateHeight();
+			this.$emit("validate");
 		},
 		validations() {
 			return {

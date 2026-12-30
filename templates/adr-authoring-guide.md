@@ -38,7 +38,7 @@ tc-related:                 # optional: other ADRs this credit depends on
   `compliance-readiness`, `knowledge-preservation`, `configurability`, `observability`, `reusability`.
 - Built-in signals: `reduced-change-scope`, `interface-stability`, `faster-feature-delivery`,
   `no-structural-refactor`, `defect-reduction`, `compliance-absorbed`, `onboarding-speed`, `reuse-observed`.
-- Other values are allowed but flagged, so prefer a built-in one when it fits.
+- Other values are allowed, and the editor marks them (as information), so prefer a built-in one when it fits.
 - Don't use YAML anchors (`&name`), aliases (`*name`) or tags (`!!str`): the extension then
   treats the frontmatter as read-only.
 
@@ -107,7 +107,7 @@ don't appear in the editor.
 
 - One bullet per item: what's left undone, and why it matters.
 - When an item is fixed, keep it and add `— resolved in ADR-NNNN` at the end (or just
-  `— resolved`). The dashboard counts open and resolved items.
+  `— resolved`).
 
 ## Links
 

@@ -75,6 +75,9 @@ export const QUOTES: [string, string][] = [
 const AFTER_NAME = /^([ \t]*,[ \t]*because\b[ \t]*|[ \t]*[—–][ \t]*|[ \t]+-[ \t]+|[ \t]*[.:][ \t]*|[ \t]*,[ \t]*)/i;
 /** Where an unquoted chosen option's name ends. */
 export const UNQUOTED_END = /,[ \t]*because\b|[ \t][—–-][ \t]|\.([ \t]|$)/i;
+/** True when `Chosen option: <name>` without quotes reads back as exactly `name`. */
+export const readsUnquoted = (name: string) =>
+	!UNQUOTED_END.test(name) && !QUOTES.some(([open, close]) => name.startsWith(open) && name.indexOf(close, open.length) !== -1);
 const LINK = /\[[^\]]*\]\([^)]*\)|https?:\/\//;
 /** A MADR 2 metadata bullet's label, as in `* Status: accepted`. */
 const META_ITEM = /^(status|deciders|decision[- ]makers|date|consulted|informed)[ \t]*:[ \t]*/i;
@@ -431,7 +434,7 @@ export function readBody(doc: ScannedDoc, dialect: Dialect): BodyResult {
 				const value = itemText(item.text).slice(label[0].length).trim();
 				slots[`meta.${field}`] = {
 					kind: "span",
-					start: pos(item.start, item.contentIndent + label[0].length),
+					start: pos(item.start, item.contentStart + label[0].length),
 					end: lineEnd(item.end - 1),
 				};
 				if (field === "status" || field === "date") {

@@ -8,12 +8,10 @@ import { fromWebview, isDetailed, WebviewSave } from "./adr/webview";
 import { createAdr, writeAdr, WriteResult, WriteVerificationError } from "./adr/write";
 import {
 	adrTemplatemarkdownContent,
-	EXTENSION_URI,
 	initialMarkdownContent,
 	readmeMarkdownContent,
 } from "./plugins/constants";
 import { cleanPathString, matchesMadrTitleFormat, slugifyTitle } from "./plugins/utils";
-import { WebPanel } from "./WebPanel";
 var _ = require("lodash");
 
 /**
@@ -167,23 +165,23 @@ export async function getAllChildRootFoldersAsStrings(rootFolderUri: vscode.Uri)
  * @param rootFolderUri The URI of the root folder where the ADR Directory should be initialized
  */
 export async function initializeAdrDirectory(rootFolderUri: vscode.Uri) {
+	const adrFolderUri = vscode.Uri.joinPath(rootFolderUri, getAdrDirectoryString());
 	if (!(await adrDirectoryExists(rootFolderUri))) {
-		const adrFolderUri = vscode.Uri.joinPath(rootFolderUri, getAdrDirectoryString());
 		await vscode.workspace.fs.createDirectory(adrFolderUri);
-		await fillAdrDirectory(adrFolderUri);
-		vscode.window.showInformationMessage("ADR Directory initialized.");
 	} else {
 		const selection = await vscode.window.showInformationMessage(
-			"The ADR Directory already exists. Do you want to fill the directory with boilerplate Markdown files?",
+			"The ADR Directory already exists. Do you want to add the boilerplate Markdown files? Files that already exist are kept.",
 			"Yes",
 			"Cancel"
 		);
-		if (selection === "Yes") {
-			const adrFolderUri = vscode.Uri.joinPath(rootFolderUri, getAdrDirectoryString());
-			await fillAdrDirectory(adrFolderUri);
-			vscode.window.showInformationMessage("ADR Directory initialized.");
+		if (selection !== "Yes") {
+			return;
 		}
 	}
+	const kept = await fillAdrDirectory(adrFolderUri);
+	vscode.window.showInformationMessage(
+		kept.length === 0 ? "ADR Directory initialized." : `ADR Directory initialized. Kept the existing ${kept.join(", ")}.`
+	);
 }
 
 /**
@@ -237,23 +235,36 @@ async function createAdrDirectory(folderUri: vscode.Uri) {
 }
 
 /**
- * Fills the specified directory with README, an ADR template and a sample ADR.
+ * Adds a README, an ADR template and a sample ADR to the specified directory. A file that
+ * already exists is never overwritten.
  * @param folderUri The URI of the directory to be filled
+ * @returns The names of the files that already existed and were kept
  */
-export async function fillAdrDirectory(folderUri: vscode.Uri) {
-	await createMarkdownFile(folderUri, "0000-use-markdown-architectural-decision-records.md", initialMarkdownContent);
-	await createMarkdownFile(folderUri, "README.md", readmeMarkdownContent);
-	await createMarkdownFile(folderUri, "adr-template.md", adrTemplatemarkdownContent);
+export async function fillAdrDirectory(folderUri: vscode.Uri): Promise<string[]> {
+	const files: [string, string][] = [
+		["0000-use-markdown-architectural-decision-records.md", initialMarkdownContent],
+		["README.md", readmeMarkdownContent],
+		["adr-template.md", adrTemplatemarkdownContent],
+	];
+	const kept: string[] = [];
+	for (const [name, content] of files) {
+		const fileUri = vscode.Uri.joinPath(folderUri, name);
+		if (await exists(fileUri)) {
+			kept.push(name);
+		} else {
+			await vscode.workspace.fs.writeFile(fileUri, new TextEncoder().encode(content));
+		}
+	}
+	return kept;
 }
 
-/**
- * Creates a Markdown file in the specified URI with the specified name and content.
- * @param folderUri The URI of the folder in which the Markdown file should be created
- * @param name The name of the Markdown file
- * @param content The content of the Markdown file
- */
-export async function createMarkdownFile(folderUri: vscode.Uri, name: string, content: string) {
-	await vscode.workspace.fs.writeFile(vscode.Uri.joinPath(folderUri, name), new TextEncoder().encode(content));
+async function exists(uri: vscode.Uri): Promise<boolean> {
+	try {
+		await vscode.workspace.fs.stat(uri);
+		return true;
+	} catch {
+		return false;
+	}
 }
 
 /**
@@ -321,7 +332,12 @@ export async function getMDsFromFolder(
 	const directory = await vscode.workspace.fs.readDirectory(folderUri);
 	for (const [name, type] of directory) {
 		if (type === vscode.FileType.File && matchesMadrTitleFormat(name)) {
-			const content = await vscode.workspace.fs.readFile(vscode.Uri.joinPath(folderUri, name));
+			let content: Uint8Array;
+			try {
+				content = await vscode.workspace.fs.readFile(vscode.Uri.joinPath(folderUri, name));
+			} catch {
+				continue; // gone since the folder was listed (a rename or delete); its event refreshes the list
+			}
 			adrs.push({
 				adr: new TextDecoder().decode(content),
 				fullPath: vscode.Uri.joinPath(folderUri, name).path,
@@ -337,11 +353,12 @@ export async function getMDsFromFolder(
  * Creates an ADR from the webview's Add form (basic or professional) and saves it as a new
  * file in the ADR directory.
  * @param sent The values the webview sends
+ * @returns The new file, or undefined if none was written
  */
-export async function createAdrFromWebview(sent: WebviewSave) {
+export async function createAdrFromWebview(sent: WebviewSave): Promise<vscode.Uri | undefined> {
 	// A new ADR starts from no fields at all; the form's values become the incoming fields.
 	const fields = fromWebview(sent, readAdr("").fields);
-	await saveMarkdownToAdrDirectory(createAdr(fields), fields.title);
+	return saveMarkdownToAdrDirectory(createAdr(fields), fields.title);
 }
 
 /** What a save did, for the panel to report. */
@@ -481,97 +498,49 @@ export async function renameAdrFile(uri: vscode.Uri, target: vscode.Uri): Promis
 }
 
 /**
- * Saves the specified Markdown string in the ADR Directory specified by the user
- * @param md The content of the Markdown file as a string
- * @param title The title of the ADR
+ * Writes a new ADR into the ADR directory of the folder the user picks (asked only when there's a
+ * choice), numbered after the highest ADR there. An existing file is never overwritten.
+ * @returns The new file, or undefined if nothing was written (the user has been told why, or cancelled)
  */
-async function saveMarkdownToAdrDirectory(md: string, title: string) {
-	if (!isWorkspaceOpened()) {
-		vscode.window.showErrorMessage("Please open a workspace folder to initialize ADR Directory");
-	} else {
-		if (isSingleRootWorkspace()) {
-			// Check if single-root folder is root folder of other root folders
-			if (treatAsMultiRoot() && (await containsOnlyRootFolders(getWorkspaceFolders()[0].uri))) {
-				const childRootFolder = await vscode.window.showQuickPick(
-					getAllChildRootFoldersAsStrings(getWorkspaceFolders()[0].uri),
-					{ title: "Choose the folder to save the ADR to:" }
-				);
-				if (childRootFolder) {
-					const childRootFolderUri = vscode.Uri.joinPath(getWorkspaceFolders()[0].uri, childRootFolder);
-					if (!(await adrDirectoryExists(childRootFolderUri))) {
-						await createAdrDirectory(childRootFolderUri);
-					}
-					const fileName = `${_.padStart(
-						(await getHighestAdrNumber(childRootFolderUri)) + 1,
-						4,
-						"0"
-					)}-${slugifyTitle(title)}.md`;
-					const fileUri = vscode.Uri.joinPath(
-						getWorkspaceFolders()[0].uri,
-						childRootFolder,
-						getAdrDirectoryString(),
-						fileName
-					);
-					await vscode.workspace.fs.writeFile(fileUri, new TextEncoder().encode(md));
-					WebPanel.createOrShow(EXTENSION_URI, "main");
-					// Show success message and potentially open file in separate editor
-					const open = await vscode.window.showInformationMessage(
-						"ADR created. Do you want to open the Markdown file?",
-						"Yes",
-						"Cancel"
-					);
-					if (open === "Yes") {
-						vscode.window.showTextDocument(await vscode.workspace.openTextDocument(fileUri));
-					}
-				}
-			} else {
-				// "Real" single-root workspace
-				if (!(await adrDirectoryExists(getWorkspaceFolders()[0].uri))) {
-					await createAdrDirectory(getWorkspaceFolders()[0].uri);
-				}
-				const fileName = `${_.padStart(
-					(await getHighestAdrNumber(getWorkspaceFolders()[0].uri)) + 1,
-					4,
-					"0"
-				)}-${slugifyTitle(title)}.md`;
-				const fileUri = vscode.Uri.joinPath(getWorkspaceFolders()[0].uri, getAdrDirectoryString(), fileName);
-				await vscode.workspace.fs.writeFile(fileUri, new TextEncoder().encode(md));
-				// Show success message and potentially open file in separate editor
-				const open = await vscode.window.showInformationMessage(
-					"ADR created successfully. Do you want to open the Markdown file?",
-					"Yes",
-					"Cancel"
-				);
-				if (open === "Yes") {
-					vscode.window.showTextDocument(await vscode.workspace.openTextDocument(fileUri));
-				}
-			}
-		} else {
-			// Multi-root workspace
-			const destinationFolder = await vscode.window.showWorkspaceFolderPick();
-			if (destinationFolder) {
-				if (!(await adrDirectoryExists(destinationFolder.uri))) {
-					await createAdrDirectory(destinationFolder.uri);
-				}
-				const fileName = `${_.padStart(
-					(await getHighestAdrNumber(destinationFolder.uri)) + 1,
-					4,
-					"0"
-				)}-${slugifyTitle(title)}.md`;
-				const fileUri = vscode.Uri.joinPath(destinationFolder.uri, getAdrDirectoryString(), fileName);
-				await vscode.workspace.fs.writeFile(fileUri, new TextEncoder().encode(md));
-				// Show success message and potentially open file in separate editor
-				const open = await vscode.window.showInformationMessage(
-					"ADR created. Do you want to open the Markdown file?",
-					"Yes",
-					"Cancel"
-				);
-				if (open === "Yes") {
-					vscode.window.showTextDocument(await vscode.workspace.openTextDocument(fileUri));
-				}
-			}
-		}
+async function saveMarkdownToAdrDirectory(md: string, title: string): Promise<vscode.Uri | undefined> {
+	const root = await chooseAdrRoot();
+	if (!root) {
+		return undefined;
 	}
+	if (!(await adrDirectoryExists(root))) {
+		await createAdrDirectory(root);
+	}
+	const fileName = `${_.padStart(String((await getHighestAdrNumber(root)) + 1), 4, "0")}-${slugifyTitle(title)}.md`;
+	const fileUri = vscode.Uri.joinPath(root, getAdrDirectoryString(), fileName);
+	try {
+		await vscode.workspace.fs.stat(fileUri);
+		vscode.window.showErrorMessage(`The ADR was not created: "${fileName}" already exists.`);
+		return undefined;
+	} catch {
+		// No such file: the name is free.
+	}
+	await vscode.workspace.fs.writeFile(fileUri, new TextEncoder().encode(md));
+	return fileUri;
+}
+
+/** The folder whose ADR directory a new ADR goes into; asks when the workspace offers a choice. */
+async function chooseAdrRoot(): Promise<vscode.Uri | undefined> {
+	if (!isWorkspaceOpened()) {
+		vscode.window.showErrorMessage("Open a workspace folder to create an ADR.");
+		return undefined;
+	}
+	if (!isSingleRootWorkspace()) {
+		return (await vscode.window.showWorkspaceFolderPick())?.uri;
+	}
+	const root = getWorkspaceFolders()[0].uri;
+	// A single folder made of other root folders: the ADR goes into one of those.
+	if (treatAsMultiRoot() && (await containsOnlyRootFolders(root))) {
+		const child = await vscode.window.showQuickPick(getAllChildRootFoldersAsStrings(root), {
+			title: "Choose the folder to save the ADR to:",
+		});
+		return child ? vscode.Uri.joinPath(root, child) : undefined;
+	}
+	return root;
 }
 
 /**

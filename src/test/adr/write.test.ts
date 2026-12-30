@@ -450,6 +450,27 @@ describe("conflicts and unsupported formats", () => {
 	});
 });
 
+describe("text the writer has no reason to change (audit 2026-12)", () => {
+	test("a tab after a MADR 2 metadata bullet marker", () => {
+		const text = lines("# T", "", "*\tStatus: accepted", "", "## Context and Problem Statement", "", "C");
+		expect(edit(text, (f) => (f.status = "rejected")).text).toBe(lines("# T", "", "*\tStatus: rejected", "", "## Context and Problem Statement", "", "C"));
+	});
+
+	test("clearing a section keeps a comment in it, and so its heading", () => {
+		const text = lines("# T", "", "## Context and Problem Statement", "", "Some context.", "", "<!-- reviewed by legal -->", "", "## Considered Options", "", "* A");
+		expect(edit(text, (f) => (f.contextAndProblemStatement = "")).text).toBe(
+			lines("# T", "", "## Context and Problem Statement", "", "<!-- reviewed by legal -->", "", "## Considered Options", "", "* A")
+		);
+	});
+
+	test("an unquoted chosen option renamed to a name that starts with a quote gets quotes", () => {
+		const text = lines("# T", "", "## Considered Options", "", "* A", '* "Big" option', "", "## Decision Outcome", "", "Chosen option: A, because it is best.");
+		const result = edit(text, (f) => (f.decisionOutcome.chosenOption = '"Big" option'));
+		expect(result.text).toContain('Chosen option: “"Big" option”, because it is best.');
+		expect(readAdr(result.text).fields.decisionOutcome.chosenOption).toBe('"Big" option');
+	});
+});
+
 describe("an option without a title (audit 2026-12)", () => {
 	const text = lines(
 		"# T",
@@ -583,6 +604,21 @@ describe("MADR 2 Positive/Negative Consequences", () => {
 		const empty = split.replace("* fast\n\n", "");
 		const r = edit(empty, (f) => f.decisionOutcome.consequences.unshift({ kind: "good", text: "fast" }));
 		expect(r.text).toBe(split);
+	});
+});
+
+describe("Considered Options written as text", () => {
+	const text = lines("# T", "", "## Considered Options", "", "**Group**", "", "* A", "* B", "", "## Decision Outcome", "", "A.");
+
+	test("text that stays grouped is written", () => {
+		const r = edit(text, (f) => (f.consideredOptionsText = "**Group**\n\n* A\n* C"));
+		expect(r.text).toContain("**Group**\n\n* A\n* C\n\n## Decision Outcome");
+	});
+
+	// Known issue (found by src/test/webview/single-edits.test.ts, 2026-12): the written section reads
+	// back as option fields, not as text, so the save's check refuses it. Nothing is written.
+	test("text that becomes one plain list is refused for now", () => {
+		expect(() => edit(text, (f) => (f.consideredOptionsText = "* A\n* B"))).toThrow(/would not have produced the intended consideredOptionsText/);
 	});
 });
 

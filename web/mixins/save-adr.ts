@@ -43,6 +43,9 @@ export default defineComponent({
 				["More Information", this.technicalStory],
 				["Known Tech Debt", any(this.knownTechDebt)],
 				["Links", any(this.links)],
+				["TC status", this.tc?.status],
+				["TC related decisions", any(this.tc?.related)],
+				["TC signals note", this.tc?.signals?.note],
 			];
 			return hidden.filter(([, value]) => Boolean(value)).map(([name]) => name);
 		},
@@ -136,6 +139,12 @@ export default defineComponent({
 				// values, to reload silently if there are no unsaved edits.
 				case "fileChanged": {
 					this.sendMessage("currentEdits", JSON.stringify({ adr: this.savePayload() }));
+					break;
+				}
+				// Same fields, file format as it is now (after an upgrade, say).
+				case "fileInfo": {
+					this.format = message.format;
+					this.frontmatterProblems = message.frontmatterProblems;
 					break;
 				}
 				case "fileStatus": {

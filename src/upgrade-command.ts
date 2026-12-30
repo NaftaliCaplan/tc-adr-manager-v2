@@ -26,12 +26,24 @@ class PreviewProvider implements vscode.TextDocumentContentProvider {
 	provideTextDocumentContent(uri: vscode.Uri): string {
 		return this.texts.get(uri.toString()) ?? "";
 	}
+
+	/** Frees a preview's text once VS Code closes its document. */
+	forget(uri: vscode.Uri) {
+		this.texts.delete(uri.toString());
+	}
 }
 
 const previews = new PreviewProvider();
 
 export function registerUpgradePreviews(context: vscode.ExtensionContext) {
-	context.subscriptions.push(vscode.workspace.registerTextDocumentContentProvider(PREVIEW_SCHEME, previews));
+	context.subscriptions.push(
+		vscode.workspace.registerTextDocumentContentProvider(PREVIEW_SCHEME, previews),
+		vscode.workspace.onDidCloseTextDocument((doc) => {
+			if (doc.uri.scheme === PREVIEW_SCHEME) {
+				previews.forget(doc.uri);
+			}
+		})
+	);
 }
 
 /** Whether to apply the upgrade of the ADR at `uri` to `upgraded`; the default shows a diff and asks. */

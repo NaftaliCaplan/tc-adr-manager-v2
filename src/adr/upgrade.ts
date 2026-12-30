@@ -163,13 +163,18 @@ class Upgrade {
 
 	// ---- MADR 2 consequences ---------------------------------------------------------------
 
-	/** Positive/Neutral/Negative sections → one `### Consequences` list in their place, in file order. */
+	/**
+	 * Positive/Neutral/Negative sections → one `### Consequences` list in their place, in file
+	 * order. Their HTML comments go above the list, in order: between items they'd split the list.
+	 */
 	private mergeConsequences(body: LineEdits) {
 		const split = this.before.sections.filter((s) => s.role && SPLIT_KIND[s.role]);
 		const items: string[] = [];
+		const comments: string[] = [];
 		let marker: string | undefined;
 		for (const info of split) {
 			const section = body.section(info.heading);
+			section.blocks.filter((b) => b.kind === "comment").forEach((b) => comments.push(body.text(b.start, b.end)));
 			const content = section.blocks.filter(isContent);
 			if (section.children.length > 0 || content.some((b) => b.kind !== "list") || content.length > 1) {
 				refuse(`"${section.title}" holds more than one bulleted list; merge it into Consequences by hand`);
@@ -182,8 +187,8 @@ class Upgrade {
 				marker = marker ?? item.marker;
 				const lines = body.lines(item.start, item.end);
 				const first = lines[0];
-				const rest = first.slice(item.contentIndent);
-				lines[0] = first.slice(0, item.indent) + marker + first.slice(item.indent + item.marker.length, item.contentIndent) + `${PREFIX[SPLIT_KIND[info.role!]!]}, because ${afterBecause(rest)}`;
+				const rest = first.slice(item.contentStart);
+				lines[0] = first.slice(0, item.indent) + marker + first.slice(item.indent + item.marker.length, item.contentStart) + `${PREFIX[SPLIT_KIND[info.role!]!]}, because ${afterBecause(rest)}`;
 				items.push(lines.join("\n"));
 			}
 		}
@@ -193,7 +198,8 @@ class Upgrade {
 		}));
 		const [first, ...others] = split.map((s) => body.section(s.heading));
 		others.forEach((s) => body.remove(s.start, s.end));
-		const block = items.length > 0 ? `### Consequences\n\n${items.join("\n")}\n` : "";
+		const parts = [...comments, ...(items.length > 0 ? [items.join("\n")] : [])];
+		const block = parts.length > 0 ? `### Consequences\n\n${parts.join("\n\n")}\n` : "";
 		body.replace(first.start, first.end, block);
 	}
 
@@ -253,6 +259,7 @@ class Upgrade {
 				body.remove(section.start, section.end);
 				body.insertAfter(body.section(decision.heading).end, ["### Consequences", ...content].join("\n"));
 			} else {
+				// Not reached today: a file is read as Nygard only with a Decision section (formats/detect.ts).
 				refuse("the ADR has Consequences but no Decision section to put them under");
 			}
 		}

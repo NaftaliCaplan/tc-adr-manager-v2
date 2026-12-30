@@ -149,7 +149,7 @@
 				},
 				{
 					"command": "vscode-adr-manager.upgradeToMadr4",
-					"when": "editorLangId == markdown"
+					"when": "editorLangId == markdown && resourceFilename =~ /^\\d{4}((-|_)[^\\s-_?*:\"<>|\\/]+)+.md$/"
 				}
 			],
 			"editor/context": [
@@ -247,6 +247,7 @@
 		"glob": "^8.0.1",
 		"jest-environment-jsdom": "^28.1.2",
 		"postcss-import": "^14.1.0",
+		"puppeteer-core": "^24.43.1",
 		"rollup-plugin-esbuild": "^4.9.1",
 		"rollup-plugin-external-globals": "^0.6.1",
 		"rollup-plugin-filesize": "^9.1.2",

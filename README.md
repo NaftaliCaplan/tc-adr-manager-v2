@@ -6,7 +6,7 @@ TC-ADR Manager brings [MADR 4.0](https://adr.github.io/madr/) Architectural Deci
 
 Most teams write ADRs and forget them. TC-ADR Manager makes them actionable:
 
-- **Create and edit MADR 4.0 ADRs** in a structured webview — no raw Markdown required
+- **Create and edit MADR 4.0 ADRs** in a structured webview — no raw Markdown required. Older MADR 2.x/3.x ADRs are edited in their own format, and any older ADR can be upgraded to MADR 4.0
 - **Annotate decisions with Technical Credit** — record the benefit, conditions, confidence level, and observable signals that tell you whether the value is being realised
 - **TC Dashboard sidebar** — see all annotated decisions across your workspace at a glance, grouped by category with confidence indicators
 - **Real-time linting** — catch malformed ADRs as you type, including MADR 4.0 bullet-format rules for Consequences and Pros/Cons sections
@@ -28,7 +28,7 @@ The Track B (storage) stream adds a further dimension: **Technical Credit annota
 
 ### What are we starting from?
 
-This extension is based on the existing [ADR Manager](https://github.com/adr/adr-manager) web application (University of Stuttgart). It reuses the MADR parser, core ADR data model, and lessons from a prior usability evaluation, then migrates everything to MADR 4.0 and adds IDE-native editing via the VS Code Extension API.
+This extension is based on the existing [ADR Manager](https://github.com/adr/adr-manager) web application (University of Stuttgart). It started from that project's MADR parser, data model and usability evaluation, moved everything to MADR 4.0 and added IDE-native editing via the VS Code Extension API. The parser has since been replaced by a reader that opens hand-written and older-format ADRs and saves only what was edited ([ADR-0008](docs/decisions/0008-tolerant-reader-and-edit-in-place-writer.md), [ADR-0009](docs/decisions/0009-read-older-adr-formats-by-traits-and-save-them-in-their-own-format.md)).
 
 ### Research Questions
 
@@ -73,11 +73,13 @@ Or in VS Code: **Extensions → ··· → Install from VSIX…**
 ## Testing
 
 ```bash
-npm test              # Jest unit suite (82 tests)
-npm run lint          # ESLint on src/
+npm test                # compiles, lints, type-checks the webview, then runs the Jest suites
+npm run lint            # ESLint on src/ and web/
+npm run typecheck:web   # vue-tsc on the webview (web/)
+npm run test:smoke -- 1.67.0 stable   # opens, saves and upgrades the test ADRs in real VS Code
 ```
 
-Tests cover the MADR parser, TC annotation serialisation/deserialisation, YAML frontmatter round-trips, and ADR validation logic. All 82 tests must pass before merging to `main`.
+The Jest suites cover the ADR reader, writer, upgrade and linter (including property tests and a public corpus of real ADRs, each saved without edits byte for byte), the extension's save and Add ADR flows against a mocked VS Code, and the TC annotations. The webview tests (`src/test/webview/`) open the built editor pages in headless Chrome or Edge, connected to the extension's real panel code, and type, click and save like a user; they need a built webview (`npm run compile-web`, or F5's watcher) and an installed Chrome or Edge (or `CHROME_PATH`), and are skipped without a browser outside CI. `npm run test:local` runs the corpus checks on private ADRs, if you have any. CI runs the lint, type-check, Jest, packaging and smoke checks on Linux, Windows and macOS with Node 22 and 24 (macOS is allowed to fail, since GitHub often has no macOS runner free).
 
 To generate a coverage report:
 
@@ -144,42 +146,43 @@ As of now, the following commands are supported by this extension:
 Every listed ADR opens, including hand-written ones that don't follow the MADR 4.0 template exactly (hard-wrapped bullets, extra sections, free-form outcomes). Saving from the editor changes only the parts you edited and leaves the rest of the file byte for byte as it was. Sections the editor doesn't know about, such as `## Follow-up` notes, are never touched. If the file changed on disk since you opened it, the fields that changed in both places are skipped, and a warning offers to reload.
 
 - `Add New ADR`: Opens a webview panel where the user can add a new ADR using the MADR template(s) provided by the extension. The user can choose between:
-  - **Basic template** — required fields only (title, context, options, decision outcome)
-  - **Professional template** — all MADR 4.0 fields including YAML frontmatter (`status`, `date`, `decision-makers`, `consulted`, `informed`), decision drivers, pros/neutral/cons arguments per option, consequences (Good/Bad), confirmation, more information, links, and full TC annotation fields
+  - **Basic template** — the required MADR fields (title, context, considered options, decision outcome) and the core TC fields
+  - **Professional template** — all MADR 4.0 fields including YAML frontmatter (`status`, `date`, `decision-makers`, `consulted`, `informed`), decision drivers, pros/neutral/cons arguments per option, consequences (Good/Neutral/Bad), confirmation, more information, links, and full TC annotation fields
 
   The toggle between basic and professional mode preserves all entered data — switching modes does not lose any field values. The extension chooses the default template according to the user's preferences configured in settings.<br/>
   If the user is working in a multi-root workspace (or a multi-root-like workspace), the extension will ask the user in which ADR Directory of which root folder the newly created ADR should be saved to.
 
-- `Open ADR Manager On This File`: Only when a Markdown file is open: Prompts the extension to view the Markdown file using the MADR template(s) provided by the extension.<br/>
+- `Open ADR Manager on This File`: Only when a Markdown file is open: Prompts the extension to view the Markdown file using the MADR template(s) provided by the extension.<br/>
 This command is not bound to the ADR Directory, i.e., the user may execute this command on an ADR even if it's not located inside of (an) ADR Directory.<br/>
-This command only works if the content of the Markdown file conforms to MADR.
+Any ADR opens (MADR 4.0, 3.x, 2.x or Nygard); parts the editor can't show as fields are kept as written.
 
-- `Upgrade to MADR 4.0`: Only when a Markdown file is open (or from the context menus): converts a MADR 2.x, MADR 3.x or Nygard ADR to MADR 4.0. A diff of every change is shown first, and nothing is written until you click Apply. The rest of the file is kept as written, and the upgrade can be undone. ADRs with a shape the upgrade can't convert safely are refused with the reason. The same command is offered by a button in the ADR Manager's format note.
+- `Upgrade to MADR 4.0`: Only when a Markdown file is open (or from the context menus): converts a MADR 2.x, MADR 3.x or Nygard ADR to MADR 4.0. A diff of every change is shown first, and nothing is written until you click Apply. The rest of the file is kept as written. If the file is open in a text editor, Undo there reverts the upgrade. ADRs with a shape the upgrade can't convert safely are refused with the reason. The same command is offered by a button in the ADR Manager's format note.
 
 - `Change ADR Directory`: Upon executing this command, the extension will ask the user to enter a new path to the ADR Directory. This path must be a path relative to the root folder(s).<br/>
 Alternatively, this can be configured in the user/workspace settings.
 
 - `Initialize ADR Directory`: Upon running this command, the extension will generate the ADR Directory specified in the settings. In addition, the files "0000-use-markdown-architectural-decision-records.md", "adr-template.md" and "README.md" are created inside the ADR Directory as boilerplate. <br/>
-If the ADR Directory already exists in the workspace folder, the extension will ask the user if he wants to generate the boilerplate files or not.<br/>
+If the ADR Directory already exists in the workspace folder, the extension asks whether to add the boilerplate files. A file that already exists is never overwritten: it is kept, and the message names it.<br/>
 If the user is working in a multi-root workspace (or  a multi-root-like workspace), the extension will ask the user for the root folder in which the ADR Directory should be initialized.
 
 ### TC Annotations
 
 Technical Credit (TC) annotations capture the long-term architectural value a decision creates — the opposite of technical debt. They live in the YAML front-matter of an ADR, prefixed `tc-` to avoid collision with standard MADR fields.
 
-The schema defines four **core** fields shown in both basic and professional mode, plus two **extended** fields shown in professional mode only:
+The schema defines five **core** fields shown in both basic and professional mode, plus **extended** fields shown in professional mode only:
 
 | Field | Mode | Description |
 |---|---|---|
 | `tc-benefit` | Both | Free text describing the long-term advantage the decision creates. Requires `tc-category` alongside. |
 | `tc-category` | Both | Single tag from the TC taxonomy (e.g. `abstraction`, `modularity`, `api-stability`, `automation`, `compliance-readiness`, `knowledge-preservation`, `configurability`, `observability`, `reusability`). |
 | `tc-conditions` | Both | Free text describing under what circumstances the benefit will materialise. |
-| `tc-signals` | Both | List of observable-signal tags (e.g. `interface-stability`, `reduced-change-scope`, `defect-reduction`) plus an optional free-text note. |
+| `tc-signals` | Both | List of observable-signal tags (e.g. `interface-stability`, `reduced-change-scope`, `defect-reduction`). |
+| `tc-signals-note` | Pro only | Optional free text: what to check for these signals, and when. |
 | `tc-confidence` | Both | Ordinal value 1–5 (1 speculative · 2 low · 3 moderate · 4 high · 5 evidenced). |
 | `tc-status` | Pro only | Enum updated over the ADR lifecycle: `anticipated`, `realised`, `partial`, `not-yet-assessable`, `failed`. |
 | `tc-related` | Pro only | List of related ADR references, e.g. `[ADR-003, ADR-011]`, capturing TC compounding across decisions. |
 
-When opening an ADR in the webview, TC annotation fields are surfaced alongside the standard MADR sections. The form respects the basic vs. professional mode setting — basic mode only shows the four core fields.
+When opening an ADR in the webview, TC annotation fields are surfaced alongside the standard MADR sections. The form respects the basic vs. professional mode setting — basic mode only shows the five core fields. Values outside the built-in lists are kept, and the linter marks them as information.
 
 ### TC Dashboard
 
@@ -195,33 +198,21 @@ Clicking an ADR in the dashboard opens the file directly in the editor. The dash
 
 As of now, this extension contributes the following menus:
 
-- `Explorer Context Menu`: When right-clicking on an ADR Directory (or any directory along the way to the ADR Directory), the extension will display the option `Open ADR Manager` which executes the command with the same name.<br/>
-When right-clicking on a Markdown file that follows the naming convention of MADR, the extension will display the option `View in ADR Manager`, opening the webview to view (and edit) the ADR using the template(s) provided by the extension. The same files also offer `Upgrade to MADR 4.0`.
+- `Explorer Context Menu`: When right-clicking on a folder whose name is part of the ADR Directory's path, the extension will display the option `Open ADR Manager` which executes the command with the same name. With the default `docs/decisions`, that is any folder named `docs` or `decisions`, wherever it is.<br/>
+When right-clicking on a Markdown file that follows the naming convention of MADR, the extension will display the option `Open ADR Manager on This File`, opening the webview to view (and edit) the ADR using the template(s) provided by the extension. The same files also offer `Upgrade to MADR 4.0`.
 
 - `Editor Context Menu`: When right-clicking inside a Markdown file that follows the naming convention of MADR, the extension will display the option `Upgrade to MADR 4.0`.
 
 ### Linting
 
-As of now, this extension provides linting for potential ADR files for the following cases:
+ADR files (named `NNNN-title.md`) are checked as you edit them, with the same reading the ADR Manager uses, so the marks agree with what its editor shows and with the [authoring guide](templates/adr-authoring-guide.md). Each ADR is checked against its own format (MADR 4.0, 3, 2 or Nygard). Turn this off with `adrManager.showDiagnostics`.
 
-**Required-section checks** (both MADR 2.x and 4.0):
+- **Missing or empty sections:** 'Context and Problem Statement', 'Considered Options' and 'Decision Outcome' (Nygard: 'Status', 'Context', 'Decision' and 'Consequences'). Consequences, Confirmation and More Information are marked only when present but empty. A section holding only a comment counts as empty.
+- **Bullets:** a consequence or an option's pro/con that doesn't start with `Good, because`, `Neutral, because` or `Bad, because` (a qualifier such as `Bad/deferred, because` is fine), since it isn't counted as good, neutral or bad. MADR 2 Positive/Negative sections and Nygard consequences are written without a prefix and aren't checked.
+- **What the editor can't use:** a chosen option that isn't one of the considered options, a Pros and Cons heading that matches no option, a second section of the same kind, a list section that isn't a bulleted list, and frontmatter it can't edit (YAML anchors, aliases or tags).
+- **Technical Credit:** a `tc-category`, `tc-signals` or `tc-status` value that isn't a built-in one (shown as information: other values are allowed), and a `tc-confidence` outside 1 to 5.
 
-- If there is no header for the title
-- If there is no subheader for the required fields of an ADR, i.e. if there is no subheader for 'Context and Problem Statement', 'Considered Options' or 'Decision Outcome'
-- If a required section (excluding the title) is empty
-- If headings or subheadings are not written in title case
-- If the chosen option is not listed in the list of considered options
-
-**MADR 4.0 optional-section checks** (warnings only when the section is present but empty):
-
-- If the `### Consequences` section is present but contains no content
-- If the `### Confirmation` section is present but contains no content
-- If the `## More Information` section is present but contains no content
-
-**MADR 4.0 bullet-format checks**:
-
-- If a bullet inside `### Consequences` does not start with `Good, because` or `Bad, because`
-- If a bullet inside a Pros/Cons option subsection does not start with `Good, because`, `Neutral, because`, or `Bad, because`
+Heading case isn't checked: the guide accepts any case.
 
 ### Snippets
 
@@ -254,8 +245,7 @@ Known limitations as of this release:
 - **Edited as text, not as fields**: a Considered Options section that isn't one plain list (e.g. bold group labels), and a Decision Outcome without a `Chosen option:` line, are edited as text boxes. Picking an option in such an ADR adds a `Chosen option:` line.
 - **Consequence bullets without a label** (no `Good`, `Neutral` or `Bad, because`) are kept as written, but can only be changed in the text editor.
 - **Known Tech Debt** items can be edited in the professional editor only, and there is no "resolved" marker yet.
-- **TC taxonomy is not checked yet**: TC values outside the documented taxonomy (e.g. an unknown `tc-category`) are kept as written, with no warning. Editor diagnostics for TC values are planned.
 - **Frontmatter with YAML errors** is read-only in the ADR Manager until it is fixed in the text editor; the rest of the ADR can still be edited.
 - **ADR Directory scope**: the TC Dashboard and ADR list only include ADRs in the configured ADR Directory. ADRs stored elsewhere in the workspace are not included.
-- **Consulted / Informed not editable in basic mode**: these MADR 4.0 frontmatter fields are only visible and editable in professional mode. They are kept when saving from basic mode.
+- **Fields hidden in basic mode**: Status, Date, Decision-makers, Consulted, Informed, Decision Drivers, option descriptions, pros and cons, Consequences, Confirmation, More Information, Known Tech Debt, Links and the extended TC fields are edited in professional mode only. They are kept when saving from basic mode, and a note lists the ones the open ADR has.
 - **Text-editor typing isn't followed live**: the ADR Manager picks up changes to the open ADR's file when the file is saved (or changed by another tool), not while it is being typed.

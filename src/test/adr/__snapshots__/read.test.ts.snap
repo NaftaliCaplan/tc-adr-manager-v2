@@ -3571,12 +3571,42 @@ history is kept by importing it with \`git subtree\`.",
           "title": "Sidecar file (e.g. \`0001-use-rest.tc.yaml\` next to the MADR file)",
         },
         Object {
-          "args": Array [],
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "invisible in rendered markdown",
+            },
+            Object {
+              "kind": "bad",
+              "text": "not machine-parseable without a custom parser",
+            },
+            Object {
+              "kind": "bad",
+              "text": "no standard schema or type system for comment-embedded data",
+            },
+            Object {
+              "kind": "bad",
+              "text": "invisible to human readers without rendering the source",
+            },
+          ],
           "description": "",
           "title": "Inline HTML comments in the markdown body",
         },
         Object {
-          "args": Array [],
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "all TC data is queryable in one place",
+            },
+            Object {
+              "kind": "bad",
+              "text": "TC data is decoupled from the individual decision file — they can drift out of sync",
+            },
+            Object {
+              "kind": "bad",
+              "text": "the registry becomes a merge conflict hotspot in team workflows",
+            },
+          ],
           "description": "",
           "title": "A separate TC registry file per workspace",
         },
@@ -3648,6 +3678,10 @@ Where should TC annotation fields be stored within a MADR file?",
       "options.0.heading 49:4-49:20",
       "options.1.args [59,63) x4",
       "options.1.heading 57:4-57:16",
+      "options.2.args [66,70) x4",
+      "options.2.heading 64:4-64:45",
+      "options.3.args [73,76) x3",
+      "options.3.heading 71:4-71:45",
       "outcome.chosen 32:16-32:32",
       "outcome.confirmation 45:0-45:418",
       "outcome.consequences [36,42) x6",
@@ -3658,20 +3692,8 @@ Where should TC annotation fields be stored within a MADR file?",
       "yaml.decision-makers",
       "yaml.status",
     ],
-    "unrecognised": Array [
-      "Inline HTML comments",
-      "Separate TC registry file per workspace",
-    ],
-    "warnings": Array [
-      Object {
-        "line": 64,
-        "message": "\\"Inline HTML comments\\" in Pros and Cons doesn't match any considered option",
-      },
-      Object {
-        "line": 71,
-        "message": "\\"Separate TC registry file per workspace\\" in Pros and Cons doesn't match any considered option",
-      },
-    ],
+    "unrecognised": Array [],
+    "warnings": Array [],
   },
   "repo/0006-use-vue3-for-webview-ui.md": Object {
     "fields": Object {
@@ -4125,7 +4147,14 @@ The code is in \`src/adr/\`, pure TypeScript without VS Code imports:
         "Supersedes [ADR-0007](0007-use-regex-post-processing-to-extract-consequences,-confirmation,-and-more-information.md)",
         "Builds on [ADR-0001](0001-tc-annotations-stored-in-yaml-frontmatter.md)",
       ],
-      "moreInformation": "Each module in \`src/adr/\` documents its part of the design at the top of the file. Rules for writing ADRs that read cleanly are in \`templates/adr-authoring-guide.md\`.",
+      "moreInformation": "Each module in \`src/adr/\` documents its part of the design at the top of the file. Rules for writing ADRs that read cleanly are in \`templates/adr-authoring-guide.md\`.
+
+Later changes (2026-12-28), with the decision above unchanged:
+
+* \`formats/madr4.ts\` is now \`formats/body.ts\`, which reads every format ([ADR-0009](0009-read-older-adr-formats-by-traits-and-save-them-in-their-own-format.md)).
+* The public corpus has grown to 53 files; all of them still save without edits byte for byte.
+* MADR 2 metadata bullets became editable with ADR-0009. Nygard ADRs stay read-only until upgraded, so the pairs-of-edits test skips them.
+* The linter reads ADRs with the same reader ([ADR-0010](0010-lint-adrs-with-the-shared-reader.md)).",
       "status": "accepted",
       "tc": Object {
         "benefit": "ADRs written by hand, by AI assistants or by other tools open and save without losing text, and features built on top (lint, tech debt, reviews) read and change fields without touching parsing or file layout.",
@@ -4150,8 +4179,8 @@ The code is in \`src/adr/\`, pure TypeScript without VS Code imports:
     "slots": Array [
       "context 21:0-23:87",
       "drivers [27,32) x5",
-      "links [92,94) x2",
-      "moreInformation 88:0-88:166",
+      "links [99,101) x2",
+      "moreInformation 88:0-95:100",
       "options [35,38) x3",
       "options.0.args [68,71) x3",
       "options.0.heading 66:4-66:44",
@@ -4259,7 +4288,7 @@ How should the extension read and save ADRs written in the older formats people 
       ],
       "decisionOutcome": Object {
         "chosenOption": "Format traits read by one shared reader",
-        "confirmation": "\`src/test/adr/read.test.ts\` (\\"older formats\\") covers each trait on pattern fixtures (\`madr2-technical-story.md\`, \`madr3-deciders.md\`, \`nygard-superseded.md\`) and on the JabRef and study ADRs. The corpus suites check no-op saves of every file, and single-field edits on every file must be written (MADR 2 fixtures included); only a list-versus-text mismatch in Consequences may be skipped. \`src/test/adr/write.test.ts\` (\\"MADR 2 metadata bullets\\", \\"MADR 2 Positive/Negative Consequences\\", \\"Consequences written as text\\") covers the writer's paths, including the reported cases. \`src/test/adr/upgrade.test.ts\` upgrades every older-format corpus file and checks that the result reads as MADR 4.0, that a no-op save then changes nothing and a second upgrade reports \\"already MADR 4.0\\"; snapshots cover six files, and the refusals have their own cases. The smoke test (\`src/smoke/save.ts\`) runs the command in VS Code: apply, cancel, an ADR that is already MADR 4.0, and a file with unsaved changes.",
+        "confirmation": "\`src/test/adr/read.test.ts\` (\\"older formats\\") covers each trait on pattern fixtures (\`madr2-technical-story.md\`, \`madr3-deciders.md\`, \`nygard-superseded.md\`) and on a JabRef ADR; the study ADRs are covered by the corpus snapshot of what is read. The corpus suites check no-op saves of every file, and single-field edits on every file must be written (MADR 2 fixtures included). Only these may be skipped: a list-versus-text mismatch in Consequences, Nygard files (read-only) and a Considered Options section edited as text. \`src/test/adr/write.test.ts\` (\\"MADR 2 metadata bullets\\", \\"MADR 2 Positive/Negative Consequences\\", \\"Consequences written as text\\") covers the writer's paths, including the reported cases. \`src/test/adr/upgrade.test.ts\` upgrades every older-format corpus file and checks that the result reads as MADR 4.0, that a no-op save then changes nothing and a second upgrade reports \\"already MADR 4.0\\"; snapshots cover six files. Each refusal has its own case (metadata in both places, frontmatter with anchors or a YAML syntax error, extra text or a numbered list in Positive/Negative, Nygard Status or Consequences subsections), and \`upgrade-keeps-lines.test.ts\` checks that no line of the original is lost. The smoke test (\`src/smoke/save.ts\`) runs the upgrade in VS Code through the extension's test API with the confirmation answered automatically: apply, cancel, an ADR that is already MADR 4.0, and a file with unsaved changes. The diff preview and the Apply / Cancel message are checked by hand.",
         "consequences": Array [
           Object {
             "kind": "good",
@@ -4318,7 +4347,7 @@ Each parsed ADR carries \`traits\` (\`src/adr/model.ts\`):
 * The command \\"Upgrade to MADR 4.0\\" converts one file at a time, after a diff preview and a confirmation. It never invents Considered Options or a \`Chosen option:\` line. In detail (\`src/adr/upgrade.ts\`, \`src/upgrade-command.ts\`):
   * The upgrade edits the file in place like a save: metadata bullets or the Nygard Status section move to frontmatter, \`deciders\` becomes \`decision-makers\`, Positive/Neutral/Negative sections merge into one \`### Consequences\` list, and Nygard headings are renamed. Everything else stays byte for byte, line endings and BOM included.
   * The result is checked before it is shown: it must read as MADR 4.0 with the same field values as the original. If not, or if the file has a shape the upgrade doesn't handle (metadata both in bullets and in frontmatter, frontmatter with YAML errors, extra text inside a Positive/Negative section, a numbered consequence list, Nygard subsections), the upgrade is refused with the reason, and nothing is changed.
-  * The preview is VS Code's diff editor with a non-modal \\"Apply / Cancel\\" message, so the diff can be read before answering. If the file changed while the preview was open, Apply is refused. If the file has unsaved text-editor changes, the same question as for a save is asked first. The edit is a \`WorkspaceEdit\`, so it can be undone.
+  * The preview is VS Code's diff editor with a non-modal \\"Apply / Cancel\\" message, so the diff can be read before answering. If the file changed while the preview was open, Apply is refused. If the file has unsaved text-editor changes, the same question as for a save is asked first. The edit is a \`WorkspaceEdit\`, so if the file is open in a text editor, Undo there reverts it.
   * Entry points: the command palette (Markdown files), the editor and explorer context menus (same file-name rule as \\"View in ADR Manager\\"), and the button in the editor's format note.
   * Nygard statuses map to MADR's lowercase words (\`Accepted\` → \`accepted\`); \\"Superseded by …\\" becomes \`superseded\`, and the original line goes to More Information. Other status text is kept as written.
   * Positive/Negative bullets get a \`Good, because\` / \`Neutral, because\` / \`Bad, because\` prefix, and the bullet's first letter is lowercased when its first word is an ordinary capitalised word (\\"Faster builds\\" → \\"Good, because faster builds\\"). Acronyms and words such as \\"API\\" or \\"iOS\\" are kept.
@@ -4363,11 +4392,368 @@ Each parsed ADR carries \`traits\` (\`src/adr/model.ts\`):
       "options.2.args [97,100) x3",
       "options.2.heading 95:4-95:43",
       "outcome.chosen 40:16-40:55",
-      "outcome.confirmation 79:0-79:993",
+      "outcome.confirmation 79:0-79:1516",
       "outcome.consequences [67,76) x9",
       "outcome.explanation 40:66-63:238",
       "outcome.separator 40:56-40:66",
       "title 17:2-17:68",
+      "yaml.consulted",
+      "yaml.date",
+      "yaml.decision-makers",
+      "yaml.informed",
+      "yaml.status",
+      "yaml.tc-benefit",
+      "yaml.tc-category",
+      "yaml.tc-conditions",
+      "yaml.tc-confidence",
+      "yaml.tc-related",
+      "yaml.tc-schema-version",
+      "yaml.tc-signals",
+      "yaml.tc-signals-note",
+      "yaml.tc-status",
+    ],
+    "unrecognised": Array [],
+    "warnings": Array [],
+  },
+  "repo/0010-lint-adrs-with-the-shared-reader.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "there is one parser for the editor, the writer and the linter",
+            },
+            Object {
+              "kind": "good",
+              "text": "format detection comes for free",
+            },
+            Object {
+              "kind": "bad",
+              "text": "the linter's rules are tied to the reader's model",
+            },
+          ],
+          "description": "",
+          "title": "Build the linter on the shared reader",
+        },
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "it is a smaller change",
+            },
+            Object {
+              "kind": "bad",
+              "text": "format detection, lists and sections would be parsed a second time, and the two parsers would drift again",
+            },
+          ],
+          "description": "",
+          "title": "Fix the existing line-based linter",
+        },
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "there is no code to keep in step",
+            },
+            Object {
+              "kind": "bad",
+              "text": "missing sections and malformed bullets would be found only when the editor is opened",
+            },
+          ],
+          "description": "",
+          "title": "Drop the linter",
+        },
+      ],
+      "consideredOptionsText": "",
+      "consulted": Array [],
+      "contextAndProblemStatement": "The linter (\`src/diagnostics/\`) had its own line-by-line parser, separate from the reader of ADR-0008 and ADR-0009. The audit of 2026-12-28 found that the two disagreed: the linter split lines on \`\\\\n\` only, so a CRLF file got twice as many findings as the same file with LF endings (86 against 42 on the test corpus); it expected MADR 4 headings in every file, so MADR 2 and Nygard ADRs were marked as broken; it required title case in headings, which the authoring guide does not ask for (17 of the 42 findings); and a quick fix rewrote the title to title case.
+
+How should the linter decide what to mark?",
+      "date": "2026-12-28",
+      "decisionDrivers": Array [
+        "The editor marks must agree with what the ADR Manager shows for the same file",
+        "Each ADR is checked against its own format (ADR-0009)",
+        "Rules come from the authoring guide (\`templates/adr-authoring-guide.md\`), nothing stricter",
+        "Line endings must not change the result",
+      ],
+      "decisionMakers": Array [
+        "Naftali Caplan",
+      ],
+      "decisionOutcome": Object {
+        "chosenOption": "Build the linter on the shared reader",
+        "confirmation": "\`src/test/adr/lint.test.ts\` checks that the good ADR has no findings, that CRLF and LF give the same findings for every corpus file, the line of each kind of finding, that MADR 2 is not marked, Nygard's required sections, empty and comment-only sections, TC values and YAML anchors.",
+        "consequences": Array [
+          Object {
+            "kind": "good",
+            "text": "CRLF and LF files get the same findings (checked for every corpus file).",
+          },
+          Object {
+            "kind": "good",
+            "text": "MADR 2/3 and Nygard ADRs are checked against their own formats and are no longer marked for using them.",
+          },
+          Object {
+            "kind": "good",
+            "text": "a problem marked in the editor is one the ADR Manager also has, such as an ignored section or an unknown chosen option.",
+          },
+          Object {
+            "kind": "neutral",
+            "text": "the linter now sees only what the reader sees; a rule about text the reader skips would need the reader to keep it first.",
+          },
+          Object {
+            "kind": "bad",
+            "text": "users lose the title-case quick fix, which some may have used.",
+          },
+        ],
+        "consequencesText": "",
+        "explanation": "the reader already knows each file's format, sections and lists, so the linter needs only the rules, and a reader fix reaches both.
+
+\`src/adr/lint.ts\` (\`lintAdr\`) is pure and returns findings with a code, severity, message and range; \`src/diagnostics/diagnostics.ts\` turns them into VS Code diagnostics. It marks:
+
+* Every reader warning (a section the editor ignores, a list it can't edit, a chosen option that isn't among the Considered Options, a missing title) as a warning on the line it concerns.
+* Frontmatter the ADR Manager can't edit (YAML errors, anchors) as a warning on its first line.
+* A missing required section: Context and Problem Statement, Considered Options and Decision Outcome for MADR; Status, Context, Decision and Consequences for Nygard. A required section that is empty, or holds only comments, is marked too.
+* Consequences, Confirmation and More Information only when present and empty.
+* A consequence or pros-and-cons bullet without a \`Good, because\` / \`Neutral, because\` / \`Bad, because\` prefix, in MADR files.
+* A TC value the guide doesn't list (category, signal, status) as information, and a confidence outside 1–5 as a warning.
+
+Decisions that come with it:
+
+* The title-case rule and its quick fix are removed, since the guide accepts any heading case. \`src/AdrManagerCodeActionProvider.ts\` and the dead \`createShortTitle\` / \`naturalCase2titleCase\` helpers go with them.
+* Nothing is an error: every finding is something the ADR Manager can still open, so warnings and information are enough.
+* An unknown TC value is information, not a warning, since the guide allows other values and asks only that they be flagged.",
+      },
+      "informed": Array [],
+      "knownTechDebt": Array [],
+      "links": Array [
+        "Builds on [ADR-0008](0008-tolerant-reader-and-edit-in-place-writer.md) and [ADR-0009](0009-read-older-adr-formats-by-traits-and-save-them-in-their-own-format.md)",
+      ],
+      "moreInformation": "Found in the audit of 2026-12-28 and fixed in its batch D (linter).",
+      "status": "accepted",
+      "tc": Object {
+        "benefit": "What the editor marks in an ADR file matches what the ADR Manager reads and what the authoring guide asks for, and a new format or rule is handled once, in the reader, instead of in a second parser.",
+        "category": "modularity",
+        "conditions": "Holds while every rule the linter checks can be stated in terms of the reader's result (sections, slots, warnings, frontmatter); a rule about raw text the reader drops would need its own scan.",
+        "confidence": 4,
+        "related": Array [
+          "ADR-0008",
+          "ADR-0009",
+        ],
+        "signals": Array [
+          "reduced-change-scope",
+          "defect-reduction",
+        ],
+        "signalsNote": "Check after the pre-release; no reports of a marked problem the ADR Manager doesn't show (or the reverse), and format changes made without changes to src/adr/lint.ts.",
+        "status": "anticipated",
+      },
+      "title": "Lint ADRs with the Shared Reader",
+    },
+    "format": "madr4",
+    "shapes": "explicit / list / standard",
+    "slots": Array [
+      "context 21:0-23:42",
+      "drivers [27,31) x4",
+      "links [93,94) x1",
+      "moreInformation 89:0-89:67",
+      "options [34,37) x3",
+      "options.0.args [73,76) x3",
+      "options.0.heading 71:4-71:41",
+      "options.1.args [79,81) x2",
+      "options.1.heading 77:4-77:38",
+      "options.2.args [84,86) x2",
+      "options.2.heading 82:4-82:19",
+      "outcome.chosen 40:16-40:53",
+      "outcome.confirmation 67:0-67:282",
+      "outcome.consequences [59,64) x5",
+      "outcome.explanation 40:64-55:124",
+      "outcome.separator 40:54-40:64",
+      "title 17:2-17:34",
+      "yaml.consulted",
+      "yaml.date",
+      "yaml.decision-makers",
+      "yaml.informed",
+      "yaml.status",
+      "yaml.tc-benefit",
+      "yaml.tc-category",
+      "yaml.tc-conditions",
+      "yaml.tc-confidence",
+      "yaml.tc-related",
+      "yaml.tc-schema-version",
+      "yaml.tc-signals",
+      "yaml.tc-signals-note",
+      "yaml.tc-status",
+    ],
+    "unrecognised": Array [],
+    "warnings": Array [],
+  },
+  "repo/0011-test-the-webview-in-chrome-against-the-real-panel.md": Object {
+    "fields": Object {
+      "consideredOptions": Array [
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "pages, panel and writer are tested together",
+            },
+            Object {
+              "kind": "good",
+              "text": "nothing in the tests copies the extension's behaviour",
+            },
+            Object {
+              "kind": "bad",
+              "text": "it needs a browser and a built webview",
+            },
+          ],
+          "description": "",
+          "title": "The built pages in headless Chrome, connected to the real WebPanel on the VS Code mock",
+        },
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "the pages can be tested without the extension's code",
+            },
+            Object {
+              "kind": "bad",
+              "text": "the fake must copy WebPanel's replies and drifts (it did during the audit)",
+            },
+            Object {
+              "kind": "bad",
+              "text": "it checks messages, not the file written",
+            },
+          ],
+          "description": "",
+          "title": "The built pages in headless Chrome, with a fake extension in the page",
+        },
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "they are fast and need no browser",
+            },
+            Object {
+              "kind": "bad",
+              "text": "jsdom has no layout, scrolling or real drag and drop, which is where the bugs were",
+            },
+            Object {
+              "kind": "bad",
+              "text": "components are tested without the panel and the writer",
+            },
+          ],
+          "description": "",
+          "title": "Vue component tests in jsdom",
+        },
+        Object {
+          "args": Array [
+            Object {
+              "kind": "good",
+              "text": "nothing is a stand-in",
+            },
+            Object {
+              "kind": "bad",
+              "text": "a webview's page can't be driven from a VS Code extension test, and each run starts VS Code",
+            },
+          ],
+          "description": "",
+          "title": "Tests in VS Code itself (the smoke test's approach)",
+        },
+      ],
+      "consideredOptionsText": "",
+      "consulted": Array [],
+      "contextAndProblemStatement": "The editor pages (\`web/\`, ADR-0006) had no automated tests. A scroll bug in the overview passed type-checking, the unit suites and the VS Code smoke test, and the audit of 2026-12-28 then found more page bugs by hand-driven runs in headless Chrome (merged bullets, a comma that couldn't be typed, a rename applied to the wrong option). That harness answered the page's messages with its own copy of \`src/WebPanel.ts\`, which drifted from the real one during the fixes.
+
+How should the editor pages be tested from now on?",
+      "date": "2026-12-29",
+      "decisionDrivers": Array [
+        "Test what a user does: type, click, drag, save, switch pages",
+        "Check the file that is written, not only the message the page sends",
+        "No second copy of the extension's behaviour to keep in step",
+        "Run with \`npm test\` and on CI, on Windows, Linux and macOS, without downloading a browser",
+      ],
+      "decisionMakers": Array [
+        "Naftali Caplan",
+      ],
+      "decisionOutcome": Object {
+        "chosenOption": "The built pages in headless Chrome, connected to the real WebPanel on the VS Code mock",
+        "confirmation": "The webview suites run in \`npm test\` and on CI. Taking out the overview's scroll restore and the basic editor's rename check made their tests fail (checked on 2026-12-29).",
+        "consequences": Array [
+          Object {
+            "kind": "good",
+            "text": "the bugs the audit found by hand now have tests, and two of them were shown to fail when their fix is taken out.",
+          },
+          Object {
+            "kind": "good",
+            "text": "checking the written file found a bug the harness's message checks had passed (turning grouped options into one plain list is refused).",
+          },
+          Object {
+            "kind": "neutral",
+            "text": "the webview suites take about 95 s of test time, which Jest spreads over its workers; the whole Jest run took 2 minutes on the maintainer's machine (2026-12-29).",
+          },
+          Object {
+            "kind": "bad",
+            "text": "the tests depend on CSS selectors in the pages, so restructuring a page means updating its tests.",
+          },
+          Object {
+            "kind": "bad",
+            "text": "puppeteer-core stays on version 24 until Jest is upgraded.",
+          },
+        ],
+        "consequencesText": "",
+        "explanation": "it tests the pages, the panel and the writer together as a user meets them, and the only stand-in is the in-memory VS Code the host tests already use.
+
+\`src/test/webview/bridge.ts\` loads the HTML the panel sets into Chrome (or Edge) with puppeteer-core, delivers the panel's messages to the page and the page's \`vscode.postMessage\` calls to the panel, and keeps \`vscode.setState\` across page loads as VS Code does. Messages for a page that has been replaced are dropped. The real Content Security Policy is used, so a blocked script or style fails the tests through the console errors they collect. Decisions that come with it:
+
+* puppeteer-core 24, the last version with a CommonJS build: Jest 28 can't load the ESM-only 25+. It uses the installed Chrome or Edge (\`CHROME_PATH\` to choose one). Without a browser the tests are skipped locally and fail on CI.
+* The tests need a built webview; they fail with a message if \`dist/web\` is older than its sources. CI builds before testing.
+* Tests check the saved file: \`single-edits.test.ts\` reads it back and requires exactly the edited fields to differ.
+* The audit's harness checks are ported (round trips, single edits, lists, titles, status and date, TC, older formats, Add ADR, the overview's scroll position).",
+      },
+      "informed": Array [],
+      "knownTechDebt": Array [],
+      "links": Array [
+        "Tests the pages of [ADR-0006](0006-use-vue3-for-webview-ui.md) and the writer of [ADR-0008](0008-tolerant-reader-and-edit-in-place-writer.md)",
+      ],
+      "moreInformation": "The audit's harness was at \`C:\\\\dev\\\\tc-audit\\\\webview-dynamic\\\\harness\` (not in the repository).",
+      "status": "accepted",
+      "tc": Object {
+        "benefit": "A change to the editor pages, the panel or the writer is checked the way a user meets it (typing, clicking, saving, switching pages), so bugs like the lost scroll position or merged bullets are caught before release instead of by hand.",
+        "category": "automation",
+        "conditions": "Holds while the tests keep driving the real WebPanel and the built pages; a second copy of the extension's behaviour in the tests would drift, as the audit's harness did.",
+        "confidence": 4,
+        "related": Array [
+          "ADR-0006",
+          "ADR-0008",
+        ],
+        "signals": Array [
+          "defect-reduction",
+        ],
+        "signalsNote": "Check after the pre-release; editor bugs reported by users should be ones no webview test covers, and each fixed one should get a test.",
+        "status": "anticipated",
+      },
+      "title": "Test the Webview in Chrome Against the Real Panel",
+    },
+    "format": "madr4",
+    "shapes": "explicit / list / standard",
+    "slots": Array [
+      "context 21:0-23:50",
+      "drivers [27,31) x4",
+      "links [93,94) x1",
+      "moreInformation 89:0-89:93",
+      "options [34,38) x4",
+      "options.0.args [66,69) x3",
+      "options.0.heading 64:4-64:90",
+      "options.1.args [72,75) x3",
+      "options.1.heading 70:4-70:73",
+      "options.2.args [78,81) x3",
+      "options.2.heading 76:4-76:32",
+      "options.3.args [84,86) x2",
+      "options.3.heading 82:4-82:27",
+      "outcome.chosen 41:16-41:102",
+      "outcome.confirmation 60:0-60:171",
+      "outcome.consequences [52,57) x5",
+      "outcome.explanation 41:113-48:160",
+      "outcome.separator 41:103-41:113",
+      "title 17:2-17:51",
       "yaml.consulted",
       "yaml.date",
       "yaml.decision-makers",

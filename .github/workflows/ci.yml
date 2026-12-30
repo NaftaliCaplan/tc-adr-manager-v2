@@ -20,6 +20,9 @@ jobs:
     name: ${{ matrix.os }} / Node ${{ matrix.node }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
+    # macOS runners are often short (jobs left unstarted, then cancelled): their results are
+    # shown but don't fail the run. Linux and Windows still have to pass.
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     strategy:
       # Finish every OS/Node combination even if one fails, so all failures show at once.
       fail-fast: false
@@ -49,11 +52,12 @@ jobs:
       - name: Type-check webview
         run: npm run typecheck:web
 
-      - name: Test
-        run: npx jest --ci
-
+      # Before the tests: the webview tests (src/test/webview) run the built pages in Chrome.
       - name: Build extension + webview
         run: npm run package
+
+      - name: Test
+        run: npx jest --ci
 
       # Launches VS Code 1.67.0 (oldest supported) and stable, opens every public ADR,
       # and fails if any file on disk changed. Node 24 rows only: the test runs inside

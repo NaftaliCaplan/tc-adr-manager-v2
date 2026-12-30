@@ -25,7 +25,18 @@
 			"files": ["*.vue"],
 			"parser": "vue-eslint-parser",
 			"parserOptions": { "parser": "@typescript-eslint/parser", "ecmaVersion": 2020, "sourceType": "module" },
-			"extends": ["plugin:vue/vue3-essential"]
+			"extends": ["plugin:vue/vue3-essential"],
+			// Components are registered under their PascalCase names, the Vue convention.
+			"rules": {
+				"@typescript-eslint/naming-convention": [
+					"warn",
+					{ "selector": "default", "format": ["camelCase"], "leadingUnderscore": "allow", "trailingUnderscore": "allow" },
+					{ "selector": "variable", "format": ["camelCase", "UPPER_CASE"], "leadingUnderscore": "allow", "trailingUnderscore": "allow" },
+					{ "selector": "typeLike", "format": ["PascalCase"] },
+					{ "selector": "objectLiteralProperty", "format": ["camelCase", "PascalCase"] },
+					{ "selector": "objectLiteralProperty", "modifiers": ["requiresQuotes"], "format": null }
+				]
+			}
 		},
 		{
 			// These sections write into the parent's shared tc object by design (see their tcRelated etc.).
