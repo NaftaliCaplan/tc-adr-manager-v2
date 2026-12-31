@@ -142,7 +142,9 @@ export class WebviewBridge {
 				return;
 			}
 		}
-		throw new Error(`timed out waiting for: ${what}; problems: ${this.problems.join(" | ")}`);
+		// The extension's messages usually say why (a save it refused names its reason).
+		const messages = state.prompts.map((p) => p.msg).join(" | ");
+		throw new Error(`timed out waiting for: ${what}; messages shown: ${messages}; problems: ${this.problems.join(" | ")}`);
 	}
 
 	async stop(): Promise<void> {

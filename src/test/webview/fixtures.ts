@@ -3,7 +3,12 @@ import * as fs from "fs";
 import * as path from "path";
 import { REPO } from "./bridge";
 
-const fixture = (rel: string) => fs.readFileSync(path.join(REPO, "src/test/fixtures", rel), "utf8");
+// As LF whatever the checkout (Git makes them CRLF on Windows), so every machine tests the same
+// text; tests that need CRLF convert with `crlf`.
+const fixture = (rel: string) => fs.readFileSync(path.join(REPO, "src/test/fixtures", rel), "utf8").replace(/\r\n/g, "\n");
+
+/** The text with Windows line endings. */
+export const crlf = (text: string) => text.replace(/\r?\n/g, "\r\n");
 
 export const MADR4 = fixture("patterns/consequence-mix.md");
 export const MADR4_TC = fixture("patterns/yaml-styles.md");
@@ -43,7 +48,7 @@ export const YAML_ERRORS = [
 	"",
 ].join("\n");
 
-/** Consequences written as a paragraph (edited as text), with CRLF line endings. */
+/** Consequences written as a paragraph (edited as text). */
 export const PROSE_CONSEQUENCES = [
 	"# Use Prose Consequences",
 	"",
@@ -64,4 +69,4 @@ export const PROSE_CONSEQUENCES = [
 	"",
 	"Builds get faster, and the release notes need one more line.",
 	"",
-].join("\r\n");
+].join("\n");

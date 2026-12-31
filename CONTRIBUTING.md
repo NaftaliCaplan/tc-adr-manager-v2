@@ -37,7 +37,7 @@ npx jest src/test/webview        # the editor pages in headless Chrome (needs a 
 npm run test:smoke               # opens every corpus ADR in a real VS Code, asserts nothing on disk changed
 ```
 
-The webview tests run the built pages against the extension's real panel code and check the saved file. They fail with a message if the built pages are older than their sources.
+The webview tests run the built pages against the extension's real panel code and check the saved file. They fail with a message if the built pages are older than their sources. They read the sample ADRs with LF line endings whatever the checkout, and run the save tests with both LF and CRLF, so every machine tests the same thing.
 
 `npm run test:local` runs the same corpus checks over your own private ADRs; see [src/test/corpus/README.md](src/test/corpus/README.md).
 
@@ -114,7 +114,9 @@ npm test                # build, lint, type-checks and every Jest suite
 2. Fix the bug, and check that the test now passes.
 3. Test it where the user meets it: a bug in the editor gets a test in `src/test/webview/` that checks the saved file, not only the message the page sends.
 
-A test that never failed proves nothing: it may not exercise the bug at all.
+A test that never failed proves nothing: it may not exercise the bug at all. The same goes for a new test of a new feature: break the code it covers on purpose, see the test fail, then put the code back.
+
+If CI fails but the tests pass on your machine, reproduce it in a fresh clone before guessing (`git clone`, then `npm ci`, `npm run package` and `npx jest --ci`). A working copy can hide differences, such as line endings (Git checks text files out with CRLF on Windows) or files an earlier build left behind.
 
 ### Commits
 

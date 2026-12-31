@@ -10,8 +10,8 @@ import * as A from "./fixtures";
 import { addAdrs, fileText, openAdr, postedSince, shown, useWebview } from "./setup";
 import { state } from "../host/vscode-mock";
 
-/** One ADR of each shape the editor handles differently. */
-const SHAPES: Record<string, string> = {
+/** One ADR of each shape the editor handles differently, each also with CRLF line endings. */
+const LF_SHAPES: Record<string, string> = {
 	"0001-madr4.md": A.MADR4,
 	"0002-madr4-tc-yaml-styles.md": A.MADR4_TC,
 	"0003-madr3.md": A.MADR3,
@@ -24,6 +24,10 @@ const SHAPES: Record<string, string> = {
 	"0010-sample.md": A.SAMPLE,
 	"0011-yaml-errors.md": A.YAML_ERRORS,
 	"0012-prose-consequences.md": A.PROSE_CONSEQUENCES,
+};
+const SHAPES: Record<string, string> = {
+	...LF_SHAPES,
+	...Object.fromEntries(Object.entries(LF_SHAPES).map(([name, text]) => [name.replace(/\.md$/, "-crlf.md"), A.crlf(text)])),
 };
 
 const SAVE = { "view-basic": "#save-button", "view-professional": "#createButton" };

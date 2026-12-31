@@ -161,10 +161,11 @@ const SWITCHED: Scenario[] = [
 describeInBrowser("one edit, then Save", () => {
 	const session = useWebview();
 
-	async function run(scenario: Scenario, switchPages: boolean) {
+	async function run(scenario: Scenario, switchPages: boolean, eol: "LF" | "CRLF") {
 		const { bridge } = session;
 		const name = "0001-a.md";
-		addAdrs({ [name]: scenario.adr });
+		const adr = eol === "CRLF" ? A.crlf(scenario.adr) : scenario.adr;
+		addAdrs({ [name]: adr });
 		session.viewMode = scenario.page;
 		await openAdr(session, name);
 		await scenario.act(bridge, session);
@@ -175,8 +176,11 @@ describeInBrowser("one edit, then Save", () => {
 			}
 		}
 		await save(session);
-		const saved = readAdr(fileText(name)!).fields;
-		expect(differingFields(readAdr(scenario.adr).fields, saved).sort()).toEqual([...scenario.changes].sort());
+		const text = fileText(name)!;
+		// The file keeps its line ending: no bare LF in a CRLF file, no CR in an LF one.
+		expect(eol === "CRLF" ? /(^|[^\r])\n/.test(text) : text.includes("\r")).toBe(false);
+		const saved = readAdr(text).fields;
+		expect(differingFields(readAdr(adr).fields, saved).sort()).toEqual([...scenario.changes].sort());
 		if (scenario.check) {
 			expect(scenario.check(saved)).toBeTruthy();
 		}
@@ -185,6 +189,8 @@ describeInBrowser("one edit, then Save", () => {
 		expect(bridge.problems).toEqual([]);
 	}
 
-	test.each(SCENARIOS.map((s) => [`${s.page === P ? "professional" : "basic"}: ${s.name}`, s] as const))("%s", (_, s) => run(s, false));
-	test.each(SWITCHED.map((s) => [s.name, s] as const))("%s, switching pages before saving", (_, s) => run(s, true));
+	describe.each(["LF", "CRLF"] as const)("%s", (eol) => {
+		test.each(SCENARIOS.map((s) => [`${s.page === P ? "professional" : "basic"}: ${s.name}`, s] as const))("%s", (_, s) => run(s, false, eol));
+		test.each(SWITCHED.map((s) => [s.name, s] as const))("%s, switching pages before saving", (_, s) => run(s, true, eol));
+	});
 });
