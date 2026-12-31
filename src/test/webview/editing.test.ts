@@ -122,6 +122,19 @@ describeInBrowser("editing in the ADR Manager", () => {
 		expect(await session.bridge.values("#professional-option-container > input")).toEqual(["A", "B"]);
 	});
 
+	test("the fields are labelled and ordered as the sections they save to", async () => {
+		addAdrs({ "0001-a.md": MADR4 });
+		await openAdr(session, "0001-a.md");
+		expect(await session.bridge.texts("#more-information-container h2")).toEqual(["More Information"]);
+		// In file order: after the Decision Outcome, not up with the frontmatter fields.
+		expect(await session.bridge.count("#template > #decision-outcome-container ~ #more-information-container")).toBe(1);
+		expect(await session.bridge.texts("#date-status-decision-makers-container p")).toContain("Decision-makers:");
+		await session.bridge.type("#more-information-container textarea", 0, "Revisit in a year.", true);
+		await save(session);
+		const lines = fileText("0001-a.md")!.split(/\r?\n/);
+		expect(lines[lines.indexOf("## More Information") + 2]).toBe("Revisit in a year.");
+	});
+
 	describe("option titles", () => {
 		const titles = "#professional-option-container > input";
 

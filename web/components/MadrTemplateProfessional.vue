@@ -3,7 +3,7 @@
 		<TemplateTitleSection
 			:titleProp="title"
 			ref="title"
-			v-model:title="title"
+			@update:title="title = $event"
 			@validate="validate('title')"
 			:key="dataFetched"
 		></TemplateTitleSection>
@@ -18,24 +18,21 @@
 				:key="dataFetched"
 			></TemplateDateStatusDecisionMakersSection>
 		</fieldset>
-		<TemplateMoreInformationSection
-			v-model:moreInformation="moreInformation"
-			@validate="validateAll"
-			:key="dataFetched"
-		></TemplateMoreInformationSection>
 		<hr />
 		<TemplateContextAndProblemStatementSection
 			:contextAndProblemStatementProp="contextAndProblemStatement"
 			ref="contextAndProblemStatement"
-			v-model:contextAndProblemStatement="contextAndProblemStatement"
+			@update:contextAndProblemStatement="contextAndProblemStatement = $event"
 			@validate="validate('contextAndProblemStatement')"
 			:key="dataFetched"
 		></TemplateContextAndProblemStatementSection>
 		<hr />
 		<TemplateDecisionDriversSection
 			:decisionDriversProp="decisionDrivers"
-			v-model:decisionDrivers="decisionDrivers"
-			@update:decisionDrivers="validateAll"
+			@update:decisionDrivers="
+				decisionDrivers = $event;
+				validateAll();
+			"
 			:key="dataFetched"
 		></TemplateDecisionDriversSection>
 		<hr />
@@ -43,9 +40,8 @@
 			v-if="!optionsFreeform"
 			:consideredOptionsProp="consideredOptions"
 			ref="consideredOptions"
-			v-model:consideredOptions="consideredOptions"
-			v-model:chosenOption="decisionOutcome.chosenOption"
-			v-model:selectedIndex="selectedIndex"
+			:chosenOption="decisionOutcome.chosenOption"
+			:selectedIndex="selectedIndex"
 			@addOption="addOption"
 			@selectOption="selectOption"
 			@deleteOption="deleteOption"
@@ -72,12 +68,19 @@
 			:freeform="outcomeFreeform"
 			:canPick="!optionsFreeform"
 			ref="decisionOutcome"
-			v-model:explanation="decisionOutcome.explanation"
-			v-model:confirmation="decisionOutcome.confirmation"
+			@update:explanation="decisionOutcome.explanation = $event"
+			@update:confirmation="decisionOutcome.confirmation = $event"
 			@validate="validate('explanation')"
 			@updateArray="validateAll"
 			:key="dataFetched"
 		></TemplateDecisionOutcomeProfessionalSection>
+		<hr />
+		<!-- In file order: More Information comes after the Decision Outcome (and Pros and Cons). -->
+		<TemplateMoreInformationSection
+			v-model:moreInformation="moreInformation"
+			@validate="validateAll"
+			:key="dataFetched"
+		></TemplateMoreInformationSection>
 		<hr />
 		<TemplateKnownTechDebtSection
 			v-model:knownTechDebt="knownTechDebt"
@@ -87,8 +90,10 @@
 		<hr />
 		<TemplateLinksSection
 			:linksProp="links"
-			v-model:links="links"
-			@update:links="validateAll"
+			@update:links="
+				links = $event;
+				validateAll();
+			"
 			:key="dataFetched"
 		></TemplateLinksSection>
 		<hr />

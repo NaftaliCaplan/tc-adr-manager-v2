@@ -3,7 +3,7 @@
 		<TemplateTitleSection
 			:titleProp="title"
 			ref="title"
-			v-model:title="title"
+			@update:title="title = $event"
 			@validate="validate('title')"
 			:key="dataFetched"
 		></TemplateTitleSection>
@@ -11,7 +11,7 @@
 		<TemplateContextAndProblemStatementSection
 			:contextAndProblemStatementProp="contextAndProblemStatement"
 			ref="contextAndProblemStatement"
-			v-model:contextAndProblemStatement="contextAndProblemStatement"
+			@update:contextAndProblemStatement="contextAndProblemStatement = $event"
 			@validate="validate('contextAndProblemStatement')"
 			:key="dataFetched"
 		></TemplateContextAndProblemStatementSection>
@@ -20,9 +20,8 @@
 			v-if="!optionsFreeform"
 			:consideredOptionsProp="consideredOptions"
 			ref="consideredOptions"
-			v-model:consideredOptions="consideredOptions"
-			v-model:chosenOption="decisionOutcome.chosenOption"
-			v-model:selectedIndex="selectedIndex"
+			:chosenOption="decisionOutcome.chosenOption"
+			:selectedIndex="selectedIndex"
 			@addOption="addOption"
 			@selectOption="selectOption"
 			@editOption="editOption"
@@ -45,7 +44,7 @@
 			:freeform="outcomeFreeform"
 			:canPick="!optionsFreeform"
 			ref="decisionOutcome"
-			v-model:explanation="decisionOutcome.explanation"
+			@update:explanation="decisionOutcome.explanation = $event"
 			@validate="validate('explanation')"
 			:key="dataFetched"
 		></TemplateDecisionOutcomeBasicSection>

@@ -17,8 +17,7 @@
 			<draggable
 				class="drag-area"
 				:list="consideredOptions"
-				:sort="true"
-				handle=".grabber"
+				v-bind="sortableOptions"
 				@update="$emit('checkSelection', $event)"
 			>
 				<OptionContainerBasic
@@ -72,6 +71,8 @@
 		data() {
 			return {
 				consideredOptions: this.consideredOptionsProp,
+				// Options for SortableJS, which the draggable list takes as attributes, not as declared props.
+				sortableOptions: { handle: ".grabber" } as Record<string, unknown>,
 			};
 		},
 		validations() {

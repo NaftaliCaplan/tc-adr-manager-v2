@@ -6,7 +6,7 @@
 			>
 				<h2>Considered Options</h2>
 			</TemplateHeader>
-			<AddOptionButton @addOption="$emit('addOption')" draggable="false"></AddOptionButton>
+			<AddOptionButton @addOption="$emit('addOption')"></AddOptionButton>
 		</div>
 		<div id="options">
 			<div id="no-options-container" v-if="consideredOptions.length === 0">
@@ -17,8 +17,7 @@
 			<draggable
 				class="drag-area"
 				:list="consideredOptions"
-				:sort="true"
-				handle=".option-grabber"
+				v-bind="sortableOptions"
 				@update="$emit('checkSelection', $event)"
 			>
 				<OptionContainerProfessional
@@ -28,22 +27,30 @@
 					:neutralProp="option.neutral ?? []"
 					:consProp="option.cons"
 					:key="optionKey(option)"
-					v-model:title="option.title"
-					v-model:description="option.description"
-					v-model:pros="option.pros"
-					v-model:neutral="option.neutral"
-					v-model:cons="option.cons"
 					:class="index === selectedIndex ? 'selected-option' : 'unselected-option'"
 					@selectOption="$emit('selectOption', index)"
 					@deleteOption="$emit('deleteOption', index)"
 					@update:title="
+						option.title = $event;
 						$emit('optionTitleEdited', index);
 						$emit('validate');
 					"
-					@update:description="$emit('validate')"
-					@update:pros="$emit('validate')"
-					@update:neutral="$emit('validate')"
-					@update:cons="$emit('validate')"
+					@update:description="
+						option.description = $event;
+						$emit('validate');
+					"
+					@update:pros="
+						option.pros = $event;
+						$emit('validate');
+					"
+					@update:neutral="
+						option.neutral = $event;
+						$emit('validate');
+					"
+					@update:cons="
+						option.cons = $event;
+						$emit('validate');
+					"
 				></OptionContainerProfessional>
 			</draggable>
 			<div id="rearrange-message-container" v-if="consideredOptions.length >= 2">
@@ -91,6 +98,8 @@
 		data() {
 			return {
 				consideredOptions: this.consideredOptionsProp,
+				// Options for SortableJS, which the draggable list takes as attributes, not as declared props.
+				sortableOptions: { handle: ".option-grabber" } as Record<string, unknown>,
 			};
 		},
 		methods: {

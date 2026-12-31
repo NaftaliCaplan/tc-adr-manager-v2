@@ -50,7 +50,7 @@
 			</div>
 		</div>
 		<div class="input">
-			<p>Deciders:</p>
+			<p>Decision-makers:</p>
 			<input
 				type="text"
 				id="decision-makers"

@@ -1,7 +1,10 @@
 // Templates can't hold TypeScript casts in this build (rollup-plugin-vue compiles template expressions
 // as JavaScript), so components read an input's text through this typed helper instead of
 // `$event.target.value`.
-export default {
+import { defineComponent } from "vue";
+
+// defineComponent, not a plain object: see vscode-api-mixin.ts.
+export default defineComponent({
 	methods: {
 		/**
 		 * Returns the current text of the input, textarea or select an input event came from.
@@ -11,4 +14,4 @@ export default {
 			return (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value;
 		},
 	},
-};
+});

@@ -17,7 +17,10 @@
 		"lib": ["esnext", "dom", "dom.iterable", "scripthost"]
 	},
 	"vueCompilerOptions": {
-		"target": 3
+		"target": 3,
+		// A value passed to a component that doesn't declare it is an error (it would land on the
+		// component's HTML element as an attribute, e.g. a `title` tooltip).
+		"strictTemplates": true
 	},
 	"include": ["**/*.ts", "**/*.vue"]
 }

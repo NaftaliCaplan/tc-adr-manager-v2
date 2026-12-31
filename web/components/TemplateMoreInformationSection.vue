@@ -1,7 +1,9 @@
 <template>
 	<div id="more-information-container" class="input-group">
-		<TemplateHeader :infoText="'Technical context of the ADR, e.g., a ticket or issue URL'">
-			<h2>Technical Story</h2>
+		<TemplateHeader
+			:infoText="'Anything else worth knowing: evidence for the decision, how the team agreed on it, when to revisit it, and links to related decisions and resources.'"
+		>
+			<h2>More Information</h2>
 		</TemplateHeader>
 		<textarea
 			id="auto-grow-more-information"

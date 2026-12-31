@@ -1,6 +1,6 @@
 <template>
 	<div class="editable-list">
-		<draggable class="drag-area" :list="rows" :sort="true" handle=".list-grabber" @end="commit">
+		<draggable class="drag-area" :list="rows" v-bind="sortableOptions" @end="commit">
 			<div v-for="(row, index) in rows" :key="row.key" class="list-row">
 				<i class="codicon codicon-grabber list-grabber"></i>
 				<textarea
@@ -52,6 +52,8 @@
 			return {
 				rows: this.modelValue.map((text, key) => ({ key, text })) as Row[],
 				nextKey: this.modelValue.length,
+				// Options for SortableJS, which the draggable list takes as attributes, not as declared props.
+				sortableOptions: { handle: ".list-grabber" } as Record<string, unknown>,
 			};
 		},
 		watch: {

@@ -1,11 +1,15 @@
 // The VS Code API, acquired once by the page's HTML (src/webview-html.ts) under the constant "vscode".
+import { defineComponent } from "vue";
+
 declare const vscode: {
 	postMessage(message: unknown): void;
 	getState(): Record<string, unknown> | undefined;
 	setState(state: Record<string, unknown>): void;
 };
 
-export default {
+// defineComponent, not a plain object: a plain-object mixin makes Vue type every component that
+// uses it loosely, and vue-tsc then accepts any name in their templates (a misspelt field included).
+export default defineComponent({
 	methods: {
 		sendMessage(command: string, data?: unknown) {
 			vscode.postMessage({
@@ -27,4 +31,4 @@ export default {
 			vscode.setState({ ...(vscode.getState() ?? {}), [key]: value });
 		},
 	},
-};
+});
