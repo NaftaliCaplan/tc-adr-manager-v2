@@ -61,7 +61,7 @@
 					<h3>{{ column.label }}</h3>
 				</TemplateHeader>
 				<EditableList
-					v-model="decisionOutcome[column.key]"
+					v-model="decisionOutcome.consequences[column.key]"
 					:placeholder="column.placeholder"
 					@update:modelValue="$emit('updateArray')"
 				></EditableList>
@@ -96,8 +96,7 @@
 	import EditableList from "./EditableList.vue";
 	import { ALL_REQUIRED, RequiredFields } from "../../src/adr/selection";
 	import { createShortTitle } from "../../src/plugins/utils";
-
-	type ConsequenceKey = "positiveConsequences" | "neutralConsequences" | "negativeConsequences";
+	import type { ConsequenceLists, EditorFields } from "../../src/adr/editor-fields";
 
 	export default defineComponent({
 		mixins: [inputValue],
@@ -122,23 +121,12 @@
 				default: () => ALL_REQUIRED,
 			},
 			decisionOutcomeProp: {
-				type: Object as PropType<{
-					chosenOption: string;
-					explanation: string;
-					positiveConsequences: string[];
-					neutralConsequences: string[];
-					negativeConsequences: string[];
-					unlabelledConsequences: string[];
-					consequencesText: string;
-					confirmation: string;
-				}>,
-				default: () => ({
+				type: Object as PropType<EditorFields["decisionOutcome"]>,
+				default: (): EditorFields["decisionOutcome"] => ({
 					chosenOption: "",
 					explanation: "",
-					positiveConsequences: [] as string[],
-					neutralConsequences: [] as string[],
-					negativeConsequences: [] as string[],
-					unlabelledConsequences: [] as string[],
+					consequences: { good: [], neutral: [], bad: [] },
+					unlabelledConsequences: [],
 					consequencesText: "",
 					confirmation: "",
 				}),
@@ -166,22 +154,22 @@
 					: "none";
 			},
 			/** The Good / Neutral / Bad lists, as `Good, because …` bullets in the ADR. */
-			consequenceColumns(): { key: ConsequenceKey; label: string; placeholder: string; info: string }[] {
+			consequenceColumns(): { key: keyof ConsequenceLists; label: string; placeholder: string; info: string }[] {
 				return [
 					{
-						key: "positiveConsequences",
+						key: "good",
 						label: "Good",
 						placeholder: "Good, because …",
 						info: "Positive consequences, e.g., improvement of a quality attribute, follow-up decisions required, ...",
 					},
 					{
-						key: "neutralConsequences",
+						key: "neutral",
 						label: "Neutral",
 						placeholder: "Neutral, because …",
 						info: "Consequences that are neither clearly good nor bad, e.g., a trade-off to keep in mind.",
 					},
 					{
-						key: "negativeConsequences",
+						key: "bad",
 						label: "Bad",
 						placeholder: "Bad, because …",
 						info: "Negative consequences, e.g., afflicted quality attributes, follow-up decisions required, ...",

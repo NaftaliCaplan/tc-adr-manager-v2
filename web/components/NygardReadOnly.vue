@@ -40,9 +40,9 @@
 			parts(): { heading: string; body: string | string[] }[] {
 				const outcome = this.adr.decisionOutcome;
 				const bullets = [
-					...outcome.positiveConsequences,
-					...outcome.neutralConsequences,
-					...outcome.negativeConsequences,
+					...outcome.consequences.good,
+					...outcome.consequences.neutral,
+					...outcome.consequences.bad,
 					...outcome.unlabelledConsequences,
 				];
 				const parts: { heading: string; body: string | string[] }[] = [

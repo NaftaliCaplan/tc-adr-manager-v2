@@ -63,10 +63,10 @@ const SCENARIOS: Scenario[] = [
 	// ---- professional ----
 	{ name: "title", adr: A.MADR4, page: P, changes: ["title"], act: (b) => b.type("#title-container input", 0, "New Title", true), check: (f) => f.title === "New Title" },
 	{ name: "status", adr: A.MADR4, page: P, changes: ["status"], act: (b) => b.type("#status", 0, "accepted", true), check: (f) => f.status === "accepted" },
-	{ name: "decision-makers", adr: A.MADR4, page: P, changes: ["decisionMakers"], act: (b) => b.type("#deciders", 0, "Sam Rivera, Alex Kim, New Person", true), check: (f) => f.decisionMakers.join("|") === "Sam Rivera|Alex Kim|New Person" },
+	{ name: "decision-makers", adr: A.MADR4, page: P, changes: ["decisionMakers"], act: (b) => b.type("#decision-makers", 0, "Sam Rivera, Alex Kim, New Person", true), check: (f) => f.decisionMakers.join("|") === "Sam Rivera|Alex Kim|New Person" },
 	{ name: "consulted and informed", adr: A.MADR4, page: P, changes: ["consulted", "informed"], act: async (b) => { await b.type("#consulted", 0, "X", true); await b.type("#informed", 0, "Y, Z", true); }, check: (f) => f.consulted.join() === "X" && f.informed.join() === "Y,Z" },
 	{ name: "context", adr: A.MADR4, page: P, changes: ["contextAndProblemStatement"], act: (b) => b.type("#auto-grow-context-problem-statement", 0, "New context", true), check: (f) => f.contextAndProblemStatement === "New context" },
-	{ name: "more information", adr: A.MADR4, page: P, changes: ["moreInformation"], act: (b) => b.type("#auto-grow-technical-story", 0, "More info edited", true), check: (f) => f.moreInformation === "More info edited" },
+	{ name: "more information", adr: A.MADR4, page: P, changes: ["moreInformation"], act: (b) => b.type("#auto-grow-more-information", 0, "More info edited", true), check: (f) => f.moreInformation === "More info edited" },
 	{ name: "edit a driver", adr: A.MADR4, page: P, changes: ["decisionDrivers"], act: (b) => b.type(DRIVERS, 0, "Driver one edited", true), check: (f) => f.decisionDrivers.join("|") === "Driver one edited|Search must stay fast with 10,000 notes" },
 	{ name: "add two drivers", adr: A.MADR4, page: P, changes: ["decisionDrivers"], act: async (b) => { await b.type(DRIVERS, 2, "Third"); await b.type(DRIVERS, 3, "Fourth"); }, check: (f) => f.decisionDrivers.slice(2).join("|") === "Third|Fourth" },
 	{ name: "remove a driver", adr: A.MADR4, page: P, changes: ["decisionDrivers"], act: (b) => b.click("#decision-drivers-container .list-delete", 0), check: (f) => f.decisionDrivers.join("|") === "Search must stay fast with 10,000 notes" },
@@ -97,7 +97,7 @@ const SCENARIOS: Scenario[] = [
 	{ name: "grouped options as text", adr: A.GROUPED, page: P, changes: ["consideredOptionsText", "consideredOptions"], act: (b) => b.type(".freeform-text", 0, "**Group**\n\n* A\n* B", true), check: (f) => f.consideredOptionsText === "**Group**\n\n* A\n* B" },
 	{ name: "grouped options turned into one plain list", adr: A.GROUPED, page: P, changes: ["consideredOptionsText", "consideredOptions"], act: (b) => b.type(".freeform-text", 0, "* A\n* B", true), check: (f) => f.consideredOptionsText === "" && f.consideredOptions.map((o) => o.title).join() === "A,B" },
 	{ name: "MADR 2: title and a neutral consequence", adr: A.MADR2, page: P, changes: ["title", "consequences"], act: async (b) => { await b.type("#title-container input", 0, "JSON it is", true); await b.type("#consequences-container .new-row textarea", 1, "n"); }, check: (f) => f.title === "JSON it is" && texts(f.decisionOutcome.consequences, "neutral").join() === "n" },
-	{ name: "MADR 3: deciders", adr: A.MADR3, page: P, changes: ["decisionMakers"], act: (b) => b.type("#deciders", 0, "Only One", true), check: (f) => f.decisionMakers.join() === "Only One" },
+	{ name: "MADR 3: deciders", adr: A.MADR3, page: P, changes: ["decisionMakers"], act: (b) => b.type("#decision-makers", 0, "Only One", true), check: (f) => f.decisionMakers.join() === "Only One" },
 	{ name: "YAML errors: the title still saves", adr: A.YAML_ERRORS, page: P, changes: ["title"], act: (b) => b.type("#title-container input", 0, "Fixed Title", true), check: (f) => f.title === "Fixed Title" },
 	// ---- basic ----
 	{ name: "title", adr: A.MADR4, page: B, changes: ["title"], act: (b) => b.type("#title-container input", 0, "Basic Title", true), check: (f) => f.title === "Basic Title" },

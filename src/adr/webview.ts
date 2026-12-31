@@ -1,9 +1,8 @@
 /**
  * Translation between the reader's fields and the shapes the webview editor uses.
  *
- * The webview still speaks the field names of the old model: people as one comma-separated
- * string, an option's arguments and the consequences as separate Good / Neutral / Bad lists,
- * More Information as `technicalStory`, and the old TC object.
+ * The webview's shapes are simpler: people as one comma-separated string, an option's
+ * arguments and the consequences as separate Good / Neutral / Bad lists, and the old TC object.
  * Those shapes hold less than an ADR does (argument order, qualifiers, unlabelled bullets,
  * names containing commas), so saving maps the editor's values back onto the
  * baseline: whatever the editor can't show is carried over from it, unchanged. The webview
@@ -71,10 +70,10 @@ export function toWebview(fields: AdrFields, fullPath: string, file: FileInfo = 
 		title: fields.title,
 		date: fields.date,
 		status: fields.status,
-		deciders: joinPeople(fields.decisionMakers),
+		decisionMakers: joinPeople(fields.decisionMakers),
 		consulted: joinPeople(fields.consulted),
 		informed: joinPeople(fields.informed),
-		technicalStory: fields.moreInformation,
+		moreInformation: fields.moreInformation,
 		contextAndProblemStatement: fields.contextAndProblemStatement,
 		decisionDrivers: [...fields.decisionDrivers],
 		consideredOptions: fields.consideredOptions.map((o) => ({
@@ -90,9 +89,11 @@ export function toWebview(fields: AdrFields, fullPath: string, file: FileInfo = 
 		decisionOutcome: {
 			chosenOption: outcome.chosenOption,
 			explanation: outcome.explanation,
-			positiveConsequences: textsOf(outcome.consequences, "good"),
-			neutralConsequences: textsOf(outcome.consequences, "neutral"),
-			negativeConsequences: textsOf(outcome.consequences, "bad"),
+			consequences: {
+				good: textsOf(outcome.consequences, "good"),
+				neutral: textsOf(outcome.consequences, "neutral"),
+				bad: textsOf(outcome.consequences, "bad"),
+			},
 			unlabelledConsequences: textsOf(outcome.consequences, "plain"),
 			consequencesText: outcome.consequencesText,
 			confirmation: outcome.confirmation,

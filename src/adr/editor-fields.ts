@@ -12,6 +12,13 @@ import { splitPeople } from "./normalise";
 import { ALL_REQUIRED, RequiredFields } from "./selection";
 import { DEFAULT_CONFIDENCE, WebviewTc, webviewTcHasContent } from "./webview-tc";
 
+/** Consequences as the editor lists them: `Good, because …`, `Neutral, because …`, `Bad, because …`. */
+export interface ConsequenceLists {
+	good: string[];
+	neutral: string[];
+	bad: string[];
+}
+
 export interface WebviewOption {
 	title: string;
 	description: string;
@@ -28,10 +35,11 @@ export interface WebviewAdr {
 	title: string;
 	date: string;
 	status: string;
-	deciders: string;
+	/** People as one comma-separated string, as the editor shows them. */
+	decisionMakers: string;
 	consulted: string;
 	informed: string;
-	technicalStory: string;
+	moreInformation: string;
 	contextAndProblemStatement: string;
 	decisionDrivers: string[];
 	consideredOptions: WebviewOption[];
@@ -44,9 +52,7 @@ export interface WebviewAdr {
 	decisionOutcome: {
 		chosenOption: string;
 		explanation: string;
-		positiveConsequences: string[];
-		neutralConsequences: string[];
-		negativeConsequences: string[];
+		consequences: ConsequenceLists;
 		/** Consequence bullets without a Good/Neutral/Bad label (all of Nygard's): shown, not editable, kept as written. */
 		unlabelledConsequences: string[];
 		/** Consequences written as prose ("" when they're a list): edited as text instead of the lists. */
@@ -87,7 +93,7 @@ export interface WebviewSave {
 	decisionOutcome?: {
 		chosenOption?: string;
 		explanation?: string;
-		consequences?: { good?: string[]; neutral?: string[]; bad?: string[] };
+		consequences?: Partial<ConsequenceLists>;
 		/** Consequences written as prose (when the ADR has no list). */
 		consequencesText?: string;
 		confirmation?: string;
@@ -141,10 +147,10 @@ export function editorFields(adr: Partial<WebviewAdr>): EditorFields {
 		title: adr.title ?? "",
 		date: adr.date ?? "",
 		status: adr.status ?? "",
-		deciders: adr.deciders ?? "",
+		decisionMakers: adr.decisionMakers ?? "",
 		consulted: adr.consulted ?? "",
 		informed: adr.informed ?? "",
-		technicalStory: adr.technicalStory ?? "",
+		moreInformation: adr.moreInformation ?? "",
 		contextAndProblemStatement: adr.contextAndProblemStatement ?? "",
 		decisionDrivers: items(adr.decisionDrivers),
 		consideredOptions,
@@ -154,9 +160,11 @@ export function editorFields(adr: Partial<WebviewAdr>): EditorFields {
 		decisionOutcome: {
 			chosenOption,
 			explanation: outcome?.explanation ?? "",
-			positiveConsequences: items(outcome?.positiveConsequences),
-			neutralConsequences: items(outcome?.neutralConsequences),
-			negativeConsequences: items(outcome?.negativeConsequences),
+			consequences: {
+				good: items(outcome?.consequences?.good),
+				neutral: items(outcome?.consequences?.neutral),
+				bad: items(outcome?.consequences?.bad),
+			},
 			unlabelledConsequences: items(outcome?.unlabelledConsequences),
 			consequencesText: outcome?.consequencesText ?? "",
 			confirmation: outcome?.confirmation ?? "",
@@ -193,7 +201,7 @@ export function savePayload(f: EditorFields): WebviewSave & { fullPath: string }
 		title: f.title,
 		date: f.date,
 		status: f.status,
-		decisionMakers: splitPeople(f.deciders),
+		decisionMakers: splitPeople(f.decisionMakers),
 		consulted: splitPeople(f.consulted),
 		informed: splitPeople(f.informed),
 		contextAndProblemStatement: f.contextAndProblemStatement,
@@ -203,16 +211,11 @@ export function savePayload(f: EditorFields): WebviewSave & { fullPath: string }
 		decisionOutcome: {
 			chosenOption: outcome.chosenOption,
 			explanation: outcome.explanation,
-			consequences: {
-				good: outcome.positiveConsequences,
-				neutral: outcome.neutralConsequences,
-				bad: outcome.negativeConsequences,
-			},
+			consequences: outcome.consequences,
 			consequencesText: outcome.consequencesText,
 			confirmation: outcome.confirmation,
 		},
-		// The editor still calls More Information `technicalStory`.
-		moreInformation: f.technicalStory,
+		moreInformation: f.moreInformation,
 		knownTechDebt: f.knownTechDebt,
 		links: f.links,
 		tc: webviewTcHasContent(f.tc) ? f.tc : undefined,

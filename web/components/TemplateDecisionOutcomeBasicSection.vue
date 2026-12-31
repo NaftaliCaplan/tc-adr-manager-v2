@@ -55,6 +55,7 @@
 	import TemplateHeader from "./TemplateHeader.vue";
 	import { ALL_REQUIRED, RequiredFields } from "../../src/adr/selection";
 	import { createShortTitle } from "../../src/plugins/utils";
+	import type { EditorFields } from "../../src/adr/editor-fields";
 
 	export default defineComponent({
 		mixins: [inputValue],
@@ -78,18 +79,9 @@
 				default: () => ALL_REQUIRED,
 			},
 			decisionOutcomeProp: {
-				type: Object as PropType<{
-					chosenOption: string;
-					explanation: string;
-					positiveConsequences: string[];
-					negativeConsequences: string[];
-				}>,
-				default: () => ({
-					chosenOption: "",
-					explanation: "",
-					positiveConsequences: [] as string[],
-					negativeConsequences: [] as string[],
-				}),
+				// Only the chosen option and its explanation are edited on the basic page.
+				type: Object as PropType<Pick<EditorFields["decisionOutcome"], "chosenOption" | "explanation">>,
+				default: () => ({ chosenOption: "", explanation: "" }),
 			},
 		},
 		data() {

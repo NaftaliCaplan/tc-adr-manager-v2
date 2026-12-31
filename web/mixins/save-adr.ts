@@ -26,7 +26,7 @@ export default defineComponent({
 			const hidden: [string, unknown][] = [
 				["Status", this.status],
 				["Date", this.date],
-				["Decision-makers", this.deciders],
+				["Decision-makers", this.decisionMakers],
 				["Consulted", this.consulted],
 				["Informed", this.informed],
 				["Decision Drivers", any(this.decisionDrivers)],
@@ -34,13 +34,13 @@ export default defineComponent({
 				["Pros and Cons", this.consideredOptions.some((o) => any(o.pros) || any(o.neutral) || any(o.cons))],
 				[
 					"Consequences",
-					any(outcome.positiveConsequences) ||
-						any(outcome.neutralConsequences) ||
-						any(outcome.negativeConsequences) ||
+					any(outcome.consequences.good) ||
+						any(outcome.consequences.neutral) ||
+						any(outcome.consequences.bad) ||
 						outcome.consequencesText.trim() !== "",
 				],
 				["Confirmation", outcome.confirmation],
-				["More Information", this.technicalStory],
+				["More Information", this.moreInformation],
 				["Known Tech Debt", any(this.knownTechDebt)],
 				["Links", any(this.links)],
 				["TC status", this.tc?.status],

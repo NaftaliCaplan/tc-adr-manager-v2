@@ -1,5 +1,5 @@
 <template>
-	<div id="date-status-deciders-container">
+	<div id="date-status-decision-makers-container">
 		<div class="input">
 			<p>Last Updated:</p>
 			<!-- A date written another way than YYYY-MM-DD is shown as text: the date picker would show it blank. -->
@@ -53,11 +53,11 @@
 			<p>Deciders:</p>
 			<input
 				type="text"
-				id="deciders"
+				id="decision-makers"
 				spellcheck="true"
-				:value="deciders"
+				:value="decisionMakers"
 				@input="
-					$emit('update:deciders', inputValue($event));
+					$emit('update:decisionMakers', inputValue($event));
 					$emit('validate');
 				"
 			/>
@@ -120,11 +120,11 @@
 
 	export default defineComponent({
 		mixins: [inputValue],
-		name: "TemplateDateStatusDecidersSection",
+		name: "TemplateDateStatusDecisionMakersSection",
 		props: {
 			date: String,
 			status: { type: String, default: "" },
-			deciders: String,
+			decisionMakers: String,
 			consulted: String,
 			informed: String,
 		},
@@ -163,7 +163,7 @@
 		color-scheme: dark;
 	}
 
-	#date-status-deciders-container {
+	#date-status-decision-makers-container {
 		@include centered-flex(row);
 		width: 100%;
 		margin-bottom: 2rem;
@@ -197,7 +197,7 @@
 		margin: 0.25rem;
 	}
 
-	#deciders {
+	#decision-makers {
 		flex: 1;
 		border: 1px solid var(--vscode-input-foreground);
 		margin: 0.25rem;

@@ -8,21 +8,21 @@
 			:key="dataFetched"
 		></TemplateTitleSection>
 		<fieldset class="frontmatter-fields" :disabled="frontmatterProblems.length > 0">
-			<TemplateDateStatusDecidersSection
+			<TemplateDateStatusDecisionMakersSection
 				v-model:date="date"
 				v-model:status="status"
-				v-model:deciders="deciders"
+				v-model:decisionMakers="decisionMakers"
 				v-model:consulted="consulted"
 				v-model:informed="informed"
 				@validate="validateAll"
 				:key="dataFetched"
-			></TemplateDateStatusDecidersSection>
+			></TemplateDateStatusDecisionMakersSection>
 		</fieldset>
-		<TemplateTechnicalStorySection
-			v-model:technicalStory="technicalStory"
+		<TemplateMoreInformationSection
+			v-model:moreInformation="moreInformation"
 			@validate="validateAll"
 			:key="dataFetched"
-		></TemplateTechnicalStorySection>
+		></TemplateMoreInformationSection>
 		<hr />
 		<TemplateContextAndProblemStatementSection
 			:contextAndProblemStatementProp="contextAndProblemStatement"
@@ -103,9 +103,9 @@
 	import TemplateFreeformTextSection from "./TemplateFreeformTextSection.vue";
 
 	import { defineComponent } from "vue";
-	import TemplateDateStatusDecidersSection from "./TemplateDateStatusDecidersSection.vue";
+	import TemplateDateStatusDecisionMakersSection from "./TemplateDateStatusDecisionMakersSection.vue";
 	import TemplateTitleSection from "./TemplateTitleSection.vue";
-	import TemplateTechnicalStorySection from "./TemplateTechnicalStorySection.vue";
+	import TemplateMoreInformationSection from "./TemplateMoreInformationSection.vue";
 	import TemplateContextAndProblemStatementSection from "./TemplateContextAndProblemStatementSection.vue";
 	import TemplateDecisionDriversSection from "./TemplateDecisionDriversSection.vue";
 	import TemplateConsideredOptionsProfessionalSection from "./TemplateConsideredOptionsProfessionalSection.vue";
@@ -118,9 +118,9 @@
 		name: "MadrTemplateProfessional",
 		components: {
 			TemplateFreeformTextSection,
-			TemplateDateStatusDecidersSection,
+			TemplateDateStatusDecisionMakersSection,
 			TemplateTitleSection,
-			TemplateTechnicalStorySection,
+			TemplateMoreInformationSection,
 			TemplateContextAndProblemStatementSection,
 			TemplateDecisionDriversSection,
 			TemplateConsideredOptionsProfessionalSection,

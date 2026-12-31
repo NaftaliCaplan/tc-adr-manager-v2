@@ -100,9 +100,7 @@ describe("creating an ADR", () => {
 			decisionOutcome: {
 				chosenOption: "Redis",
 				explanation: "it is fast",
-				positiveConsequences: ["fewer timeouts"],
-				neutralConsequences: [],
-				negativeConsequences: [],
+				consequences: { good: ["fewer timeouts"], neutral: [], bad: [] },
 				unlabelledConsequences: [],
 				consequencesText: "",
 				confirmation: "",

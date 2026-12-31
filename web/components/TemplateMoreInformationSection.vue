@@ -1,18 +1,18 @@
 <template>
-	<div id="technical-story-container" class="input-group">
+	<div id="more-information-container" class="input-group">
 		<TemplateHeader :infoText="'Technical context of the ADR, e.g., a ticket or issue URL'">
 			<h2>Technical Story</h2>
 		</TemplateHeader>
 		<textarea
-			id="auto-grow-technical-story"
+			id="auto-grow-more-information"
 			spellcheck="true"
-			:value="technicalStory"
+			:value="moreInformation"
 			@input="
 				updateHeight();
-				$emit('update:technicalStory', inputValue($event));
+				$emit('update:moreInformation', inputValue($event));
 				$emit('validate');
 			"
-			ref="technicalStory"
+			ref="moreInformation"
 		/>
 	</div>
 </template>
@@ -24,12 +24,12 @@
 
 	export default defineComponent({
 		mixins: [inputValue],
-		name: "TemplateTechnicalStorySection",
+		name: "TemplateMoreInformationSection",
 		components: {
 			TemplateHeader,
 		},
 		props: {
-			technicalStory: String,
+			moreInformation: String,
 		},
 		methods: {
 			/**
@@ -37,7 +37,7 @@
 			 */
 			updateHeight() {
 				this.$nextTick(() => {
-					const ts = document.getElementById("auto-grow-technical-story")!;
+					const ts = document.getElementById("auto-grow-more-information")!;
 					ts.style.height = "auto";
 					ts.style.height = `${ts.scrollHeight}px`;
 				});
@@ -48,7 +48,7 @@
 		 */
 		mounted() {
 			//@ts-ignore
-			this.$refs.technicalStory.dispatchEvent(new Event("input"));
+			this.$refs.moreInformation.dispatchEvent(new Event("input"));
 		},
 	});
 </script>
@@ -63,7 +63,7 @@
 			height: 3rem;
 		}
 
-		& #auto-grow-technical-story {
+		& #auto-grow-more-information {
 			min-height: 39px;
 			resize: none;
 			overflow-y: hidden;

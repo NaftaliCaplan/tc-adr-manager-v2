@@ -141,7 +141,7 @@ describe("mapping details", () => {
 
 	test("a name containing a comma survives when untouched; an edited field is split on commas", () => {
 		expect(saveThroughWebview(text, (w) => (w.status = "accepted")).text).toContain("decision-makers: Sam (lead, backend)\n");
-		const r = saveThroughWebview(text, (w) => (w.deciders = "Sam, Alex"));
+		const r = saveThroughWebview(text, (w) => (w.decisionMakers = "Sam, Alex"));
 		expect(r.text).toContain("decision-makers: [Sam, Alex]\n"); // flow style, like the file's other list
 	});
 
@@ -158,7 +158,7 @@ describe("mapping details", () => {
 	test("a new pro goes after the existing pros; plain and neutral bullets stay", () => {
 		const r = saveThroughWebview(text, (w) => w.consideredOptions[0].pros.push("a3"));
 		expect(r.text).toContain("* Good, because a1\n* Good, because a3\n* The cache is shared\n* Bad, because a2");
-		const c = saveThroughWebview(text, (w) => w.decisionOutcome.negativeConsequences.push("b2"));
+		const c = saveThroughWebview(text, (w) => w.decisionOutcome.consequences.bad.push("b2"));
 		expect(c.text).toContain("* Neutral, because n\n* Bad/deferred, because b\n* Bad, because b2\n");
 	});
 
@@ -264,7 +264,7 @@ describe("older formats in the editor", () => {
 		const text = file("patterns/madr2-metadata-bullets.md");
 		const result = saveThroughWebview(text, (w) => {
 			w.status = "deprecated";
-			w.decisionOutcome.negativeConsequences.push("one more file format to support");
+			w.decisionOutcome.consequences.bad.push("one more file format to support");
 		});
 		expect(result.unsupported).toEqual([]);
 		expect(result.text).toContain("* Status: deprecated");
@@ -336,7 +336,7 @@ describe("Neutral consequences, Known Tech Debt and removing TC", () => {
 
 	test("Neutral consequences are shown, and unlabelled ones counted", () => {
 		const shown = toWebview(readAdr(file("patterns/consequence-mix.md")).fields, "/x.md");
-		expect(shown.decisionOutcome.neutralConsequences).toEqual([
+		expect(shown.decisionOutcome.consequences.neutral).toEqual([
 			"the search index must be rebuilt after notes change outside the app",
 		]);
 		expect(shown.decisionOutcome.unlabelledConsequences).toHaveLength(1);
@@ -345,7 +345,7 @@ describe("Neutral consequences, Known Tech Debt and removing TC", () => {
 	test("editing a Neutral consequence changes only that bullet; the unlabelled one stays", () => {
 		const text = file("patterns/consequence-mix.md");
 		const result = saveThroughWebview(text, (w) => {
-			w.decisionOutcome.neutralConsequences = ["the search index is rebuilt in the background"];
+			w.decisionOutcome.consequences.neutral = ["the search index is rebuilt in the background"];
 		});
 		expect(result.written).toEqual(["consequences"]);
 		expect(changedLines(text, result.text)).toEqual({
@@ -357,7 +357,7 @@ describe("Neutral consequences, Known Tech Debt and removing TC", () => {
 	test("a new Neutral consequence goes after the existing Neutral one", () => {
 		const text = file("patterns/consequence-mix.md");
 		const result = saveThroughWebview(text, (w) => {
-			w.decisionOutcome.neutralConsequences.push("notes keep their file names");
+			w.decisionOutcome.consequences.neutral.push("notes keep their file names");
 		});
 		const lines = result.text.split("\n");
 		const i = lines.indexOf("* Neutral, because notes keep their file names");
@@ -454,7 +454,7 @@ describe("webviewEdits: whether the editor has unsaved edits", () => {
 			edits((w) => {
 				w.knownTechDebt.push("  ");
 				w.decisionDrivers.push("");
-				w.deciders = w.deciders.split(",").map((p) => ` ${p.trim()} `).join(",");
+				w.decisionMakers = w.decisionMakers.split(",").map((p) => ` ${p.trim()} `).join(",");
 			})
 		).toEqual([]);
 	});
@@ -467,7 +467,7 @@ describe("webviewEdits: whether the editor has unsaved edits", () => {
 		const baseline = readAdr(text).fields;
 		const shown = toWebview(baseline, "/x.md");
 		shown.contextAndProblemStatement += " More context.";
-		shown.decisionOutcome.negativeConsequences.push("Bad, but new");
+		shown.decisionOutcome.consequences.bad.push("Bad, but new");
 		const sent = webviewSave(shown);
 		expect(webviewEdits(sent, baseline)).toEqual(writeAdr(text, baseline, fromWebview(sent, baseline)).written);
 	});
