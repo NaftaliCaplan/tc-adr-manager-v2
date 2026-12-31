@@ -72,8 +72,7 @@ src/
 │   └── webview-tc.ts         # The same for the Technical Credit fields
 ├── plugins/
 │   ├── constants.ts          # Markdown templates for new ADRs
-│   ├── tc-types.ts           # Technical Credit field types
-│   ├── tc-validator.ts       # TC schema validation
+│   ├── tc-types.ts           # Built-in Technical Credit values (categories, signals, statuses)
 │   └── utils.ts              # String helpers (slugifyTitle, createShortTitle, ...)
 ├── diagnostics/
 │   └── diagnostics.ts        # Turns src/adr/lint.ts findings into VS Code diagnostics
@@ -87,7 +86,6 @@ src/
     ├── host/                 # The extension's panel and commands against an in-memory VS Code (vscode-mock.ts)
     ├── webview/              # The editor pages in headless Chrome, connected to the real panel
     ├── docs.test.ts          # Names in the docs (files, scripts, settings, commands) still exist
-    ├── tc-validator.test.ts  # TC schema validation tests
     └── utils.test.ts         # Utility function tests
 
 web/                          # Vue 3 webview components rendered inside the extension panel

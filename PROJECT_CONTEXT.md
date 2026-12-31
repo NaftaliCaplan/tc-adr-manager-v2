@@ -54,7 +54,7 @@ The user study (Track A's responsibility) asks participants to write ADRs with a
 This repo contains:
 - The VS Code extension source (`src/`, `web/`)
 - ADR reader and edit-in-place writer (`src/adr/`; replaced the original ANTLR grammar and parser, see ADR 0008)
-- TC annotation schema and validator (`src/plugins/tc-validator.ts`)
+- TC annotation values (`src/plugins/tc-types.ts`), checked in the editor by the ADR linter (`src/adr/lint.ts`)
 - TC Dashboard provider (`src/TcDashboardProvider.ts`)
 - Evaluation materials used in the user study (`docs/evaluation/`)
 - Example annotated ADRs (`docs/decisions/`)

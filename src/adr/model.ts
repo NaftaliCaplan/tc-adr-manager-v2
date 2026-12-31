@@ -110,7 +110,20 @@ export interface SectionInfo {
 	range: Range;
 }
 
+/** What a reader warning is about: the linter's diagnostic code, which quick fixes go by. */
+export type ReadWarningCode =
+	| "adr-no-title"
+	| "adr-section-outside-title"
+	| "adr-duplicate-section"
+	| "adr-section-ignored"
+	| "adr-not-a-list"
+	| "adr-chosen-option-unknown"
+	| "adr-pros-and-cons-unmatched"
+	| "adr-both-deciders-keys"
+	| "adr-frontmatter-read-only";
+
 export interface ReadWarning {
+	code: ReadWarningCode;
 	message: string;
 	line?: number;
 }

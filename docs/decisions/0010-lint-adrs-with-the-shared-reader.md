@@ -42,12 +42,11 @@ Chosen option: "Build the linter on the shared reader", because the reader alrea
 
 `src/adr/lint.ts` (`lintAdr`) is pure and returns findings with a code, severity, message and range; `src/diagnostics/diagnostics.ts` turns them into VS Code diagnostics. It marks:
 
-* Every reader warning (a section the editor ignores, a list it can't edit, a chosen option that isn't among the Considered Options, a missing title) as a warning on the line it concerns.
-* Frontmatter the ADR Manager can't edit (YAML errors, anchors) as a warning on its first line.
+* Every reader warning (a section the editor ignores, a list it can't edit, a chosen option that isn't among the Considered Options, a missing title, frontmatter it can't edit because of YAML errors or anchors) as a warning on the line it concerns. Each kind has its own code (`adr-chosen-option-unknown`, `adr-pros-and-cons-unmatched`, `adr-frontmatter-read-only`, …), for quick fixes to go by.
 * A missing required section: Context and Problem Statement, Considered Options and Decision Outcome for MADR; Status, Context, Decision and Consequences for Nygard. A required section that is empty, or holds only comments, is marked too.
 * Consequences, Confirmation and More Information only when present and empty.
 * A consequence or pros-and-cons bullet without a `Good, because` / `Neutral, because` / `Bad, because` prefix, in MADR files.
-* A TC value the guide doesn't list (category, signal, status) as information, and a confidence outside 1–5 as a warning.
+* In an ADR with any `tc-*` key: a missing or empty `tc-benefit`, `tc-category`, `tc-conditions` or `tc-confidence` as a warning; a TC value the guide doesn't list (category, signal, status) as information; and a confidence that isn't a whole number from 1 to 5 as a warning. These mark the value itself, each list item on its own.
 
 Decisions that come with it:
 
@@ -65,7 +64,7 @@ Decisions that come with it:
 
 ### Confirmation
 
-`src/test/adr/lint.test.ts` checks that the good ADR has no findings, that CRLF and LF give the same findings for every corpus file, the line of each kind of finding, that MADR 2 is not marked, Nygard's required sections, empty and comment-only sections, TC values and YAML anchors.
+`src/test/adr/lint.test.ts` checks that the good ADR has no findings, that CRLF and LF give the same findings for every corpus file, the line of each kind of finding, that MADR 2 is not marked, Nygard's required sections, empty and comment-only sections, required TC keys, TC values and where they are marked, and that read-only frontmatter is marked once.
 
 ## Pros and Cons of the Options
 

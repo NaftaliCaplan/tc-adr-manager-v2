@@ -39,6 +39,8 @@ tc-related:                 # optional: other ADRs this credit depends on
 - Built-in signals: `reduced-change-scope`, `interface-stability`, `faster-feature-delivery`,
   `no-structural-refactor`, `defect-reduction`, `compliance-absorbed`, `onboarding-speed`, `reuse-observed`.
 - Other values are allowed, and the editor marks them (as information), so prefer a built-in one when it fits.
+- With Technical Credit, `tc-benefit`, `tc-category`, `tc-conditions` and `tc-confidence` are required; the editor
+  marks one that is missing or empty. Leave out all `tc-*` keys for a decision without Technical Credit.
 - Don't use YAML anchors (`&name`), aliases (`*name`) or tags (`!!str`): the extension then
   treats the frontmatter as read-only.
 

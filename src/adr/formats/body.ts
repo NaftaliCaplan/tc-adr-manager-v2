@@ -168,10 +168,10 @@ export function readBody(doc: ScannedDoc, dialect: Dialect): BodyResult {
 		body = h1.children;
 		for (const other of doc.sections.filter((s) => s !== h1)) {
 			note(other, null);
-			warnings.push({ message: `Ignored a section outside the ADR title: "${other.title}"`, line: other.heading });
+			warnings.push({ code: "adr-section-outside-title", message: `Ignored a section outside the ADR title: "${other.title}"`, line: other.heading });
 		}
 	} else {
-		warnings.push({ message: "The ADR has no title (a line starting with '# ')" });
+		warnings.push({ code: "adr-no-title", message: "The ADR has no title (a line starting with '# ')" });
 	}
 
 	readTitleBlocks(h1 ? h1.blocks : doc.preamble);
@@ -182,7 +182,7 @@ export function readBody(doc: ScannedDoc, dialect: Dialect): BodyResult {
 	for (const section of body) {
 		let role = section.level === 2 ? roleOf(section.title) : null;
 		if (role && byRole.has(role)) {
-			warnings.push({ message: `Second "${section.title}" section ignored`, line: section.heading });
+			warnings.push({ code: "adr-duplicate-section", message: `Second "${section.title}" section ignored`, line: section.heading });
 			role = null;
 		}
 		if (role) {
@@ -201,7 +201,7 @@ export function readBody(doc: ScannedDoc, dialect: Dialect): BodyResult {
 		const list = section.blocks.find(isList);
 		if (!list) {
 			if (section.blocks.some(isContent)) {
-				warnings.push({ message: `${label} is not a bulleted list, so it can't be edited as one`, line: section.heading });
+				warnings.push({ code: "adr-not-a-list", message: `${label} is not a bulleted list, so it can't be edited as one`, line: section.heading });
 			}
 			return [];
 		}
@@ -340,6 +340,7 @@ export function readBody(doc: ScannedDoc, dialect: Dialect): BodyResult {
 			const titles = fields.consideredOptions.map((o) => o.title);
 			if (titles.length > 0 && matchOption(fields.decisionOutcome.chosenOption, titles) === -1) {
 				warnings.push({
+					code: "adr-chosen-option-unknown",
 					message: `Chosen option "${fields.decisionOutcome.chosenOption}" is not one of the considered options`,
 					line,
 				});
@@ -359,10 +360,10 @@ export function readBody(doc: ScannedDoc, dialect: Dialect): BodyResult {
 			let role = child.level === 3 ? outcomeRole(child.title) : null;
 			const kind = role && SPLIT_KIND[role];
 			if (role && seen.has(role)) {
-				warnings.push({ message: `Second "${child.title}" section ignored`, line: child.heading });
+				warnings.push({ code: "adr-duplicate-section", message: `Second "${child.title}" section ignored`, line: child.heading });
 				role = null;
 			} else if (kind && prefixed) {
-				warnings.push({ message: `"${child.title}" ignored: this ADR has a Consequences section`, line: child.heading });
+				warnings.push({ code: "adr-section-ignored", message: `"${child.title}" ignored: this ADR has a Consequences section`, line: child.heading });
 				role = null;
 			}
 			note(child, role);
@@ -379,7 +380,7 @@ export function readBody(doc: ScannedDoc, dialect: Dialect): BodyResult {
 					slots[`outcome.consequences.${kind}`] = listSlot(list);
 					fields.decisionOutcome.consequences.push(...list.items.map((i) => ({ kind, text: itemText(i.text) })));
 				} else if (child.blocks.some(isContent)) {
-					warnings.push({ message: `${child.title} is not a bulleted list, so it can't be edited as one`, line: child.heading });
+					warnings.push({ code: "adr-not-a-list", message: `${child.title} is not a bulleted list, so it can't be edited as one`, line: child.heading });
 				}
 			} else if (role === "confirmation") {
 				seen.add(role);
@@ -460,6 +461,7 @@ export function readBody(doc: ScannedDoc, dialect: Dialect): BodyResult {
 				note(child, null);
 				child.children.forEach((c) => note(c, null));
 				warnings.push({
+					code: i === -1 ? "adr-pros-and-cons-unmatched" : "adr-duplicate-section",
 					message:
 						i === -1
 							? `"${child.title}" in Pros and Cons doesn't match any considered option`

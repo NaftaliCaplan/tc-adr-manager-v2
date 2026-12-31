@@ -11,6 +11,7 @@
   * Fixed: Add ADR could create duplicates and stayed on the form; it now returns to the overview. It never overwrites an existing file
   * Status is free text with suggestions (kept as typed), and a date that isn't YYYY-MM-DD is shown as text instead of being cleared
   * The linter reads ADRs the same way as the editor: the same findings for Windows (CRLF) and Unix line endings, each format checked as written (MADR 2/3 and Nygard are no longer flagged), unknown TC values marked as information. The title-case rule and its quick fix are removed, since the authoring guide accepts any heading case
+  * The linter marks a missing or empty `tc-benefit`, `tc-category`, `tc-conditions` or `tc-confidence` in an ADR with Technical Credit, and marks TC values on the value itself (each signal on its own) instead of the whole line. Frontmatter the editor can't change is marked once, not twice. The unused `validateTcAnnotation` is removed
   * Fixed: replacing grouped Considered Options (bold group labels) with one plain list in the editor's text box was refused; it is now saved, and the options can then be edited one by one
   * Fixed: the professional editor labelled More Information "Technical Story" (with a hint about ticket links), though its text is saved under `## More Information`. It is now labelled More Information, and "Deciders" is now "Decision-makers", as in MADR 4.0. More Information moved to where it is in the file, after the Decision Outcome
   * Fixed: hovering the title or an option in the editor showed its text as a tooltip

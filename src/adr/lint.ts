@@ -42,6 +42,14 @@ const OPTIONAL: Expected[] = [
 	["moreInformation", "## More Information", "moreInformation"],
 ];
 
+/** The Technical Credit keys the authoring guide expects, with what each one says. */
+const TC_REQUIRED: [string, string][] = [
+	["tc-benefit", "what this decision makes cheaper or safer later"],
+	["tc-category", "the kind of benefit, such as modularity"],
+	["tc-conditions", "when the benefit holds, and what would break it"],
+	["tc-confidence", "how sure you are, from 1 (guess) to 5 (proven)"],
+];
+
 const PREFIXES = "'Good, because', 'Neutral, because' or 'Bad, because'";
 
 /** Everything the linter marks in `text`, in no particular order. */
@@ -54,18 +62,10 @@ export function lintAdr(text: string): LintFinding[] {
 	const add = (code: string, severity: LintSeverity, message: string, range: { start: Position; end: Position }) =>
 		findings.push({ code, severity, message, ...range });
 
-	// What the reader couldn't use: ignored sections, lists it can't edit, an unknown chosen option, …
+	// What the reader couldn't use: ignored sections, lists it can't edit, an unknown chosen option,
+	// frontmatter it can't edit, …; each kind has its own code, for quick fixes to go by.
 	for (const warning of parsed.warnings) {
-		add("adr-reader-warning", "warning", `${warning.message}.`, onLine(warning.line ?? 0));
-	}
-	if (parsed.frontmatter.problems.length > 0) {
-		const line = parsed.doc.frontmatter?.start ?? 0;
-		add(
-			"madr-frontmatter-read-only",
-			"warning",
-			`The frontmatter can't be edited in the ADR Manager: ${parsed.frontmatter.problems.join("; ")}.`,
-			onLine(line)
-		);
+		add(warning.code, "warning", `${warning.message}.`, onLine(warning.line ?? 0));
 	}
 
 	// Sections: present (as the ADR's own format names them) and not empty.
@@ -119,23 +119,39 @@ export function lintAdr(text: string): LintFinding[] {
 		bullets(`options.${i}.args`, option.args, "madr-option-argument-bullet-malformed", "A pro or con")
 	);
 
-	// Technical Credit values: others are allowed but flagged, so a built-in one is used when it fits.
+	// Technical Credit, checked only in an ADR that has any tc-* key: the guide's required keys,
+	// and values the guide doesn't list (allowed, but flagged so a built-in one is used when it fits).
 	const tc = parsed.fields.tc;
 	if (tc) {
-		const keyLine = (key: string) => frontmatterLine(parsed, key);
-		const unknown = (key: string, value: string, known: readonly string[]) =>
-			add("tc-unknown-value", "information", `'${value}' isn't a built-in ${key} value (${known.join(", ")}).`, onLine(keyLine(key)));
+		const { data, entries } = parsed.frontmatter;
+		const entry = (key: string) => entries.find((e) => e.key === key);
+		/** The key's value; the key's line when it has none; the frontmatter's first line when it's absent. */
+		const valueRange = (key: string) => {
+			const e = entry(key);
+			return !e ? onLine(parsed.doc.frontmatter?.start ?? 0) : e.style === "empty" ? onLine(e.keyLine) : { start: e.valueStart, end: e.valueEnd };
+		};
+		const blank = (key: string) => data[key] === undefined || data[key] === null || String(data[key]).trim() === "";
+		for (const [key, what] of TC_REQUIRED) {
+			if (blank(key)) {
+				add("tc-missing-required", "warning", `Technical Credit needs ${key}: ${what}.`, valueRange(key));
+			}
+		}
+		const unknown = (key: string, value: string, known: readonly string[], range = valueRange(key)) =>
+			add("tc-unknown-value", "information", `'${value}' isn't a built-in ${key} value (${known.join(", ")}).`, range);
 		if (tc.category && !VALID_CATEGORIES.includes(tc.category as (typeof VALID_CATEGORIES)[number])) {
 			unknown("tc-category", tc.category, VALID_CATEGORIES);
 		}
-		for (const signal of tc.signals.filter((s) => !VALID_SIGNALS.includes(s as (typeof VALID_SIGNALS)[number]))) {
-			unknown("tc-signals", signal, VALID_SIGNALS);
-		}
+		tc.signals.forEach((signal, i) => {
+			if (!VALID_SIGNALS.includes(signal as (typeof VALID_SIGNALS)[number])) {
+				unknown("tc-signals", signal, VALID_SIGNALS, entry("tc-signals")?.items[i] ?? valueRange("tc-signals"));
+			}
+		});
 		if (tc.status && !VALID_STATUSES.includes(tc.status as (typeof VALID_STATUSES)[number])) {
 			unknown("tc-status", tc.status, VALID_STATUSES);
 		}
-		if (tc.confidence !== null && !(Number.isInteger(tc.confidence) && tc.confidence >= 1 && tc.confidence <= 5)) {
-			add("tc-confidence-out-of-range", "warning", `tc-confidence should be a whole number from 1 (guess) to 5 (proven).`, onLine(keyLine("tc-confidence")));
+		const confidence = tc.confidence;
+		if (!blank("tc-confidence") && !(confidence !== null && Number.isInteger(confidence) && confidence >= 1 && confidence <= 5)) {
+			add("tc-confidence-out-of-range", "warning", `tc-confidence should be a whole number from 1 (guess) to 5 (proven).`, valueRange("tc-confidence"));
 		}
 	}
 
@@ -159,18 +175,4 @@ function scannedSection(parsed: ParsedAdr, line: number): Section | undefined {
 		return undefined;
 	};
 	return visit(parsed.doc.sections);
-}
-
-/** The line of frontmatter key `key` (the frontmatter's first line if it isn't found). */
-function frontmatterLine(parsed: ParsedAdr, key: string): number {
-	const fm = parsed.doc.frontmatter;
-	if (!fm) {
-		return 0;
-	}
-	for (let l = fm.content.start; l < fm.content.end; l++) {
-		if (new RegExp(`^${key}\\s*:`).test(parsed.doc.lines[l].text)) {
-			return l;
-		}
-	}
-	return fm.start;
 }

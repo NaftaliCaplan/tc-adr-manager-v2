@@ -51,6 +51,9 @@ interface Entry {
 	valueEnd: Position;
 	/** Indentation of block list items or block scalar content. */
 	indent: string;
+	/** Where each item of a list value (flow or block) is, in order; null for an item that isn't
+	 * a plain node. Empty for other values. */
+	items: ({ start: Position; end: Position } | null)[];
 }
 
 export interface Frontmatter {
@@ -146,6 +149,10 @@ export function readFrontmatter(doc: ScannedDoc): Frontmatter {
 				}
 				const valueStart = toPosition(range[0]);
 				const valueEnd = toPosition(end);
+				// A node's range[1] is where its value ends, before any comment or line break.
+				const items = isSeq(value)
+					? value.items.map((item) => (isNode(item) && item.range ? { start: toPosition(item.range[0]), end: toPosition(item.range[1]) } : null))
+					: [];
 				let indent = "";
 				if (style === "block") {
 					indent = " ".repeat(valueStart.character);
@@ -161,6 +168,7 @@ export function readFrontmatter(doc: ScannedDoc): Frontmatter {
 					valueStart,
 					valueEnd,
 					indent,
+					items,
 				});
 			}
 		}

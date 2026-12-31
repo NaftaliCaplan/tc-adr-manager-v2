@@ -39,10 +39,10 @@ export function readAdr(source: string): ParsedAdr {
 	}
 	const warnings = [...body.warnings];
 	if ("decision-makers" in data && "deciders" in data) {
-		warnings.push({ message: "The frontmatter has both `decision-makers` and `deciders`; `deciders` is ignored", line: 0 });
+		warnings.push({ code: "adr-both-deciders-keys", message: "The frontmatter has both `decision-makers` and `deciders`; `deciders` is ignored", line: 0 });
 	}
 	if (!frontmatter.editable) {
-		warnings.unshift({ message: `The YAML frontmatter can't be edited safely: ${frontmatter.problems.join("; ")}`, line: 0 });
+		warnings.unshift({ code: "adr-frontmatter-read-only", message: `The YAML frontmatter can't be edited safely: ${frontmatter.problems.join("; ")}`, line: 0 });
 	}
 
 	const tc: TcFields | null = Object.keys(data).some((k) => k.startsWith("tc-"))

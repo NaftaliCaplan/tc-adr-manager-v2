@@ -282,6 +282,7 @@ Which format and structure should these records follow?",
     "unrecognised": Array [],
     "warnings": Array [
       Object {
+        "code": "adr-no-title",
         "message": "The ADR has no title (a line starting with '# ')",
       },
     ],
@@ -441,10 +442,12 @@ Which format and structure should these records follow?",
     ],
     "warnings": Array [
       Object {
+        "code": "adr-chosen-option-unknown",
         "line": 21,
         "message": "Chosen option \\"Suppliers with Fair Trade Label\\" is not one of the considered options",
       },
       Object {
+        "code": "adr-pros-and-cons-unmatched",
         "line": 34,
         "message": "\\"Suppliers with Fair Trade Label\\" in Pros and Cons doesn't match any considered option",
       },
@@ -1248,6 +1251,7 @@ Which format and structure should these records follow?",
     "unrecognised": Array [],
     "warnings": Array [
       Object {
+        "code": "adr-chosen-option-unknown",
         "line": 20,
         "message": "Chosen option \\"MADR\\" is not one of the considered options",
       },
@@ -1466,6 +1470,7 @@ Which format and structure should these records follow?",
     "unrecognised": Array [],
     "warnings": Array [
       Object {
+        "code": "adr-chosen-option-unknown",
         "line": 24,
         "message": "Chosen option \\"'Optimistic offline lock' with hashes for local file support\\" is not one of the considered options",
       },
@@ -2185,6 +2190,7 @@ ADRs have to take a unique identifier.",
     "unrecognised": Array [],
     "warnings": Array [
       Object {
+        "code": "adr-chosen-option-unknown",
         "line": 13,
         "message": "Chosen option \\"NNNN-title-with-dashes.md\\" is not one of the considered options",
       },
@@ -2426,18 +2432,22 @@ One level of subfolder, not nested",
     ],
     "warnings": Array [
       Object {
+        "code": "adr-chosen-option-unknown",
         "line": 14,
         "message": "Chosen option \\"ABC\\" is not one of the considered options",
       },
       Object {
+        "code": "adr-pros-and-cons-unmatched",
         "line": 18,
         "message": "\\"As\\" in Pros and Cons doesn't match any considered option",
       },
       Object {
+        "code": "adr-pros-and-cons-unmatched",
         "line": 23,
         "message": "\\"B\\" in Pros and Cons doesn't match any considered option",
       },
       Object {
+        "code": "adr-pros-and-cons-unmatched",
         "line": 28,
         "message": "\\"D\\" in Pros and Cons doesn't match any considered option",
       },
@@ -3629,7 +3639,7 @@ Where should TC annotation fields be stored within a MADR file?",
       ],
       "decisionOutcome": Object {
         "chosenOption": "YAML frontmatter",
-        "confirmation": "The TC keys are read and written by the frontmatter code of the ADR reader and writer (\`src/adr/frontmatter.ts\`, \`src/adr/write.ts\`; ADR-0008 replaced the original parser), which edits each key in place. The \`tc-schema-version\` key is written alongside TC fields to enable future migrations. The \`validateTcAnnotation\` function in \`src/plugins/tc-validator.ts\` enforces the schema at the application layer. Round trips are tested in \`src/test/adr/frontmatter.test.ts\` and \`src/test/adr/webview.test.ts\` (\\"Neutral consequences, Known Tech Debt and removing TC\\"), and on every corpus file by the no-op save suites.",
+        "confirmation": "The TC keys are read and written by the frontmatter code of the ADR reader and writer (\`src/adr/frontmatter.ts\`, \`src/adr/write.ts\`; ADR-0008 replaced the original parser), which edits each key in place. The \`tc-schema-version\` key is written alongside TC fields to enable future migrations. The ADR linter (\`src/adr/lint.ts\`, ADR-0010) checks the schema in the editor: the required keys, the built-in values and the confidence range. Round trips are tested in \`src/test/adr/frontmatter.test.ts\` and \`src/test/adr/webview.test.ts\` (\\"Neutral consequences, Known Tech Debt and removing TC\\"), and on every corpus file by the no-op save suites.",
         "consequences": Array [
           Object {
             "kind": "good",
@@ -3653,7 +3663,7 @@ Where should TC annotation fields be stored within a MADR file?",
           },
           Object {
             "kind": "bad",
-            "text": "TC fields are not validated by the MADR grammar itself — a separate validator (\`tc-validator.ts\`) is required",
+            "text": "TC fields are not validated by the MADR grammar itself — a separate check is required (the ADR linter, \`src/adr/lint.ts\`)",
           },
         ],
         "consequencesText": "",
@@ -3683,7 +3693,7 @@ Where should TC annotation fields be stored within a MADR file?",
       "options.3.args [73,76) x3",
       "options.3.heading 71:4-71:45",
       "outcome.chosen 32:16-32:32",
-      "outcome.confirmation 45:0-45:612",
+      "outcome.confirmation 45:0-45:640",
       "outcome.consequences [36,42) x6",
       "outcome.explanation 32:43-32:216",
       "outcome.separator 32:33-32:43",
@@ -4482,7 +4492,7 @@ How should the linter decide what to mark?",
       ],
       "decisionOutcome": Object {
         "chosenOption": "Build the linter on the shared reader",
-        "confirmation": "\`src/test/adr/lint.test.ts\` checks that the good ADR has no findings, that CRLF and LF give the same findings for every corpus file, the line of each kind of finding, that MADR 2 is not marked, Nygard's required sections, empty and comment-only sections, TC values and YAML anchors.",
+        "confirmation": "\`src/test/adr/lint.test.ts\` checks that the good ADR has no findings, that CRLF and LF give the same findings for every corpus file, the line of each kind of finding, that MADR 2 is not marked, Nygard's required sections, empty and comment-only sections, required TC keys, TC values and where they are marked, and that read-only frontmatter is marked once.",
         "consequences": Array [
           Object {
             "kind": "good",
@@ -4510,12 +4520,11 @@ How should the linter decide what to mark?",
 
 \`src/adr/lint.ts\` (\`lintAdr\`) is pure and returns findings with a code, severity, message and range; \`src/diagnostics/diagnostics.ts\` turns them into VS Code diagnostics. It marks:
 
-* Every reader warning (a section the editor ignores, a list it can't edit, a chosen option that isn't among the Considered Options, a missing title) as a warning on the line it concerns.
-* Frontmatter the ADR Manager can't edit (YAML errors, anchors) as a warning on its first line.
+* Every reader warning (a section the editor ignores, a list it can't edit, a chosen option that isn't among the Considered Options, a missing title, frontmatter it can't edit because of YAML errors or anchors) as a warning on the line it concerns. Each kind has its own code (\`adr-chosen-option-unknown\`, \`adr-pros-and-cons-unmatched\`, \`adr-frontmatter-read-only\`, …), for quick fixes to go by.
 * A missing required section: Context and Problem Statement, Considered Options and Decision Outcome for MADR; Status, Context, Decision and Consequences for Nygard. A required section that is empty, or holds only comments, is marked too.
 * Consequences, Confirmation and More Information only when present and empty.
 * A consequence or pros-and-cons bullet without a \`Good, because\` / \`Neutral, because\` / \`Bad, because\` prefix, in MADR files.
-* A TC value the guide doesn't list (category, signal, status) as information, and a confidence outside 1–5 as a warning.
+* In an ADR with any \`tc-*\` key: a missing or empty \`tc-benefit\`, \`tc-category\`, \`tc-conditions\` or \`tc-confidence\` as a warning; a TC value the guide doesn't list (category, signal, status) as information; and a confidence that isn't a whole number from 1 to 5 as a warning. These mark the value itself, each list item on its own.
 
 Decisions that come with it:
 
@@ -4553,19 +4562,19 @@ Decisions that come with it:
     "slots": Array [
       "context 21:0-23:42",
       "drivers [27,31) x4",
-      "links [93,94) x1",
-      "moreInformation 89:0-89:67",
+      "links [92,93) x1",
+      "moreInformation 88:0-88:67",
       "options [34,37) x3",
-      "options.0.args [73,76) x3",
-      "options.0.heading 71:4-71:41",
-      "options.1.args [79,81) x2",
-      "options.1.heading 77:4-77:38",
-      "options.2.args [84,86) x2",
-      "options.2.heading 82:4-82:19",
+      "options.0.args [72,75) x3",
+      "options.0.heading 70:4-70:41",
+      "options.1.args [78,80) x2",
+      "options.1.heading 76:4-76:38",
+      "options.2.args [83,85) x2",
+      "options.2.heading 81:4-81:19",
       "outcome.chosen 40:16-40:53",
-      "outcome.confirmation 67:0-67:282",
-      "outcome.consequences [59,64) x5",
-      "outcome.explanation 40:64-55:124",
+      "outcome.confirmation 66:0-66:356",
+      "outcome.consequences [58,63) x5",
+      "outcome.explanation 40:64-54:124",
       "outcome.separator 40:54-40:64",
       "title 17:2-17:34",
       "yaml.consulted",
